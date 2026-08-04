@@ -142,7 +142,10 @@ const scanLines: Layer = {
       `<feColorMatrix type="saturate" values="0" in="grain" result="bwGrain"/>` +
       `<feComponentTransfer in="bwGrain">` +
       `<feFuncR type="linear" slope="0.6" intercept="0.2"/><feFuncG type="linear" slope="0.6" intercept="0.2"/>` +
-      `<feFuncB type="linear" slope="0.6" intercept="0.2"/><feFuncA type="constant" value="1"/>` +
+        /* linear slope 0, not type="constant" — that is not a valid feFunc
+           type. Browsers fall back to identity and log an error, so the
+           grain was never fully opaque the way it was meant to be. */
+      `<feFuncB type="linear" slope="0.6" intercept="0.2"/><feFuncA type="linear" slope="0" intercept="1"/>` +
       `</feComponentTransfer></filter>`;
 
     const overlay =
