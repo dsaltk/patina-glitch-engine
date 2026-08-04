@@ -3,10 +3,32 @@
 The engine. Effect logic is written here and nowhere else: `patina-contracts`
 mirrors it, `glitchsvg-next` and `patinaweb2` import it.
 
-Read `../CLAUDE.md` first — the four project rules live there and they govern
-everything in this repo.
+`../CLAUDE.md` maps the four repos and their shared workflow. The rules below
+are restated here rather than only referenced, because that file lives in a
+directory that is not itself a repo and will not survive a single-repo clone.
 
-## The two constraints that shape every file
+## The four rules
+
+**1. SVG filters only. Never a pixel engine.** No canvas, no typed arrays, no
+workers, no per-pixel loops, no reading the image. A contract holds a compressed
+PNG it cannot decode, so anything that reads pixels cannot exist on-chain. The
+engine originally had 18 raster effects and 1,578 lines of pixel code; all of it
+was deleted, not ported. The project drifted into a JS pixel engine once — that
+is the specific failure this rule exists to prevent.
+
+**2. Everything in `core/` and `svg/` must be expressible in Solidity.**
+Integer arithmetic only, bounded loops, no float in any decision that reaches
+the output. Before adding anything: can this be written in Solidity within ~2 KB
+of bytecode?
+
+**3. This package and `patina-contracts` must render the same thing.** Proven by
+`patina-contracts/test/Differential.t.sol` over 1000 vectors — same effects, same
+117 parameters, same PRNG draw count.
+
+**4. `glitchsvg-next` and `patinaweb2` consume this package.** They never hold
+effect logic. Both once did; the fork was 2,900 lines and already drifting.
+
+## How those constraints shape every file
 
 **SVG filters only.** No canvas, no typed arrays, no workers, no per-pixel
 loops, no reading the image. If an effect appears to need pixel data, redesign
