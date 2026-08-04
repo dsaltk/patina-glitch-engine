@@ -1,0 +1,145 @@
+/* CRT Static and Scan Lines.
+ *
+ * CRT renders the image exactly like a macro photo of a tube: every phosphor
+ * cell is a triad of round R/G/B dots on a black mask, staggered every other
+ * row like a real dot mask, with the dark scanline gap built into each cell.
+ * That is multiplied over a boosted copy of the image whose red and blue
+ * channels are offset in opposite directions (tube misconvergence). A wide
+ * re-brightened bloom pass screens the phosphor render over itself so bright
+ * dots bleed into their neighbours, then a refresh flicker and a slight
+ * animated shimmer ride on top.
+ *
+ * It is also the layer that owns CRT_SLOT: Melt / Drip, Melt Streams,
+ * Staircase and Blue Screen render INSIDE the phosphor pass so they pick up the
+ * same dot mask and misconvergence as the image, rather than sitting crisply on
+ * top of the tube.
+ */
+import { fx, ix, clamp } from "../fmt.js";
+import { CRT_SLOT, SRC } from "../context.js";
+const crtStatic = {
+    key: "crtStatic",
+    order: 3,
+    emit(ctx) {
+        const { sw, sh } = ctx;
+        const op = ctx.n("crtStatic", "opacity", 90) / 100;
+        const pitch = Math.max(3, Math.round(ctx.n("crtStatic", "pitch", 6)));
+        const glowP = ctx.n("crtStatic", "glow", 65) / 100;
+        const shiftP = ctx.n("crtStatic", "shift", 30) / 100;
+        const stat = Math.min(8, ctx.n("crtStatic", "static", 4)) / 8;
+        const fl = ctx.n("crtStatic", "flicker", 30) / 100;
+        /* Dot geometry: 3 dots per cell width, so max radius is P/6 — bigger
+           overlaps the neighbouring dot's slot and muddies the channel mask. Rows
+           pack at 0.46P so dots nearly touch vertically, leaving a thin scanline
+           gap like the reference photo. */
+        const P = pitch;
+        const r = P * 0.163;
+        const rowH = P * 0.46;
+        const cy1 = rowH * 0.5;
+        const cy2 = rowH * 1.5;
+        const sx = shiftP * 3.5;
+        const sy = shiftP * 1.4;
+        const bloomSlope = 1.8 + glowP * 1.6;
+        let defs = `<pattern id="crtTriad" patternUnits="userSpaceOnUse" width="${ix(P)}" height="${fx(rowH * 2)}">` +
+            `<rect width="${ix(P)}" height="${fx(rowH * 2)}" fill="#000"/>` +
+            `<circle cx="${fx(P / 6)}" cy="${fx(cy1)}" r="${fx(r)}" fill="#f00"/>` +
+            `<circle cx="${fx(P / 2)}" cy="${fx(cy1)}" r="${fx(r)}" fill="#0f0"/>` +
+            `<circle cx="${fx((5 * P) / 6)}" cy="${fx(cy1)}" r="${fx(r)}" fill="#00f"/>` +
+            `<circle cx="${fx((2 * P) / 3)}" cy="${fx(cy2)}" r="${fx(r)}" fill="#f00"/>` +
+            `<circle cx="0" cy="${fx(cy2)}" r="${fx(r)}" fill="#0f0"/>` +
+            `<circle cx="${ix(P)}" cy="${fx(cy2)}" r="${fx(r)}" fill="#0f0"/>` +
+            `<circle cx="${fx(P / 3)}" cy="${fx(cy2)}" r="${fx(r)}" fill="#00f"/>` +
+            `</pattern>` +
+            `<filter id="crtBoost" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">` +
+            `<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cR"/>` +
+            `<feOffset in="cR" dx="${fx(-sx)}" dy="0" result="cRo"/>` +
+            `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cG"/>` +
+            `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cB"/>` +
+            `<feOffset in="cB" dx="${fx(sx)}" dy="${fx(sy)}" result="cBo"/>` +
+            `<feBlend in="cRo" in2="cG" mode="screen" result="rgMix"/>` +
+            `<feBlend in="rgMix" in2="cBo" mode="screen" result="rgbMix"/>` +
+            `<feColorMatrix in="rgbMix" type="saturate" values="1.4" result="satd"/>` +
+            `<feComponentTransfer in="satd">` +
+            `<feFuncR type="linear" slope="1.15"/><feFuncG type="linear" slope="1.15"/><feFuncB type="linear" slope="1.15"/>` +
+            `</feComponentTransfer></filter>` +
+            `<filter id="crtGain" color-interpolation-filters="sRGB"><feComponentTransfer>` +
+            `<feFuncR type="linear" slope="3"/><feFuncG type="linear" slope="3"/><feFuncB type="linear" slope="3"/>` +
+            `</feComponentTransfer></filter>` +
+            `<filter id="crtBloomF" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">` +
+            `<feGaussianBlur stdDeviation="${fx(P * (0.3 + glowP * 0.55))}"/>` +
+            `<feColorMatrix type="saturate" values="1.5"/>` +
+            `<feComponentTransfer>` +
+            `<feFuncR type="linear" slope="${fx(bloomSlope)}"/><feFuncG type="linear" slope="${fx(bloomSlope)}"/><feFuncB type="linear" slope="${fx(bloomSlope)}"/>` +
+            `</feComponentTransfer></filter>`;
+        if (stat > 0) {
+            defs += `<filter id="crtNoise" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+                `<feTurbulence type="fractalNoise" baseFrequency="0.012 0.55" numOctaves="2" seed="2" stitchTiles="stitch" result="cn">` +
+                `<animate attributeName="seed" values="2;5;8;11;14;17;20;23" dur="0.55s" calcMode="discrete" repeatCount="indefinite"/>` +
+                `</feTurbulence>` +
+                `<feColorMatrix in="cn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="cna"/>` +
+                `<feComponentTransfer in="cna" result="cnd"><feFuncA type="linear" slope="9" intercept="-5.22"/></feComponentTransfer>` +
+                `<feFlood flood-color="#e8ecff" result="cw"/>` +
+                `<feComposite in="cw" in2="cnd" operator="in"/></filter>`;
+        }
+        /* The phosphor render: misconverged boosted image times the staggered dot
+           mask, isolated so the multiply blends against the image rather than the
+           black face beneath. CRT_SLOT is where the re-parented layers land. */
+        const phosphor = `<g filter="url(#crtBoost)"><use href="${SRC}"/>${CRT_SLOT}</g>` +
+            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#crtTriad)" style="mix-blend-mode:multiply"/>`;
+        let crt = `<g data-l="crtStatic" opacity="${fx(op)}">`;
+        crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000"/>`;
+        /* Gain is applied AFTER the dot mask: clipping a pure-channel dot keeps its
+           hue pure, where boosting first clipped bright channels and skewed colour. */
+        crt += `<g filter="url(#crtGain)"><g style="isolation:isolate">${phosphor}</g></g>`;
+        crt += `<g style="mix-blend-mode:screen" opacity="${fx(0.5 + glowP * 0.5)}"><g filter="url(#crtBloomF)"><g style="isolation:isolate">${phosphor}</g></g></g>`;
+        if (stat > 0) {
+            crt += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#crtNoise)" style="mix-blend-mode:screen" opacity="${fx(stat * 0.22, 3)}"/>`;
+        }
+        if (fl > 0) {
+            const lo = op * (1 - fl * 0.22);
+            const mid = op * (1 - fl * 0.1);
+            crt += `<animate attributeName="opacity" values="${fx(op)};${fx(lo, 3)};${fx(op)};${fx(mid, 3)};${fx(op)}" dur="0.13s" repeatCount="indefinite"/>`;
+        }
+        crt += `</g>`;
+        return { defs, overlay: `\n  ${crt}` };
+    },
+};
+const scanLines = {
+    key: "scanLines",
+    /* Order 8: scan lines belong ON TOP of the melt strips, streams and staircase
+       bars — and of the CRT render, which swallows those three. A flat pattern
+       always goes last among the parked layers. */
+    order: 8,
+    emit(ctx) {
+        const { sw, sh, scale } = ctx;
+        const sp = ctx.n("scanLines", "spacing", 4) * scale;
+        const th = Math.max(1, ctx.n("scanLines", "thickness", 1) * scale * 0.4);
+        const op = ctx.n("scanLines", "opacity", 40) / 100;
+        const lo = Math.max(0, op - 0.15);
+        const hi = Math.min(1, op + 0.05);
+        const grainOp = Math.min(0.12, op * 0.18);
+        const defs = `<pattern id="scanPat" patternUnits="userSpaceOnUse" width="1" height="${fx(sp)}">` +
+            `<rect width="1" height="${fx(th)}" fill="#000"/></pattern>` +
+            `<filter id="scanNoise" x="0" y="0" width="100%" height="100%">` +
+            `<feTurbulence type="fractalNoise" baseFrequency="0.5 0.05" numOctaves="2" seed="3" result="noise"/>` +
+            `<feColorMatrix type="saturate" values="0" in="noise" result="bwNoise"/>` +
+            `<feComponentTransfer in="bwNoise" result="alphaNoise"><feFuncA type="linear" slope="0.4" intercept="-0.1"/></feComponentTransfer>` +
+            `<feBlend in="SourceGraphic" in2="alphaNoise" mode="multiply"/></filter>` +
+            `<filter id="grainNoise" x="0" y="0" width="100%" height="100%">` +
+            `<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="1" stitchTiles="stitch" result="grain"/>` +
+            `<feColorMatrix type="saturate" values="0" in="grain" result="bwGrain"/>` +
+            `<feComponentTransfer in="bwGrain">` +
+            `<feFuncR type="linear" slope="0.6" intercept="0.2"/><feFuncG type="linear" slope="0.6" intercept="0.2"/>` +
+            `<feFuncB type="linear" slope="0.6" intercept="0.2"/><feFuncA type="constant" value="1"/>` +
+            `</feComponentTransfer></filter>`;
+        const overlay = `\n  <rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" filter="url(#scanNoise)">` +
+            `<animate attributeName="opacity" values="${fx(op)};${fx(lo)};${fx(hi)};${fx(lo)};${fx(op)};${fx(hi)};${fx(lo)};${fx(op)}" dur="0.4s" repeatCount="indefinite"/></rect>` +
+            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" opacity="0">` +
+            `<animate attributeName="y" values="0;${fx(sp)}" dur="0.08s" repeatCount="indefinite"/>` +
+            `<animate attributeName="opacity" values="0.03;0.06;0.03" dur="0.15s" repeatCount="indefinite"/></rect>` +
+            `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#grainNoise)" style="mix-blend-mode:overlay" opacity="${fx(grainOp)}"/>`;
+        return { defs, overlay };
+    },
+};
+export { clamp };
+export default [crtStatic, scanLines];
+//# sourceMappingURL=crt.js.map

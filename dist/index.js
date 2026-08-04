@@ -11,4 +11,5 @@
  *   ./react  hooks and components     — web only
  */
 export * from "./core/index.js";
+export { buildSVG, LAYERS, missingLayers, orphanLayers } from "./svg/index.js";
 //# sourceMappingURL=index.js.map

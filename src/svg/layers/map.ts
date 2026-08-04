@@ -1,0 +1,194 @@
+/* Map Collage — the map-editor UI floating over the reshuffled tiles.
+ *
+ * Hairline grid with brighter measurement segments, crosshairs with coordinate
+ * labels, a tiny terminal menu with one row inverted, red dashed registration
+ * marks (some blink, one jumps), brief white "loading tile" flashes, and a
+ * constant fine grain shimmer. Everything is seeded, so Marks and Seed
+ * regenerate a coherent new layout.
+ *
+ * The tile shuffle itself was baked by the raster pass. What survives here is
+ * the motion-tile treadmill, which was always filter-free geometry, plus the
+ * whole UI overlay — the part that actually reads as "map collage".
+ */
+
+import { fx, ix, esc } from "../fmt.js";
+import { lehmer } from "../build.js";
+import { SRC, type Layer, type LayerContext, type Emission } from "../context.js";
+
+const CS = "abcdefghikmnoprstuvw0123456789";
+
+const mapCollage: Layer = {
+  key: "mapCollage",
+  order: 14,
+  emit(ctx: LayerContext): Emission {
+    const { sw, sh, scale } = ctx;
+    const mf = ctx.n("mapCollage", "marks", 60) / 100;
+    const motion = ctx.n("mapCollage", "motion", 35) / 100;
+    const seed = ctx.n("mapCollage", "seed", 23) || 23;
+
+    let defs = "";
+    let parts = "";
+
+    /* Motion tiles — an endless seamless flow inside a few grid-aligned tiles,
+       like pixel-sort streaks left running. Own random stream so changing
+       Motion never reshuffles the marks layout. */
+    if (motion > 0) {
+      const mrand = lehmer(seed * 379 + 101);
+      const srcDim = Math.max(sw, sh) / scale;
+      const cell = Math.max(6, Math.round(ctx.n("mapCollage", "blockSize", 40) * srcDim / 600)) * scale;
+      const cols = Math.max(1, Math.floor(sw / cell));
+      const rows = Math.max(1, Math.floor(sh / cell));
+      const count = Math.min(26, Math.max(2, Math.round(cols * rows * motion * 0.15)));
+
+      for (let i = 0; i < count; i++) {
+        const horiz = mrand() < 0.75;                 // mostly row streaks
+        const span = 1 + Math.floor(mrand() * 3);
+        const cw = Math.min(sw, Math.round(horiz ? cell * span : cell));
+        const ch = Math.min(sh, Math.round(horiz ? cell : cell * span));
+        const x0 = Math.max(0, Math.round(Math.min(sw - cw, Math.floor(mrand() * cols) * cell)));
+        const y0 = Math.max(0, Math.round(Math.min(sh - ch, Math.floor(mrand() * rows) * cell)));
+        const period = horiz ? sw : sh;
+        const sgn = mrand() < 0.5 ? 1 : -1;
+        const durN = period / (24 + mrand() * 32);    // ~24-56 px/s drift
+        const begin = -mrand() * durN;
+        const gdx = horiz ? -sgn * period : 0, gdy = horiz ? 0 : -sgn * period;
+        const c2x = horiz ? sgn * period : 0, c2y = horiz ? 0 : sgn * period;
+
+        /* Half the tiles sample from a shifted row or column, giving an
+           always-visible displaced stream; the rest flow in place and realign
+           with the base once per loop. */
+        let pxo = 0, pyo = 0;
+        if (mrand() < 0.5) {
+          const off = Math.round(cell * (0.6 + mrand() * 1.6));
+          if (horiz) {
+            const inw = y0 + ch / 2 > sh / 2 ? 1 : -1;
+            pyo = inw * Math.min(off, Math.max(0, inw > 0 ? y0 : sh - y0 - ch));
+          } else {
+            const inw = x0 + cw / 2 > sw / 2 ? 1 : -1;
+            pxo = inw * Math.min(off, Math.max(0, inw > 0 ? x0 : sw - x0 - cw));
+          }
+        }
+
+        const clipId = ctx.id("m", i);
+        defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}"/></clipPath>`;
+        parts +=
+          `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g>` +
+          `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
+          `<use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/>` +
+          `</g></g></g>`;
+        if (mrand() < 0.6) {
+          parts += `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>`;
+        }
+      }
+    }
+
+    if (mf > 0) {
+      const rand = lehmer(seed * 211 + 37);
+      const ni = (a: number, b: number) => Math.floor(a + rand() * (b - a));
+      const fs = Math.max(6, sw * 0.016);    // coordinate-label font
+      const fsm = Math.max(5, sw * 0.013);   // menu font
+      const lbl = () => {
+        const k = rand();
+        return k < 0.3 ? `+ X = ${ni(1000, 9999)} - ${ni(10, 99)}`
+          : k < 0.55 ? `- ${ni(100, 999)}.${ni(100, 999)}`
+            : k < 0.8 ? `${ni(100, 999)}:${ni(100, 999)}`
+              : `+ ${ni(10, 99)}.${ni(100, 999)}`;
+      };
+      const tok = (n: number) => {
+        let t = "";
+        for (let i = 0; i < n; i++) t += CS[ni(0, CS.length)];
+        return t;
+      };
+      let g = "";
+
+      /* Hairline grid, with brighter measurement segments on some lines. */
+      const nH = 1 + Math.round(mf * 3), nV = 1 + Math.round(mf * 3);
+      for (let i = 0; i < nH; i++) {
+        const y = rand() * sh;
+        g += `<line x1="0" y1="${fx(y, 1)}" x2="${ix(sw)}" y2="${fx(y, 1)}" stroke="#fff" stroke-width="1" opacity="${fx(0.25 + rand() * 0.3)}"/>`;
+        if (rand() < 0.5) {
+          const a = rand() * sw * 0.55;
+          const b = a + sw * (0.12 + rand() * 0.3);
+          g += `<line x1="${fx(a, 1)}" y1="${fx(y, 1)}" x2="${fx(b, 1)}" y2="${fx(y, 1)}" stroke="#fff" stroke-width="2" opacity="0.85"/>`;
+        }
+      }
+      for (let i = 0; i < nV; i++) {
+        const x = rand() * sw;
+        g += `<line x1="${fx(x, 1)}" y1="0" x2="${fx(x, 1)}" y2="${ix(sh)}" stroke="#fff" stroke-width="1" opacity="${fx(0.2 + rand() * 0.3)}"/>`;
+      }
+
+      /* Crosshairs with coordinate labels. */
+      const nC = 2 + Math.round(mf * 4);
+      for (let i = 0; i < nC; i++) {
+        const x = sw * (0.06 + rand() * 0.88), y = sh * (0.06 + rand() * 0.88);
+        g += `<path d="M ${fx(x - 5, 1)} ${fx(y, 1)} h 10 M ${fx(x, 1)} ${fx(y - 5, 1)} v 10" stroke="#fff" stroke-width="1" opacity="0.8" fill="none"/>`;
+        if (rand() < 0.7) {
+          g += `<text x="${fx(x + 8, 1)}" y="${fx(y + 3, 1)}" font-size="${fx(fs, 1)}" fill="#fff" opacity="0.85">${esc(lbl())}</text>`;
+        }
+      }
+
+      /* Corner terminal menu, one row highlighted and inverted. */
+      const mx = sw * 0.015, my = sh * 0.03 + fsm, lh = fsm * 1.5;
+      const nRows = 5 + Math.round(mf * 4);
+      const hiRow = ni(0, nRows);
+      for (let i = 0; i < nRows; i++) {
+        const yy = my + i * lh;
+        const left = `${tok(1)}: ${tok(3 + ni(0, 5))}`;
+        const right = rand() < 0.6 ? tok(5 + ni(0, 8)) : "";
+        if (i === hiRow) {
+          g += `<rect x="${fx(mx - 1, 1)}" y="${fx(yy - fsm, 1)}" width="${fx(sw * 0.2, 1)}" height="${fx(fsm * 1.3, 1)}" fill="#fff" opacity="0.9"/>`;
+        }
+        const fill = i === hiRow ? "#1a2030" : "#fff";
+        g += `<text x="${fx(mx, 1)}" y="${fx(yy, 1)}" font-size="${fx(fsm, 1)}" fill="${fill}" opacity="0.9">${esc(left)}</text>`;
+        if (right) {
+          g += `<text x="${fx(mx + sw * 0.11, 1)}" y="${fx(yy, 1)}" font-size="${fx(fsm, 1)}" fill="${fill}" opacity="0.85">${esc(right)}</text>`;
+        }
+      }
+
+      /* Red dashed registration marks — some blink, the first jumps. */
+      const nR = 1 + Math.round(mf * 3);
+      for (let i = 0; i < nR; i++) {
+        const vert = rand() < 0.65;
+        const nearLo = rand() < 0.5;
+        const x = vert ? sw * (nearLo ? 0.04 + rand() * 0.2 : 0.72 + rand() * 0.24) : sw * (0.1 + rand() * 0.8);
+        const y = vert ? sh * (0.1 + rand() * 0.7) : sh * (nearLo ? 0.03 + rand() * 0.15 : 0.85 + rand() * 0.12);
+        const len = (vert ? sh : sw) * (0.05 + rand() * 0.09);
+        const d = vert ? `M ${fx(x, 1)} ${fx(y, 1)} v ${fx(len, 1)}` : `M ${fx(x, 1)} ${fx(y, 1)} h ${fx(len, 1)}`;
+        const wdt = Math.max(2, sw * 0.005);
+        let anim = "";
+        if (i === 0) {
+          const jump = vert ? `0,${fx(-len * 0.8, 1)}` : `${fx(-len * 0.8, 1)},0`;
+          anim = `<animateTransform attributeName="transform" type="translate" values="0,0;0,0;${jump};0,0" keyTimes="0;0.45;0.5;1" calcMode="discrete" dur="${fx(3 + rand() * 3, 1)}s" repeatCount="indefinite"/>`;
+        } else if (rand() < 0.5) {
+          anim = `<animate attributeName="opacity" values="1;1;0;1;1" keyTimes="0;0.4;0.5;0.6;1" calcMode="discrete" dur="${fx(1.5 + rand() * 3, 1)}s" repeatCount="indefinite"/>`;
+        }
+        g += `<path d="${d}" stroke="#e01030" stroke-width="${fx(wdt, 1)}" stroke-dasharray="${fx(wdt * 1.6, 1)} ${fx(wdt * 2, 1)}" fill="none">${anim}</path>`;
+      }
+
+      /* White "loading tile" flashes. */
+      const nT = 2 + Math.round(mf * 2);
+      for (let i = 0; i < nT; i++) {
+        const tw = sw * (0.05 + rand() * 0.1), th = sh * (0.035 + rand() * 0.07);
+        const x = rand() * (sw - tw), y = rand() * (sh - th);
+        g += `<rect x="${fx(x, 1)}" y="${fx(y, 1)}" width="${fx(tw, 1)}" height="${fx(th, 1)}" fill="#f4f4f0" opacity="0">` +
+          `<animate attributeName="opacity" values="0;0;0.92;0;0" keyTimes="0;0.46;0.5;0.56;1" calcMode="discrete" dur="${fx(2.5 + rand() * 4, 1)}s" begin="${fx(-rand() * 4, 1)}s" repeatCount="indefinite"/></rect>`;
+      }
+
+      defs += `<filter id="mcGrain" x="0" y="0" width="100%" height="100%">` +
+        `<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" stitchTiles="stitch" result="n">` +
+        `<animate attributeName="seed" values="4;9;14;19;24;29;34;39" dur="0.55s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence>` +
+        `<feColorMatrix in="n" type="saturate" values="0" result="bw"/>` +
+        `<feComponentTransfer in="bw">` +
+        `<feFuncR type="linear" slope="0.6" intercept="0.2"/><feFuncG type="linear" slope="0.6" intercept="0.2"/>` +
+        `<feFuncB type="linear" slope="0.6" intercept="0.2"/><feFuncA type="constant" value="1"/>` +
+        `</feComponentTransfer></filter>`;
+      g += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#mcGrain)" style="mix-blend-mode:overlay" opacity="${fx(0.06 + mf * 0.08)}"/>`;
+      parts += g;
+    }
+
+    if (!parts) return {};
+    return { defs, overlay: `\n  <g data-l="mapCollage" font-family="monospace">${parts}</g>` };
+  },
+};
+
+export default [mapCollage];

@@ -16,12 +16,22 @@
  */
 import { severityFor } from "./core/severity.js";
 import { generateForToken } from "./core/generate.js";
-export { severityFor, generateForToken };
+import { buildSVG } from "./svg/build.js";
+export { severityFor, generateForToken, buildSVG };
 /**
  * The whole on-chain contract in one call: what does token `seed` look like
  * after `transfers` changes of hands?
+ *
+ * `image` is the artwork as a data: URI — on-chain, the SSTORE2 bytes stitched
+ * and base64'd by the contract. Width and height are the artwork's own, since
+ * the token renders at native size and `scale` is therefore 1.
  */
-export function render(seed, transfers) {
+export function render(seed, transfers, image, width, height) {
+    const effects = generateForToken(seed, transfers, severityFor(transfers));
+    return buildSVG({ image, width, height, effects });
+}
+/** The effect set alone, for callers that want to inspect rather than render. */
+export function effectsFor(seed, transfers) {
     return generateForToken(seed, transfers, severityFor(transfers));
 }
 //# sourceMappingURL=onchain.js.map

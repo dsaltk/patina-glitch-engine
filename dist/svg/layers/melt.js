@@ -1,0 +1,226 @@
+/* Melt / Drip, Melt Streams and Staircase — the three layers that paint their
+ * own scrolling copies of the source inside fixed clip windows.
+ *
+ * All three share one idea: the window never moves, the image moves inside it.
+ * That reads as flowing colour without any per-pixel work, and it is why these
+ * survive the move to an SVG-only engine unchanged — they were never doing
+ * pixel analysis, only geometry.
+ *
+ * All three also render INSIDE the CRT phosphor pass when CRT Static is on, so
+ * they pick up the dot mask and misconvergence rather than sitting on the tube.
+ */
+import { fx, ix } from "../fmt.js";
+import { lehmer } from "../build.js";
+import { SRC } from "../context.js";
+const meltDrip = {
+    key: "meltDrip",
+    order: 4,
+    crtAware: true,
+    emit(ctx) {
+        const { sw, sh, crtOn, layerLook } = ctx;
+        const cols = ctx.n("meltDrip", "columns", 15) || 15;
+        const intPct = ctx.n("meltDrip", "intensity", 50) / 100;
+        const lenPct = ctx.n("meltDrip", "dripLength", 50) / 100;
+        const sd = ctx.n("meltDrip", "seed", 42) || 42;
+        /* Speed scales the flow duration: 50 is the neutral point. */
+        const speedF = 0.35 + (ctx.n("meltDrip", "speed", 50) / 100) * 1.3;
+        const rand = lehmer(sd * 73 + cols * 41);
+        const dripCount = Math.floor(cols * (0.8 + intPct * 1.0));
+        let defs = "";
+        let markup = "";
+        for (let i = 0; i < dripCount; i++) {
+            const cx = Math.round(rand() * sw);
+            const dw = Math.max(3, Math.round((sw / cols) * (0.35 + rand() * 0.85)));
+            const startY = Math.round(rand() * sh * 0.45);
+            const maxLen = Math.round(sh * lenPct * (0.3 + rand() * 0.7));
+            if (maxLen < 4)
+                continue;
+            /* Long cycle so drips last a while before restarting; a negative begin
+               puts every drip mid-animation at load instead of all starting together. */
+            const durN = (90 + rand() * 110) / speedF;
+            const delay = rand() * durN - durN * 0.85;
+            const xLeft = cx - Math.floor(dw / 2);
+            const rx = Math.round(dw * 0.5);
+            /* How far colour flows inside the strip, kept short and local so the drip
+               samples near its own position. A long flow pulls distant, differently
+               coloured regions in — bright red sky bleeding into a pinker area. */
+            const flow = Math.min(maxLen, Math.round(sh * (0.06 + rand() * 0.09)));
+            const clipId = ctx.id("c", i);
+            defs += `<clipPath id="${clipId}"><rect x="${ix(xLeft)}" y="${ix(startY)}" width="${ix(dw)}" height="${ix(maxLen)}" rx="${ix(rx)}"/></clipPath>`;
+            markup +=
+                `\n  <g clip-path="url(#${clipId})"><g${layerLook}><use href="${SRC}" opacity="0">` +
+                    `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
+                    `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite"/>` +
+                    `</use></g></g>`;
+        }
+        return crtOn ? { defs, crtInner: markup } : { defs, overlay: markup };
+    },
+};
+const meltStreams = {
+    key: "meltStreams",
+    order: 5,
+    crtAware: true,
+    emit(ctx) {
+        const { sw, sh, crtOn, layerLook } = ctx;
+        const bandsP = Math.max(6, Math.round(ctx.n("meltStreams", "bands", 24)));
+        const coverage = ctx.n("meltStreams", "coverage", 45);
+        const speedF = 0.1 + (ctx.n("meltStreams", "speed", 50) / 100) * 1.75;
+        const rand = lehmer((ctx.n("meltStreams", "seed", 42) || 42) * 137 + 41);
+        /* Region layout. The draw order here is load-bearing: it was written to
+           match the worker's applyMeltStreams bake exactly, and although the raster
+           pass is gone, changing the sequence would move every stream in every
+           composition already tuned against it. */
+        const nReg = Math.round(1 + (coverage / 100) * 4);
+        const regs = [];
+        for (let k = 0; k < nReg; k++) {
+            regs.push([rand(), 0.05 + rand() * 0.16, rand() * 0.45, 0.35 + rand() * 0.6]);
+        }
+        const laneW = Math.max(2, Math.round(sw / bandsP));
+        let defs = "";
+        let bandStr = "";
+        let made = 0;
+        for (const [cxN, wN, y0N, hN] of regs) {
+            const x0 = Math.max(0, Math.round((cxN - wN / 2) * sw));
+            const x1 = Math.min(sw, Math.round((cxN + wN / 2) * sw));
+            const ry0 = Math.round(y0N * sh);
+            const rh = Math.min(sh, Math.round((y0N + hN) * sh)) - ry0;
+            if (rh <= 4)
+                continue;
+            let lx = x0;
+            while (lx < x1 && made < 80) {
+                const w1 = Math.min(x1 - lx, laneW);
+                if (w1 <= 0)
+                    break;
+                /* Gaps, so a region reads as a handful of streams rather than a wall. */
+                if (rand() < 0.32) {
+                    lx += w1;
+                    continue;
+                }
+                /* Each lane is born and dies at its own height. Without this every lane
+                   in a region started and stopped on the same two lines, which read as
+                   one flat batch rather than independent streams. */
+                const top = ry0 + Math.round(rand() * rh * 0.2);
+                const lh = rh - (top - ry0) - Math.round(rand() * rh * 0.25);
+                if (lh <= 6) {
+                    lx += w1;
+                    continue;
+                }
+                const durN = sh / (14 + rand() * 30) / speedF;
+                const begin = -rand() * durN;
+                const rx = Math.min(6, w1 / 2);
+                const cid = ctx.id("b", made);
+                defs += `<clipPath id="${cid}"><rect x="${ix(lx)}" y="${ix(top)}" width="${ix(w1)}" height="${ix(lh)}" rx="${fx(rx, 1)}"/></clipPath>`;
+                /* Two-copy treadmill: the second copy sits exactly one image-height
+                   ahead, so as the first scrolls out the second is already in place —
+                   a seamless loop with no reset and no blank frame. */
+                bandStr +=
+                    `<g clip-path="url(#${cid})"><g${layerLook}><g>` +
+                        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(sh)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
+                        `<use href="${SRC}"/><use href="${SRC}" transform="translate(0,${ix(-sh)})"/>` +
+                        `</g></g></g>`;
+                lx += w1;
+                made++;
+            }
+        }
+        if (!bandStr)
+            return {};
+        const markup = `\n  <g data-l="meltStreams">${bandStr}</g>`;
+        return crtOn ? { defs, crtInner: markup } : { defs, overlay: markup };
+    },
+};
+const staircase = {
+    key: "staircase",
+    order: 6,
+    crtAware: true,
+    emit(ctx) {
+        const { sw, sh, scale, crtOn, layerLook } = ctx;
+        const bs = Math.max(6, Math.round(ctx.n("staircase", "blockSize", 28) * scale));
+        const density = ctx.n("staircase", "density", 45) / 100;
+        const spin = ctx.s("staircase", "direction", "ccw") === "cw" ? -1 : 1;
+        const flowDur = Math.max(14, Math.round(Math.max(sw, sh) / 45));
+        const cX = sw / 2, cY = sh / 2;
+        const maxR = Math.hypot(cX, cY);
+        /* Fixed pattern — Staircase has no Seed param, by design. */
+        const rand = lehmer(20240607);
+        const clusterCount = Math.min(50, Math.round(3 + density * 25));
+        const MAX = 260;
+        let defs = "";
+        let blocks = "";
+        let made = 0;
+        for (let c = 0; c < clusterCount && made < MAX; c++) {
+            const ccx = rand() * sw, ccy = rand() * sh;
+            const rvx = ccx - cX, rvy = ccy - cY;
+            const rlen = Math.hypot(rvx, rvy) || 1;
+            /* Bars are oriented ALONG the circular flow: the tangent at this point. */
+            const tx = spin * (-rvy / rlen), ty = spin * (rvx / rlen);
+            const horiz = Math.abs(tx) >= Math.abs(ty);
+            const nearC = 1 - Math.min(1, rlen / maxR);
+            /* Scroll phase staggered by angle, so the swirl ripples around the circle
+               instead of every cluster starting together. */
+            const ang = Math.atan2(rvy, rvx);
+            const begin = -(((ang + Math.PI) / (2 * Math.PI)) * flowDur);
+            const nBars = 3 + Math.floor(rand() * 5);
+            const thin = Math.max(5, Math.round(bs * (0.5 + rand() * 0.4)));
+            for (let b = 0; b < nBars && made < MAX; b++) {
+                const long = Math.round(bs * (3 + rand() * 3) * (1 + nearC * 1.3));
+                const w = horiz ? long : thin;
+                const h = horiz ? thin : long;
+                /* Bars stack flush, zero spacing, so a cluster reads as one solid block
+                   of touching ribbons rather than scattered strips. */
+                const off = (b - (nBars - 1) / 2) * thin;
+                const bx = ccx + (horiz ? (rand() - 0.5) * bs : off);
+                const by = ccy + (horiz ? off : (rand() - 0.5) * bs);
+                const x0 = Math.max(0, Math.min(sw - w, Math.round(bx - w / 2)));
+                const y0 = Math.max(0, Math.min(sh - h, Math.round(by - h / 2)));
+                const period = horiz ? sw : sh;
+                const s = horiz ? (tx >= 0 ? 1 : -1) : (ty >= 0 ? 1 : -1);
+                const gdx = horiz ? -s * period : 0, gdy = horiz ? 0 : -s * period;
+                const c2x = horiz ? s * period : 0, c2y = horiz ? 0 : s * period;
+                /* Content is offset PERPENDICULAR to the flow, toward the canvas
+                   interior so the window never samples off-image. Without it, a bar
+                   whose scroll offset lands near a multiple of the period shows pixels
+                   identical to the base image beneath — invisible. On a fresh load the
+                   SMIL clock starts near 0 and the angle-staggered begins put a whole
+                   angular region into exactly that state, which read as the effect
+                   "starting late". Displaced content makes every bar visible from
+                   frame one. */
+                let pxo = 0, pyo = 0;
+                const perpMag = Math.round(thin * (1.5 + rand() * 2.5));
+                if (horiz) {
+                    const inward = y0 + h / 2 > sh / 2 ? 1 : -1;
+                    const room = inward > 0 ? y0 : sh - y0 - h;
+                    pyo = inward * Math.min(perpMag, Math.max(0, room));
+                }
+                else {
+                    const inward = x0 + w / 2 > sw / 2 ? 1 : -1;
+                    const room = inward > 0 ? x0 : sw - x0 - w;
+                    pxo = inward * Math.min(perpMag, Math.max(0, room));
+                }
+                const clipId = ctx.id("c", made);
+                defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
+                blocks +=
+                    `<g clip-path="url(#${clipId})"><g${layerLook}><g transform="translate(${ix(pxo)},${ix(pyo)})"><g>` +
+                        `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${ix(flowDur)}s" begin="${fx(begin, 2)}s" repeatCount="indefinite"/>` +
+                        `<use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/>` +
+                        `</g></g></g></g>`;
+                made++;
+            }
+        }
+        if (!blocks)
+            return {};
+        /* Fluid wave over the whole layer: two anisotropic fields whose
+           displacement scales oscillate in quadrature, so the ribbons and the
+           content scrolling inside them undulate rather than sliding rigidly. */
+        defs += `<filter id="stairWave" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">` +
+            `<feTurbulence type="fractalNoise" baseFrequency="0.014 0.05" numOctaves="1" seed="11" result="sw1"/>` +
+            `<feDisplacementMap in="SourceGraphic" in2="sw1" scale="0" xChannelSelector="R" yChannelSelector="G" result="sd1">` +
+            `<animate attributeName="scale" values="0;6;0;-6;0" dur="7s" repeatCount="indefinite"/></feDisplacementMap>` +
+            `<feTurbulence type="fractalNoise" baseFrequency="0.03 0.09" numOctaves="1" seed="23" result="sw2"/>` +
+            `<feDisplacementMap in="sd1" in2="sw2" scale="6" xChannelSelector="G" yChannelSelector="R">` +
+            `<animate attributeName="scale" values="6;0;-6;0;6" dur="7s" repeatCount="indefinite"/></feDisplacementMap></filter>`;
+        const markup = `<g data-l="staircase"><g filter="url(#stairWave)">${blocks}</g></g>`;
+        return crtOn ? { defs, crtInner: markup } : { defs, overlay: `\n  ${markup}` };
+    },
+};
+export default [meltDrip, meltStreams, staircase];
+//# sourceMappingURL=melt.js.map

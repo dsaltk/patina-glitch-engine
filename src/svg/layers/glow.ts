@@ -1,0 +1,176 @@
+/* Glow / Bloom, Liquid Glow and Oil Slick — the three light-emitting overlays.
+ *
+ * Each outputs ONLY light (transparent elsewhere) and screen-blends it over
+ * whatever is beneath, so effects rendering earlier in the stack stay visible
+ * under them instead of being buried by an opaque re-render of the base image.
+ */
+
+import { fx, ix } from "../fmt.js";
+import { SRC, type Layer, type LayerContext, type Emission } from "../context.js";
+
+/* Liquid Glow's tint used to come from the image's dominant hue, computed by a
+ * canvas pass that snapped the circular mean to one of these three. Since the
+ * result was always one of three anyway, rolling it from the parameters gives
+ * the same visual vocabulary, drops a whole pixel-analysis pass, and — the part
+ * that matters here — is reproducible in Solidity, which cannot decode a PNG. */
+const TINTS = ["rgb(0,229,255)", "rgb(255,64,180)", "rgb(255,214,64)"] as const;
+
+/** Small deterministic hash over the layer's own parameters. Liquid Glow has no
+ *  seed param, so its identity has to come from the values generateLevel
+ *  already chose. */
+function tintFor(ctx: LayerContext, key: string): string {
+  let h = 0x811c9dc5;
+  for (const [k, v] of Object.entries(ctx.params(key))) {
+    for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+    h = Math.imul(h ^ (typeof v === "number" ? v | 0 : v.length), 0x01000193) >>> 0;
+  }
+  return TINTS[h % TINTS.length]!;
+}
+
+const liquidGlow: Layer = {
+  key: "liquidGlow",
+  order: 13,
+  additive: true,
+  emit(ctx: LayerContext): Emission {
+    const { sw, sh } = ctx;
+    const flow = ctx.n("liquidGlow", "flow", 25);
+    const wiggle = ctx.n("liquidGlow", "wiggle", 45);
+    const bands = Math.max(3, Math.round(ctx.n("liquidGlow", "bands", 6)));
+    const glow = ctx.n("liquidGlow", "glow", 55);
+    const speed = ctx.n("liquidGlow", "speed", 50) || 50;
+
+    const dispFlow = flow * 0.4;                       // static warp: how far contours sit off the edges
+    const dispWig = 2 + wiggle * 0.42;                 // animated warp: the movement range
+    const slope = 2 + (glow / 100) * 9;                // contour brightness
+    const blur = Math.max(sw, sh) * 0.004 + 0.4;
+    /* Brisk boil: the seed sweeps a wide range quickly so motion reads from the
+       first frame, and the wide range keeps each loop's reset a small step. */
+    const dDis = 240 / speed;
+    /* N evenly spaced posterize steps produce N brightness bands, and a contour
+       appears at each boundary. */
+    const table = Array.from({ length: bands }, (_, i) => fx(i / (bands - 1), 3)).join(" ");
+
+    /* The contour extraction depends only on the static source, so it sits
+       ABOVE the animation in the chain and the browser caches it. The lines are
+       then displaced twice — a static warp (Flow) and an animated one (Wiggle)
+       — which keeps Flow, Wiggle and Speed independent axes. */
+    const defs = `<filter id="liquidGlow" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">` +
+      `<feComponentTransfer in="SourceGraphic" result="post">` +
+      `<feFuncR type="discrete" tableValues="${table}"/>` +
+      `<feFuncG type="discrete" tableValues="${table}"/>` +
+      `<feFuncB type="discrete" tableValues="${table}"/></feComponentTransfer>` +
+      `<feConvolveMatrix in="post" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgeRaw"/>` +
+      `<feColorMatrix in="edgeRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="edgeA"/>` +
+      `<feComponentTransfer in="edgeA" result="edgeMask"><feFuncA type="linear" slope="${fx(slope)}" intercept="0"/></feComponentTransfer>` +
+      `<feFlood flood-color="${tintFor(ctx, "liquidGlow")}" result="tint"/>` +
+      `<feComposite in="tint" in2="edgeMask" operator="in" result="lines"/>` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="1" seed="9" result="disStat"/>` +
+      `<feDisplacementMap in="lines" in2="disStat" scale="${fx(dispFlow, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesBase"/>` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="1" seed="1" result="disAnim">` +
+      `<animate attributeName="seed" values="1;60" dur="${fx(dDis, 1)}s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
+      `<feDisplacementMap in="linesBase" in2="disAnim" scale="${fx(dispWig, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesWarp"/>` +
+      `<feGaussianBlur in="linesWarp" stdDeviation="${fx(blur)}" result="linesBlur"/>` +
+      `<feMerge><feMergeNode in="linesBlur"/><feMergeNode in="linesWarp"/></feMerge></filter>`;
+
+    return {
+      defs,
+      overlay: `\n  <g data-l="liquidGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${SRC}" filter="url(#liquidGlow)"/></g>`,
+    };
+  },
+};
+
+const oilSlick: Layer = {
+  key: "oilSlick",
+  order: 9,
+  additive: true,
+  emit(ctx: LayerContext): Emission {
+    const shimmer = ctx.n("oilSlick", "shimmer", 60);
+    const flicker = ctx.n("oilSlick", "flicker", 55);
+    if (shimmer <= 0) return {};
+
+    /* Edge-detect the source directly, with no posterize: smooth gradients stay
+       dark so the lines trace only real hard steps. A filter-side posterize
+       would band every smooth gradient and halo the skies — exactly what an
+       edge-following look has to avoid.
+
+       The original screened this over a stack of pre-baked ripple PNGs from the
+       raster pass. Those frames cannot exist on-chain, so the filter now traces
+       the base image's own edges, which was already the code's fallback path. */
+    const slope = 4 + (shimmer / 100) * 26;
+    const fk = flicker / 100;
+    /* Patch mask, pivoted so alpha >= 0.35 stays fully lit: low Flicker leaves
+       nearly everything on, high Flicker cuts deep dark patches. */
+    const fslope = 1.2 + fk * 6;
+    const fint = 1 - fslope * 0.35;
+    const fdur = 1.7 - fk * 1.25;
+    const op = Math.min(1, 0.35 + (shimmer / 100) * 0.65) * ctx.additive;
+
+    const defs = `<filter id="oilIri" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">` +
+      `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgeRaw"/>` +
+      `<feColorMatrix in="edgeRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="edgeA"/>` +
+      `<feComponentTransfer in="edgeA" result="edgeMask"><feFuncA type="linear" slope="${fx(slope)}" intercept="${fx(-slope * 0.06)}"/></feComponentTransfer>` +
+      `<feTurbulence type="turbulence" baseFrequency="0.013 0.017" numOctaves="2" seed="8" result="iriN"/>` +
+      `<feColorMatrix in="iriN" type="hueRotate" values="0" result="iriH">` +
+      `<animate attributeName="values" values="0;360" dur="8s" repeatCount="indefinite" calcMode="linear"/></feColorMatrix>` +
+      `<feColorMatrix in="iriH" type="saturate" values="2.2" result="iriS"/>` +
+      `<feComponentTransfer in="iriS" result="iriP">` +
+      `<feFuncR type="linear" slope="0.9" intercept="0.28"/><feFuncG type="linear" slope="0.9" intercept="0.3"/>` +
+      `<feFuncB type="linear" slope="0.9" intercept="0.38"/><feFuncA type="linear" slope="0.7" intercept="0.4"/>` +
+      `</feComponentTransfer>` +
+      `<feComposite in="iriP" in2="edgeMask" operator="in" result="lines"/>` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.01 0.014" numOctaves="1" seed="5" result="fpn">` +
+      `<animate attributeName="seed" values="5;12;19;26;33;40;47;54" dur="${fx(fdur)}s" calcMode="discrete" repeatCount="indefinite"/></feTurbulence>` +
+      `<feColorMatrix in="fpn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="fpa"/>` +
+      `<feComponentTransfer in="fpa" result="fmask"><feFuncA type="linear" slope="${fx(fslope)}" intercept="${fx(fint)}"/></feComponentTransfer>` +
+      `<feComposite in="lines" in2="fmask" operator="in" result="linesFl"/>` +
+      `<feMorphology in="linesFl" operator="dilate" radius="0.6" result="fat"/>` +
+      `<feGaussianBlur in="fat" stdDeviation="0.9" result="soft"/>` +
+      `<feMerge><feMergeNode in="soft"/><feMergeNode in="linesFl"/></feMerge></filter>`;
+
+    return {
+      defs,
+      overlay: `\n  <g data-l="oilSlick" style="mix-blend-mode:screen"><use href="${SRC}" filter="url(#oilIri)" opacity="${fx(op)}"/></g>`,
+    };
+  },
+};
+
+const glowBloom: Layer = {
+  key: "glowBloom",
+  /* Order 15: last, so the bloom screens over every overlay rather than being
+     buried beneath the melt drips, streams and staircase bars. */
+  order: 15,
+  additive: true,
+  emit(ctx: LayerContext): Emission {
+    const { scale } = ctx;
+    const r = ctx.n("glowBloom", "radius", 15) * scale * 0.5;
+    const intPct = ctx.n("glowBloom", "intensity", 60) / 100;
+    const op = Math.min(1, intPct * 1.4) * ctx.additive;
+    const opSharp = Math.min(1, intPct * 0.7) * ctx.additive;
+    const tNorm = ctx.n("glowBloom", "threshold", 80) / 255;
+
+    /* Luminance-gated bloom that keeps the ORIGINAL RGB of bright pixels, with
+       only the alpha thresholded by brightness. Per-channel clipping is what
+       used to shift saturated colours — pink drips came out red — so it is
+       avoided here. */
+    const lumaMask =
+      `<feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 ${fx(-tNorm, 3)}" result="m"/>` +
+      `<feComponentTransfer in="m" result="mask"><feFuncA type="linear" slope="8" intercept="0"/></feComponentTransfer>` +
+      `<feComposite in="SourceGraphic" in2="mask" operator="in" result="bright"/>`;
+
+    const defs =
+      `<filter id="glowFilter" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">` +
+      `${lumaMask}<feGaussianBlur in="bright" stdDeviation="${fx(r)}"/></filter>` +
+      `<filter id="glowFilterSharp" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%">` +
+      `${lumaMask}<feGaussianBlur in="bright" stdDeviation="${fx(r * 0.4)}"/></filter>`;
+
+    return {
+      defs,
+      overlay:
+        `\n  <use href="${SRC}" style="mix-blend-mode:screen" filter="url(#glowFilter)" opacity="${fx(op)}"/>` +
+        `\n  <use href="${SRC}" style="mix-blend-mode:screen" filter="url(#glowFilterSharp)" opacity="${fx(opSharp)}"/>`,
+    };
+  },
+};
+
+export { ix };
+export default [oilSlick, liquidGlow, glowBloom];

@@ -1,0 +1,204 @@
+/* Assembles the SVG from the enabled layers.
+ *
+ * Ported from glitchsvg-next/src/lib/effects.ts:274-1330. The compositing
+ * behaviour is preserved exactly — render order, the CRT re-parenting trick,
+ * the single embedded source image, the two colour-look filters — but the one
+ * long function is now a registry of layers with declared order.
+ *
+ * The base image stack (channel split and colour transfer) stays here rather
+ * than becoming a layer, because it is not painted on top of anything: it IS
+ * the picture, and several layers reference its filters.
+ */
+import { fx, ix, escAttr, clamp } from "./fmt.js";
+import { CRT_SLOT, SRC, BACKDROP } from "./context.js";
+import { LAYERS } from "./layers/index.js";
+/** Channel-isolating colour matrices, shared by the base split and the CRT. */
+const CH = {
+    r: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0",
+    g: "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0",
+    b: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0",
+};
+/** Channel offset in display units. The 0.4 factor is the original's; it keeps
+ *  a slider value that reads well at source resolution from tearing the picture
+ *  apart once scaled. */
+const chOffset = (v, scale) => v * scale * 0.4;
+/**
+ * A boost of -25 used to zero its channel outright, and anything below that
+ * INVERTED it — the picture flipped to negative, which is what made a hard
+ * corruption plus Edge Glow look destroyed rather than damaged. Negative boosts
+ * divide instead of subtracting, so a channel can be crushed towards nothing
+ * but never turns inside out.
+ */
+const boostSlope = (b) => (b >= 0 ? 1 + b / 25 : 1 / (1 - b / 15));
+export function buildSVG(opts) {
+    const { image, width: sw, height: sh, effects, scale = 1 } = opts;
+    const on = (key) => {
+        if (!effects[key]?.enabled)
+            return false;
+        return !opts.only || opts.only.includes(key);
+    };
+    /* ── the colour look ─────────────────────────────────────────────────── */
+    let defs = `<image id="srcImg" href="${escAttr(image)}" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" style="image-rendering:pixelated" preserveAspectRatio="none"/>`;
+    /* Layers run first, because several of them contribute primitives to the base
+       image's own filter chain and that chain has to exist before the base stack
+       is emitted. Their markup is assembled afterwards, in the same order. */
+    const active = LAYERS
+        .filter((l) => on(l.key))
+        .map((l, i) => ({ l, i }))
+        .sort((a, b) => a.l.order - b.l.order || a.i - b.i)
+        .map((x) => x.l);
+    const crtOnEarly = on("crtStatic");
+    /* Screen blending is additive. Falling off as 1/sqrt(n) keeps the total
+       emitted light roughly constant as more light layers switch on, so an
+       Extreme preset reads as heavily damaged rather than as white fog. */
+    const additiveCount = LAYERS.filter((l) => l.additive && on(l.key)).length;
+    const additive = additiveCount <= 1 ? 1 : 1 / Math.sqrt(additiveCount);
+    const emissions = [];
+    let baseChain = "";
+    let colourTransfer = "";
+    if (on("colorChannel")) {
+        const p = effects.colorChannel.params;
+        colourTransfer =
+            `<feComponentTransfer>` +
+                `<feFuncR type="linear" slope="${fx(boostSlope(p.redBoost))}" intercept="0"/>` +
+                `<feFuncG type="linear" slope="${fx(boostSlope(p.greenBoost))}" intercept="0"/>` +
+                `<feFuncB type="linear" slope="${fx(boostSlope(p.blueBoost))}" intercept="0"/>` +
+                `</feComponentTransfer>`;
+    }
+    for (const layer of active) {
+        const ctx = makeContext(layer.key, {
+            sw, sh, scale, effects, crtOn: crtOnEarly, additive,
+            /* Provisional: the look attributes are resolved below, once the base
+               chain is complete. Layers that need them read from the second pass. */
+            layerLook: "", mainFilter: "",
+        });
+        let out;
+        try {
+            out = layer.emit(ctx);
+        }
+        catch (e) {
+            /* One malformed layer must not cost the whole artwork — a token whose
+               renderer throws has no image at all, which is worse than a token
+               missing one effect. */
+            throw new Error(`layer "${layer.key}" failed to render: ${e.message}`);
+        }
+        emissions.push({ layer, out });
+        if (out.baseFilter)
+            baseChain += out.baseFilter;
+    }
+    /* Treatment primitives run before the colour transfer, so displacement and
+       edge work happen on the picture and the colour grade lands on the result. */
+    const mainChain = baseChain + colourTransfer;
+    if (mainChain) {
+        defs += `<filter id="glitchMain" color-interpolation-filters="sRGB" x="-30%" y="-10%" width="160%" height="120%">${mainChain}</filter>`;
+    }
+    const mainFilter = mainChain ? ' filter="url(#glitchMain)"' : "";
+    /* Melt / Drip, Melt Streams and Staircase paint their own copies of the
+       source, so without this they miss the channel split and colour slopes the
+       base image gets and read as a different photograph laid over it. Baking
+       both into one shared filter is cheaper than instancing three channel layers
+       per drip lane. */
+    const hasRgb = on("rgbShift");
+    let lookAttr = mainFilter;
+    if (hasRgb) {
+        const p = effects.rgbShift.params;
+        const lrx = chOffset(p.redX, scale);
+        const lry = chOffset(p.redY, scale);
+        const lbx = chOffset(p.blueX, scale);
+        const lby = chOffset(p.blueY, scale);
+        defs += `<filter id="glitchLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">` +
+            `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.r}" result="lkR"/>` +
+            `<feOffset in="lkR" dx="${fx(lrx, 1)}" dy="${fx(lry, 1)}" result="lkRo"/>` +
+            `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.g}" result="lkG"/>` +
+            `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.b}" result="lkB"/>` +
+            `<feOffset in="lkB" dx="${fx(lbx, 1)}" dy="${fx(lby, 1)}" result="lkBo"/>` +
+            `<feBlend in="lkRo" in2="lkG" mode="screen" result="lkRG"/>` +
+            `<feBlend in="lkRG" in2="lkBo" mode="screen" result="lkRGB"/>` +
+            mainChain +
+            `</filter>`;
+        lookAttr = ' filter="url(#glitchLook)"';
+    }
+    const crtOn = on("crtStatic");
+    const layerLook = crtOn ? "" : lookAttr;
+    /* ── the base image stack ────────────────────────────────────────────── */
+    let layers;
+    if (hasRgb) {
+        const p = effects.rgbShift.params;
+        const rx = chOffset(p.redX, scale);
+        const ry = chOffset(p.redY, scale);
+        const bx = chOffset(p.blueX, scale);
+        const by = chOffset(p.blueY, scale);
+        defs += `<filter id="fRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${CH.r}"/></filter>` +
+            `<filter id="fGreen" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${CH.g}"/></filter>` +
+            `<filter id="fBlue" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${CH.b}"/></filter>`;
+        layers =
+            `\n  <g${mainFilter} style="mix-blend-mode:screen" transform="translate(${fx(rx, 1)},${fx(ry, 1)})"><use href="${SRC}" filter="url(#fRed)"/></g>` +
+                `\n  <g${mainFilter} style="mix-blend-mode:screen"><use href="${SRC}" filter="url(#fGreen)"/></g>` +
+                `\n  <g${mainFilter} style="mix-blend-mode:screen" transform="translate(${fx(bx, 1)},${fx(by, 1)})"><use href="${SRC}" filter="url(#fBlue)"/></g>`;
+    }
+    else {
+        layers = `\n  <use href="${SRC}"${mainFilter}/>`;
+    }
+    /* ── layers ──────────────────────────────────────────────────────────── */
+    let overlays = "";
+    let crtInner = "";
+    /* Second pass. Layers whose markup depends on the resolved look attributes —
+       the ones that paint their own copies of the source — are re-emitted now
+       that #glitchLook exists. The rest reuse what the first pass produced. */
+    for (const { layer, out: first } of emissions) {
+        const needsLook = layer.crtAware === true;
+        const out = needsLook
+            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, mainFilter, additive }))
+            : first;
+        if (out.defs)
+            defs += out.defs;
+        if (out.layer)
+            layers += out.layer;
+        if (out.crtInner)
+            crtInner += out.crtInner;
+        if (out.overlay)
+            overlays += out.overlay;
+    }
+    /* Drop the collected layers into the CRT phosphor render — it appears twice
+       in the markup (main pass and bloom pass), so every occurrence is filled. */
+    if (overlays.includes(CRT_SLOT))
+        overlays = overlays.split(CRT_SLOT).join(crtInner);
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${ix(sw)} ${ix(sh)}" width="${ix(sw)}" height="${ix(sh)}" style="image-rendering:pixelated">` +
+        `<defs>${defs}</defs>` +
+        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>${layers}${overlays}</svg>`;
+}
+function makeContext(key, base) {
+    const params = (k) => base.effects[k]?.params ?? {};
+    return {
+        ...base,
+        params,
+        n(k, param, fallback = 0) {
+            const v = params(k)[param];
+            return typeof v === "number" ? v : fallback;
+        },
+        s(k, param, fallback = "") {
+            const v = params(k)[param];
+            return typeof v === "string" ? v : fallback;
+        },
+        id: (prefix, n) => (n === undefined ? `${key}_${prefix}` : `${key}_${prefix}${n}`),
+    };
+}
+/** Lehmer / Park-Miller, the generator the layers use for their own geometry.
+ *
+ *  Distinct from core/rng: that one decides WHICH effects run and with what
+ *  parameters, and is part of the token's identity. This one lays out drips and
+ *  bars once those parameters are fixed. Kept as the original wrote it, because
+ *  changing it would move every strip in every existing composition. The
+ *  products stay under 2^53 so doubles hold them exactly, and Solidity mirrors
+ *  it with uint64. */
+export function lehmer(seed) {
+    let s = Math.floor(seed) % 2147483647;
+    if (s <= 0)
+        s += 2147483646;
+    return () => {
+        s = (s * 16807 + 7) % 2147483647;
+        return (s & 0x7fffffff) / 0x7fffffff;
+    };
+}
+export { clamp };
+//# sourceMappingURL=build.js.map

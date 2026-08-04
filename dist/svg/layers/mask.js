@@ -1,0 +1,119 @@
+/* Noise Mask and Blue Screen — the two luminance-cut layers.
+ *
+ * Both pick one extreme of the picture's brightness and replace it: Noise Mask
+ * dissolves it into animated film grain, Blue Screen fills it with the Windows
+ * 9x stop screen. They share the same sharp-cut trick, a steep linear transfer
+ * centred on the threshold, which turns a smooth luminance ramp into a
+ * near-binary mask without needing per-pixel analysis.
+ */
+import { fx, ix, esc, clamp } from "../fmt.js";
+import { SRC } from "../context.js";
+/**
+ * A steep linear transfer either side of `cut`, giving a near-binary mask.
+ *
+ * The dark target cuts at 0.45x the slider rather than the slider itself, so
+ * only the deepest shadows mask in — cutting at the raw threshold let the whole
+ * dark half of the image swallow the frame.
+ */
+function luminanceCut(threshold, targetDark, halfWidth) {
+    const t = clamp(threshold / 100, 0.06, 0.94);
+    const cut = targetDark ? t * 0.45 : t;
+    const w = halfWidth;
+    return {
+        slope: targetDark ? -1 / (2 * w) : 1 / (2 * w),
+        intercept: targetDark ? (cut + w) / (2 * w) : -(cut - w) / (2 * w),
+    };
+}
+const noiseMask = {
+    key: "noiseMask",
+    /* Order 7: above the CRT layer, on request. Its grain is a copy of the image,
+       so over the tube it reads undotted — deliberate. To put it back inside the
+       phosphor render, return `crtInner` instead of `overlay` when ctx.crtOn. */
+    order: 7,
+    emit(ctx) {
+        const { sw, sh } = ctx;
+        const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
+        const amount = ctx.n("noiseMask", "amount", 70) / 100;
+        const freq = 0.35 + (ctx.n("noiseMask", "grain", 50) / 100) * 1.05;
+        const darkOp = Math.min(1, 0.6 + amount * 0.4);
+        const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
+        /* Speckle coverage tracks amount: a lower centre lets more noise through. */
+        const centre = 0.6 - amount * 0.3;
+        const aInt = -14 * centre;
+        const defs = `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
+            `<feFuncR type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+            `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+            `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+            `</feComponentTransfer></filter>` +
+            `<mask id="nmMask" maskContentUnits="userSpaceOnUse"><use href="${SRC}" filter="url(#nmShape)"/></mask>` +
+            `<filter id="nmGrain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+            `<feTurbulence type="fractalNoise" baseFrequency="${fx(freq, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n">` +
+            `<animate attributeName="seed" values="1;3;5;7;9;11;13;15" dur="0.63s" calcMode="discrete" repeatCount="indefinite"/>` +
+            `</feTurbulence>` +
+            `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="na"/>` +
+            `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aInt)}"/></feComponentTransfer>` +
+            `<feComponentTransfer in="SourceGraphic" result="boosted">` +
+            `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
+            `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>` +
+            `<feComposite in="boosted" in2="spk" operator="in"/></filter>`;
+        const overlay = `\n  <g mask="url(#nmMask)">` +
+            `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="#08080c" opacity="${fx(darkOp)}"/>` +
+            `<use href="${SRC}" filter="url(#nmGrain)"/></g>`;
+        return { defs, overlay };
+    },
+};
+/* The real 640x480 stop screen, scaled to the frame. */
+const BSOD = "#0000aa";
+const BSOD_LINES = [
+    "An error has occurred. To continue:", "",
+    "Press Enter to return to Windows, or", "",
+    "Press CTRL+ALT+DEL to restart your computer. If you do this,",
+    "you will lose any unsaved information in all open applications.",
+];
+const blueScreen = {
+    key: "blueScreen",
+    order: 6,
+    crtAware: true,
+    emit(ctx) {
+        const { sw, sh, crtOn } = ctx;
+        const targetDark = ctx.s("blueScreen", "target", "dark") !== "bright";
+        const showText = ctx.s("blueScreen", "text", "classic") !== "off";
+        /* A much tighter cut than Noise Mask: this is a hard fill, not a dissolve,
+           so a soft edge would read as a gradient rather than a screen. */
+        const { slope, intercept } = luminanceCut(ctx.n("blueScreen", "threshold", 40), targetDark, 0.012);
+        const defs = `<filter id="bsShape" color-interpolation-filters="sRGB">` +
+            `<feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1"/>` +
+            `<feComponentTransfer>` +
+            `<feFuncR type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+            `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+            `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+            `</feComponentTransfer></filter>` +
+            `<mask id="bsMask" maskContentUnits="userSpaceOnUse"><use href="${SRC}" filter="url(#bsShape)"/></mask>`;
+        let inner = `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${BSOD}"/>`;
+        if (showText) {
+            const fs = Math.max(6, sw * 0.0245); // 12px type on a 640-wide screen
+            const lh = fs * 1.95;
+            const x0 = sw * 0.062;
+            let y = sh * 0.315;
+            const boxW = fs * 6.4, boxH = fs * 1.5;
+            const boxX = sw / 2 - boxW / 2, boxY = y - fs * 2.9;
+            let txt = `<g font-family="monospace" font-size="${fx(fs, 1)}" fill="#ffffff" xml:space="preserve">`;
+            txt += `<rect x="${fx(boxX, 1)}" y="${fx(boxY, 1)}" width="${fx(boxW, 1)}" height="${fx(boxH, 1)}" fill="#aaaaaa"/>`;
+            txt += `<text x="${fx(sw / 2, 1)}" y="${fx(boxY + boxH * 0.75, 1)}" fill="${BSOD}" text-anchor="middle">Windows</text>`;
+            for (const line of BSOD_LINES) {
+                if (line)
+                    txt += `<text x="${fx(x0, 1)}" y="${fx(y, 1)}">${esc(line)}</text>`;
+                y += line ? lh : lh * 0.55;
+            }
+            /* The prompt, with the cursor blinking the way it did. */
+            txt += `<text x="${fx(sw / 2, 1)}" y="${fx(y + lh * 0.8, 1)}" text-anchor="middle">Press any key to continue ` +
+                `<tspan>_<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.06s" repeatCount="indefinite"/></tspan></text>`;
+            txt += `</g>`;
+            inner += txt;
+        }
+        const markup = `\n  <g data-l="blueScreen" mask="url(#bsMask)">${inner}</g>`;
+        return crtOn ? { defs, crtInner: markup } : { defs, overlay: markup };
+    },
+};
+export default [noiseMask, blueScreen];
+//# sourceMappingURL=mask.js.map
