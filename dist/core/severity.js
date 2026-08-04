@@ -1,0 +1,35 @@
+/* Transfer count is the only thing that decides how damaged a token is.
+ *
+ * Bands come from presets/tuning.mjs (SEVERITY_BANDS = [5, 10, 20]):
+ *   1-5 slight, 6-10 medium, 11-20 hard, 21+ extreme.
+ *
+ * Past the last threshold the token stays at Extreme but every further
+ * transfer still re-rolls a new Extreme composition. It never settles — it
+ * keeps churning at maximum damage, which is the point of the project.
+ */
+import { SEVERITY_BANDS } from "./tables.js";
+export const LEVEL_NAMES = ["slight", "medium", "hard", "extreme"];
+/** Level codes used by the conflict, companion and pair tables. */
+export const LEVEL_CODES = "SMHE";
+/** Severity band for a transfer count. Zero transfers is still Slight — a
+ *  freshly minted token has not decayed, and generateLevel at Slight can
+ *  legitimately produce very little. */
+export function severityFor(transfers) {
+    const t = Math.max(0, Math.floor(transfers));
+    for (let i = 0; i < SEVERITY_BANDS.length; i++) {
+        if (t <= SEVERITY_BANDS[i])
+            return i;
+    }
+    return SEVERITY_BANDS.length;
+}
+export const levelName = (l) => LEVEL_NAMES[l];
+/** The S/M/H/E code for a level, as used in `levels` strings. */
+export const levelCode = (l) => LEVEL_CODES[l];
+/** Does a `levels` string apply at this level?
+ *
+ *  Plain substring test: codegen already expanded any authored "X" to "SMHE",
+ *  so there is no wildcard to handle here or in the Solidity port. */
+export function appliesAt(levels, level) {
+    return levels.includes(levelCode(level));
+}
+//# sourceMappingURL=severity.js.map

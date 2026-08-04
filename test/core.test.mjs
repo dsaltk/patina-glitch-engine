@@ -1,0 +1,185 @@
+/* Determinism tests.
+ *
+ * The fixtures were generated against glitchsvg-next's original generateLevel
+ * (see scripts/gen-fixtures.mjs) and are the contract this engine, and later
+ * the Solidity port, must both satisfy. page.tsx stops being a reference once
+ * Phase 4 rewires that app onto this package, so these vectors are what
+ * survives.
+ *
+ * Run: npm test
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const core = await import(join(ROOT, "dist/core/index.js"));
+
+const { cases } = JSON.parse(readFileSync(join(ROOT, "test/fixtures/presets.json"), "utf8"));
+
+/** Same stream the fixtures were generated from. */
+function stream(seed) {
+  let a = seed >>> 0;
+  let n = 0;
+  return {
+    next() {
+      n++;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return (t ^ (t >>> 14)) >>> 0;
+    },
+    count: () => n,
+  };
+}
+
+const enabledOnly = (eff) => {
+  const out = {};
+  for (const k of core.EFFECT_KEYS) if (eff[k]?.enabled) out[k] = eff[k].params;
+  return out;
+};
+
+test(`generateLevel reproduces all ${cases.length} reference vectors`, () => {
+  let checked = 0;
+  for (const c of cases) {
+    const rng = stream(c.seed);
+    const got = enabledOnly(core.generateLevel(c.level, rng));
+    assert.deepEqual(got, c.effects, `level ${c.level} seed ${c.seed}`);
+    assert.equal(rng.count(), c.draws, `draw count, level ${c.level} seed ${c.seed}`);
+    checked++;
+  }
+  assert.equal(checked, cases.length);
+});
+
+test("generateLevel is a pure function of its draw stream", () => {
+  for (const c of cases.slice(0, 50)) {
+    const a = enabledOnly(core.generateLevel(c.level, stream(c.seed)));
+    const b = enabledOnly(core.generateLevel(c.level, stream(c.seed)));
+    assert.deepEqual(a, b);
+  }
+});
+
+test("every generated value is an integer or a declared option", () => {
+  /* Solidity has no floats. A fractional value reaching the renderer would be
+     unrepresentable on-chain, so this guards the whole pipeline rather than
+     just the one param known to have fractional slider bounds. */
+  for (const c of cases) {
+    for (const [ek, params] of Object.entries(c.effects)) {
+      for (const [pk, v] of Object.entries(params)) {
+        const def = core.param(ek, pk);
+        if (typeof v === "number") {
+          assert.ok(Number.isInteger(v), `${ek}.${pk} = ${v} is not an integer`);
+          if (def.min !== undefined) assert.ok(v >= def.min, `${ek}.${pk} = ${v} below min ${def.min}`);
+          if (def.max !== undefined) assert.ok(v <= def.max, `${ek}.${pk} = ${v} above max ${def.max}`);
+        } else {
+          assert.ok(def.options?.includes(v), `${ek}.${pk} = ${JSON.stringify(v)} is not a declared option`);
+        }
+      }
+    }
+  }
+});
+
+test("severityFor bands match the stated 1-5 / 6-10 / 11-20 / 21+", () => {
+  const expected = [
+    [0, 0], [1, 0], [5, 0],
+    [6, 1], [10, 1],
+    [11, 2], [20, 2],
+    [21, 3], [99, 3], [65535, 3],
+  ];
+  for (const [transfers, level] of expected) {
+    assert.equal(core.severityFor(transfers), level, `transfers=${transfers}`);
+  }
+});
+
+test("severity never decreases as transfers rise", () => {
+  let prev = 0;
+  for (let t = 0; t <= 200; t++) {
+    const s = core.severityFor(t);
+    assert.ok(s >= prev, `severity dropped at transfer ${t}`);
+    prev = s;
+  }
+});
+
+test("every transfer re-rolls the composition", () => {
+  /* The point of the project: holding a token unchanged is not an option, and
+     two consecutive transfers must not land on the same artwork. */
+  const seed = core.tokenSeed(42);
+  let same = 0;
+  for (let t = 1; t < 60; t++) {
+    const a = JSON.stringify(enabledOnly(core.generateForToken(seed, t, core.severityFor(t))));
+    const b = JSON.stringify(enabledOnly(core.generateForToken(seed, t + 1, core.severityFor(t + 1))));
+    if (a === b) same++;
+  }
+  assert.equal(same, 0, `${same} consecutive transfers produced an identical artwork`);
+});
+
+test("distinct tokens at the same transfer count differ", () => {
+  const seen = new Set();
+  for (let id = 1; id <= 400; id++) {
+    seen.add(JSON.stringify(enabledOnly(core.generateForToken(core.tokenSeed(id), 3, 0))));
+  }
+  /* Slight is sparse enough that a few collisions across 400 tokens are
+     plausible, but the collection must not be visibly repetitive. */
+  assert.ok(seen.size > 390, `only ${seen.size}/400 distinct compositions at transfer 3`);
+});
+
+test("rr stays in range and consumes exactly one draw", () => {
+  for (const [min, max] of [[0, 0], [1, 1], [-50, 50], [0, 255], [0, 300], [5, 200]]) {
+    for (let s = 0; s < 400; s++) {
+      const rng = stream(s + 1);
+      const v = core.rr(rng, min, max);
+      assert.ok(Number.isInteger(v) && v >= min && v <= max, `rr(${min},${max}) = ${v}`);
+      assert.equal(rng.count(), 1);
+    }
+  }
+});
+
+test("roll matches Math.random()*100 < percent on the same stream", () => {
+  for (const percent of [0, 1, 14, 50, 85, 100]) {
+    for (let s = 0; s < 200; s++) {
+      const a = stream(s + 1), b = stream(s + 1);
+      assert.equal(core.roll(a, percent), b.next() / 4294967296 * 100 < percent,
+        `roll(${percent}) seed ${s}`);
+    }
+  }
+});
+
+test("roundHalfUp matches Math.round, including negative halves", () => {
+  /* JS rounds -2.5 to -2, not -3. damp() relies on this and colorChannel's
+     ranges are negative, so a truncating Solidity port would visibly diverge. */
+  for (let num = -1000; num <= 1000; num++) {
+    for (const den of [1, 2, 4, 100, 200]) {
+      /* `+ 0` normalises -0 to 0. Math.round(-0.5) is -0, and assert.equal uses
+         Object.is, which separates the two zeroes. Nothing downstream can tell
+         them apart — String(-0) is "0" — so the distinction is noise here. */
+      assert.equal(core.roundHalfUp(num, den) + 0, Math.round(num / den) + 0, `${num}/${den}`);
+    }
+  }
+});
+
+test("floorDiv floors rather than truncating toward zero", () => {
+  for (let a = -100; a <= 100; a++) {
+    for (const b of [1, 2, 3, 7, 100]) {
+      assert.equal(core.floorDiv(a, b), Math.floor(a / b), `${a}/${b}`);
+    }
+  }
+});
+
+test("transferSeed does not collide across the collection's lifetime", () => {
+  /* Token 2 at transfer 1 must not equal token 1 at transfer 2, or two tokens
+     would decay into the same artwork. */
+  const seen = new Map();
+  for (let id = 1; id <= 400; id++) {
+    const seed = core.tokenSeed(id);
+    for (let t = 0; t <= 60; t++) {
+      const v = core.transferSeed(seed, t);
+      const at = `${id}@${t}`;
+      if (seen.has(v)) assert.fail(`collision: ${at} and ${seen.get(v)} both hash to ${v}`);
+      seen.set(v, at);
+    }
+  }
+  assert.equal(seen.size, 400 * 61);
+});

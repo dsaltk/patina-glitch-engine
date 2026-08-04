@@ -266,7 +266,8 @@ export const PRIORITY: Readonly<Record<string, number>> = {
   "blueScreen": 29,
 };
 
-/** Pairs that must not appear together. "X" = every level, else the levels listed. */
+/** Pairs that must not appear together, at the levels listed. Codegen expands
+ *  an authored "X" to "SMHE", so every level string here is explicit. */
 export const CONFLICTS: readonly (readonly [string, string, string])[] = [
   ["pixelSort", "mirror", "H"],
   ["scanLines", "crtStatic", "S"],
@@ -371,9 +372,6 @@ export const SHAPE_DAMP: readonly number[] = [0,0,55,0];
 
 /** Upper bound of each severity band by transfer count; the last band is open. */
 export const SEVERITY_BANDS: readonly number[] = [5,10,20];
-
-/** Params stored scaled by 10 because Solidity has no floats. */
-export const TENTHS: Readonly<Record<string, readonly string[]>> = {"dotScreen":["dotSize"]};
 
 /* ── precomputed orderings ────────────────────────────────────────────────
  * generateLevel sorts by PRIORITY in three places. PRIORITY is static, so the

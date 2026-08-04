@@ -1,0 +1,14 @@
+/* @dsaltk/patina-glitch
+ *
+ * A deterministic SVG glitch engine. Given a token's seed and how many times it
+ * has changed hands, it produces the artwork — and produces the same artwork in
+ * TypeScript here and in Solidity on-chain.
+ *
+ * Subpath entries keep the on-chain bundle honest:
+ *   ./core   preset solver and PRNG   — mirrored in Solidity, no DOM
+ *   ./svg    filter graph to SVG      — mirrored in Solidity, no DOM
+ *   ./raster the pixel engine         — build-time and web only
+ *   ./react  hooks and components     — web only
+ */
+export * from "./core/index.js";
+//# sourceMappingURL=index.js.map

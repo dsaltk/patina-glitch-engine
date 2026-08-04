@@ -60,11 +60,18 @@ async function readTable(name) {
   });
 }
 
-/** "S, M, H" / "SMH" / "" -> canonical level-code string, validated. */
+/** "S, M, H" / "SMH" / "X" / "" -> canonical level-code string, validated.
+ *
+ * "X" (every level) is expanded to "SMHE" here rather than carried through.
+ * The original only special-cased it in the conflicts loop; SOLO, COMPANIONS,
+ * WANTS_COMPANY and ONLY_BREAKER all used a plain .includes(lv), so an "X"
+ * authored in those columns would have silently matched nothing. Expanding at
+ * codegen makes every table mean the same thing and removes the special case
+ * from the Solidity port too. */
 function levelCodes(raw, where) {
   const s = (raw ?? "").replace(/[\s,]/g, "").toUpperCase();
   if (s === "") return "";
-  if (s === "X") return "X";
+  if (s === "X") return LEVEL_CODES;
   for (const c of s) if (!LEVEL_CODES.includes(c)) fail(`${where}: bad level code ${JSON.stringify(c)} in ${JSON.stringify(raw)}`);
   return s;
 }
@@ -244,21 +251,31 @@ for (const [name, list] of [["COMPANIONS", tuning.COMPANIONS], ["SOFT_PAIRS", tu
     levelCodes(e.levels, `tuning.mjs ${name}`);
   }
 }
-for (const k of Object.keys(tuning.TENTHS)) {
-  if (!KEYSET.has(k)) fail(`tuning.mjs TENTHS: unknown effect "${k}"`);
-  for (const pk of tuning.TENTHS[k]) if (!paramOf(k, pk)) fail(`tuning.mjs TENTHS: unknown param ${k}.${pk}`);
-}
 if (tuning.SEVERITY_BANDS.some((v, i, a) => i && v <= a[i - 1])) fail("tuning.mjs SEVERITY_BANDS must be strictly ascending");
 
-/* Every scaled param must actually be non-integer in the schema, and every
-   non-integer param must be scaled — otherwise Solidity cannot represent it. */
-for (const e of EFFECTS) {
-  for (const p of e.params) {
-    if (p.type !== "range") continue;
-    const scaled = (tuning.TENTHS[e.key] ?? []).includes(p.key);
-    const fractional = [p.min, p.max, p.step, p.value].some((v) => typeof v === "number" && !Number.isInteger(v));
-    if (fractional && !scaled) fail(`schema ${e.key}.${p.key} has fractional bounds but is not in tuning.TENTHS — Solidity has no floats`);
-    if (scaled && !fractional) fail(`tuning.TENTHS lists ${e.key}.${p.key} but its bounds are already integers`);
+/* Solidity has no floats, so every value a preset can PRODUCE must be an
+   integer. Slider bounds may be fractional — dotScreen.dotSize allows 0.5
+   steps in the editor — because generateLevel only ever rolls inside the
+   ranges below, and clamping an integer against a fractional bound that lies
+   outside the range cannot move it. What must never happen is a fractional
+   bound in ranges.csv itself. */
+for (const [ek, ps] of Object.entries(RANGES)) {
+  for (const [pk, levels] of Object.entries(ps)) {
+    for (let i = 0; i < levels.length; i++) {
+      const r = levels[i];
+      if (!r) continue;
+      if (!Number.isInteger(r[0]) || !Number.isInteger(r[1])) {
+        fail(`ranges.csv ${ek}.${pk} ${LEVELS[i]}: [${r}] is fractional — presets must roll integers, Solidity has no floats`);
+      }
+      /* A fractional clamp bound is only safe while it sits outside the rolled
+         range; otherwise it could round a rolled integer into a half-step. */
+      const p = paramOf(ek, pk);
+      for (const [name, bound] of [["min", p.min], ["max", p.max]]) {
+        if (bound === undefined || Number.isInteger(bound)) continue;
+        const binds = name === "min" ? bound > r[0] : bound < r[1];
+        if (binds) fail(`schema ${ek}.${pk}: fractional slider ${name} ${bound} clamps into the ${LEVELS[i]} range [${r}]`);
+      }
+    }
   }
 }
 
@@ -324,7 +341,8 @@ export const PRIORITY: Readonly<Record<string, number>> = {
 ${rec(PRIORITY)}
 };
 
-/** Pairs that must not appear together. "X" = every level, else the levels listed. */
+/** Pairs that must not appear together, at the levels listed. Codegen expands
+ *  an authored "X" to "SMHE", so every level string here is explicit. */
 export const CONFLICTS: readonly (readonly [string, string, string])[] = [
 ${CONFLICTS.map(([a, b, c]) => `  [${j(a)}, ${j(b)}, ${j(c)}],`).join("\n")}
 ];
@@ -378,9 +396,6 @@ export const SHAPE_DAMP: readonly number[] = ${j(tuning.SHAPE_DAMP)};
 
 /** Upper bound of each severity band by transfer count; the last band is open. */
 export const SEVERITY_BANDS: readonly number[] = ${j(tuning.SEVERITY_BANDS)};
-
-/** Params stored scaled by 10 because Solidity has no floats. */
-export const TENTHS: Readonly<Record<string, readonly string[]>> = ${j(tuning.TENTHS)};
 
 /* ── precomputed orderings ────────────────────────────────────────────────
  * generateLevel sorts by PRIORITY in three places. PRIORITY is static, so the

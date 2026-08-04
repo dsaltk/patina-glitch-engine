@@ -67,6 +67,13 @@ export const PAIR_CAPS = [
 /** Upper bound of each severity band, by transfer count. The last band is open. */
 export const SEVERITY_BANDS = [5, 10, 20];
 
-/** Parameters stored scaled by 10 because Solidity has no floats. Only
- *  dotScreen.dotSize needs it (min 0.5, max 2, step 0.5 → 5, 20, 5). */
-export const TENTHS = { dotScreen: ["dotSize"] };
+/* No fixed-point scaling table here, because none is needed. dotScreen.dotSize
+ * is the only param with fractional slider bounds (min 0.5, step 0.5), but its
+ * preset ranges are [[1,2],[1,2],[2,2],[2,2]] — all integer, so a preset can
+ * never roll 0.5 or 1.5, and clamping an integer against a 0.5 floor cannot
+ * change it. The half-steps are reachable only by dragging the slider in the
+ * editor, which never reaches the chain.
+ *
+ * codegen.mjs enforces the real invariant: every bound in ranges.csv must be an
+ * integer. If a fractional preset range is ever authored, that check fails and
+ * this decision has to be revisited — Solidity has no floats. */
