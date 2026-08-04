@@ -95,11 +95,14 @@ Override with `GWEI=… ETH_USD=… node onchain-budget.mjs`.
 across resolutions and kernels. At 0.5× fine linework begins to fragment; at
 0.4× it is clearly degraded.
 
-## Recommendation
+## Decision
 
-**16-colour palette PNG via the Result 3 pipeline.** Resolution is a
-cost-versus-fidelity call — 0.75× keeps the linework intact at $24/mint;
-0.5× halves that again but visibly coarsens detail.
+**16-colour palette PNG at 360×475 (0.5×)**, via the Result 3 pipeline.
+
+40.6 KB median / 50.5 KB worst → **2 SSTORE2 chunks**, ~$12.47 median mint,
+~$4,642 across the collection. Composition and colour survive fully; the finest
+CRT/keyboard linework coarsens, which for a project about decay is a defensible
+place to spend the loss. Two chunks also keeps the read-time stitch simple.
 
 ## Files
 

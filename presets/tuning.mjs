@@ -1,0 +1,72 @@
+/* Preset tuning that the workbook does not cover.
+ *
+ * glitch-preset-ranges.xlsx exports five CSVs — enable chance, param ranges,
+ * dropdown options, the conflict matrix, and render order. Everything below
+ * lived only in glitchsvg-next's page.tsx and had no authored source at all.
+ * It does now: this file is the source of truth, and codegen.mjs reads it
+ * alongside the CSVs to emit both tables.ts and Tables.sol.
+ *
+ * Level order is always [Slight, Medium, Hard, Extreme]. Level codes in
+ * `levels` strings use S/M/H/E; "X" means every level.
+ */
+
+/* Not here: CHANCE, SOLO, BREAKS_SHAPE, WANTS_COMPANY and ONLY_BREAKER all come
+ * from enable-chance.csv; RANGES from ranges.csv; OPTIONS from options.csv;
+ * PRIORITY and CONFLICTS from conflicts.csv. Each table has exactly one source. */
+
+/** Most effects allowed on at once, per level. 0 = no cap. */
+export const CAP = [3, 5, 10, 0];
+
+/** How many shape-breakers may run at once, per level. 0 = no cap.
+ *  Keeps a level glitchy without erasing the subject, so the total cap above
+ *  can stay generous. */
+export const SHAPE_CAP = [1, 2, 3, 0];
+
+/** Fewest shape-breakers a level must show. 0 = none forced. */
+export const SHAPE_MIN = [0, 0, 1, 0];
+
+/** With the shape quota full, how far up their ranges the breakers may go,
+ *  as a percentage. 0 = no damping. Three breakers at Hard should read as
+ *  heavy glitching, not as the next level up. */
+export const SHAPE_DAMP = [0, 0, 55, 0];
+
+/** When one of these is on, every effect not on its list is switched off.
+ *  One entry per effect per level scope, so a level can keep wider company
+ *  than another. */
+export const COMPANIONS = [
+  { key: "liquidGlow", levels: "SM", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom"] },
+  { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "oilSlick", "displacementMap", "byteBend", "staircase", "meltDrip", "meltStreams", "pixelDistortion"] },
+  { key: "mapCollage", levels: "SMH", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "oilSlick", "pixelDistortion"] },
+  { key: "oilSlick", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "pixelDistortion", "byteBend", "meltDrip", "displacementMap", "dataMosh"] },
+  { key: "oilSlick", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "pixelDistortion", "byteBend", "meltDrip", "displacementMap", "dataMosh", "liquidGlow"] },
+  { key: "pixelDistortion", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "oilSlick"] },
+  { key: "pixelDistortion", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "oilSlick", "liquidGlow"] },
+];
+
+/** Pairs allowed to share a frame provided both run gentler. `intensity` is how
+ *  far up each range the paired values may go (45 = bottom 45% of every range). */
+export const SOFT_PAIRS = [
+  { a: "meltDrip", b: "displacementMap", levels: "SM", intensity: 45 },
+];
+
+/** When two effects land together, hold one parameter of one of them to a
+ *  window. With a min it is re-rolled inside min..max so it still varies;
+ *  without one it is only clamped down to max. */
+export const PAIR_CAPS = [
+  { a: "edgeGlow", b: "glowBloom", levels: "H", key: "edgeGlow", param: "strength", max: 30 },
+  { a: "edgeGlow", b: "glowBloom", levels: "H", key: "edgeGlow", param: "thickness", max: 2 },
+  { a: "freqMod", b: "liquidFlow", levels: "H", key: "liquidFlow", param: "holo", min: 15, max: 30 },
+];
+
+/* ── NFT mapping ──────────────────────────────────────────────────────────
+ * Transfer count is the only thing that decides how damaged a token is, and
+ * every transfer re-rolls the composition inside its band. Past the last
+ * threshold the token stays at Extreme and keeps churning — it never settles.
+ */
+
+/** Upper bound of each severity band, by transfer count. The last band is open. */
+export const SEVERITY_BANDS = [5, 10, 20];
+
+/** Parameters stored scaled by 10 because Solidity has no floats. Only
+ *  dotScreen.dotSize needs it (min 0.5, max 2, step 0.5 → 5, 20, 5). */
+export const TENTHS = { dotScreen: ["dotSize"] };

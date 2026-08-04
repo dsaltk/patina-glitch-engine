@@ -1,0 +1,14 @@
+Effect,Effect Key,Parameter,Param Key,All Options,Slight Allowed,Medium Allowed,Hard Allowed,Extreme Allowed,Notes
+Slit Scan,slitScan,Direction,direction,horizontal | vertical,"horizontal, vertical","horizontal, vertical","horizontal, vertical","horizontal, vertical",
+Pixel Sort,pixelSort,Direction,direction,horizontal | vertical | both,"horizontal, vertical","horizontal, vertical","horizontal, vertical","both, both, horizontal, vertical","Extreme favours Both, which smears in two axes at once"
+Mirror,mirror,Mode,mode,horizontal | vertical | kaleidoscope,,vertical,"horizontal, vertical","kaleidoscope, kaleidoscope, horizontal, vertical",Kaleidoscope only from Extreme — it rebuilds the whole composition
+Byte Bend,byteBend,Flow,direction,none | down | up | left | right | diagonal-down | diagonal-up,"down, up, diagonal-down, diagonal-up","down, up, diagonal-down, diagonal-up","down, up, diagonal-down, diagonal-up","down, up, diagonal-down, diagonal-up",
+Frequency Mod,freqMod,Mode,mode,waves | scan,"waves, waves, scan","waves, waves, scan",scan,"waves, waves, scan","Hard is Scan (amplitude mod, picture survives); Extreme leans on Waves"
+Frequency Mod,freqMod,Color,color,cyan | white | green | blue | image,"cyan, cyan, white, green, blue, image",image,"cyan, white, green, blue, image","cyan, cyan, white, green, blue, image",Medium is locked to Image; Hard spreads evenly over all five
+Edge Glow,edgeGlow,Color,color,cyan | magenta | green | white,"cyan, magenta, green, white","cyan, magenta, green, white","cyan, magenta, green, white","cyan, magenta, green, white",
+ASCII Art,dotScreen,Apply To,target,color | dark | bright,"color, color, dark, bright","color, color, dark, bright","color, color, dark, bright","color, color, dark, bright",
+Staircase,staircase,Flow,direction,ccw | cw,,,,,NOT in presets
+Noise Mask,noiseMask,Target,target,bright | dark,,,,,NOT in presets
+Pixelate,pixelate,Area,zone,anywhere | sides | topBottom | edges,,"sides, topBottom","anywhere, anywhere, sides, topBottom",anywhere,Extreme drops the edge banding — blocks anywhere
+Blue Screen,blueScreen,Target,target,dark | bright,,,,,Which side of the cut becomes the blue screen
+Blue Screen,blueScreen,Message,text,classic | off,,,,,"The stop-screen text, cursor and all"

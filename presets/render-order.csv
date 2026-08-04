@@ -1,0 +1,16 @@
+#,Layer,Effect Key,Notes
+1,Processed image,—,"Everything the worker bakes into the pixels: Pixel Sort, Data Mosh, Byte Bend, Block Corrupt, Partial Glitch, VHS, Halftone, Slit Scan, Mirror, Map Collage tiles, Oil Slick ripples, Melt Streams stretch, Frequency Mod, Pixel Distortion"
+2,Main filter chain,—,"Channel Shift, Channel Corruption, Displacement Map, Edge Glow — SVG filters on the image itself, not separate layers"
+3,CRT Static,crtStatic,"Re-draws the image through the phosphor mask. Melt / Drip, Melt Streams and Staircase are rendered INSIDE it so they pick up the dots. They drop their colour-look filter in there — crtBoost already offsets the channels for the whole group, and the phosphor markup is drawn twice (main + bloom), so a per-strip filter would be paid for twice every frame"
+4,Melt / Drip,meltDrip,"Melt / Drip: only here when CRT Static is off. Its image copies carry the Channel Shift / Channel Corruption look INSIDE the clip, so the strip matches the base picture without a coloured rim around its rectangle"
+5,Melt Streams,meltStreams,"Melt Streams: only here when CRT Static is off. Its image copies carry the Channel Shift / Channel Corruption look INSIDE the clip, so the strip matches the base picture without a coloured rim around its rectangle"
+6,Staircase,staircase,"Staircase: only here when CRT Static is off. Its image copies carry the Channel Shift / Channel Corruption look INSIDE the clip, so the strip matches the base picture without a coloured rim around its rectangle"
+7,Noise Mask,noiseMask,"Sits ABOVE the CRT layer (on request) — its grain is an image copy, so over the tube it reads undotted; move it into the CRT render if that looks wrong"
+8,Scan Lines,scanLines,"Flushed last of the parked layers — a flat pattern, so it always goes on top"
+9,Oil Slick,oilSlick,
+10,Liquid Flow,liquidFlow,
+11,ASCII Art,dotScreen,
+12,Pixelate,pixelate,"Cell size fixed at 8px in code, up to 2400 animated blocks. The Area dropdown bands it to the sides / top+bottom / edges"
+13,Liquid Glow,liquidGlow,
+14,Map Collage marks,mapCollage,The UI marks overlay; the shuffled tiles are baked into layer 1
+15,Glow / Bloom,glowBloom,Always last so it blooms over everything
