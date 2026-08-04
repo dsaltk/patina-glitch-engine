@@ -1,0 +1,16 @@
+{
+  "name": "patina-format-spike",
+  "private": true,
+  "type": "module",
+  "description": "Phase 0 gate: does an SVG-embedded WebP/AVIF data URI rasterize everywhere? Bytes are immutable once minted.",
+  "scripts": {
+    "encode": "node encode.mjs",
+    "rasterize": "node rasterize.mjs",
+    "spike": "node encode.mjs && node rasterize.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "playwright": "^1.62.1",
+    "sharp": "^0.35.3"
+  }
+}
