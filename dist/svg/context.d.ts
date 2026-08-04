@@ -6,12 +6,23 @@ export interface Emission {
     /** <filter>, <pattern>, <clipPath>, <mask> — anything referenced by id. */
     defs?: string;
     /** Filter primitives appended to the base image's own chain, for effects that
-     *  treat the picture rather than paint over it — displacement, edge glow,
-     *  byte bending. Collected in layer order.
+     *  treat the picture rather than paint over it — displacement, byte bending.
+     *  Collected in layer order.
      *
-     *  Primitives here MUST chain implicitly: omit `in` so each one consumes the
-     *  previous primitive's result. Naming `in="SourceGraphic"` reaches past
-     *  everything before it and silently discards those layers' work. */
+     *  Read the incoming picture from `CHAIN_IN` and write the result to
+     *  `CHAIN_OUT`; build.ts substitutes real names once it knows which layers
+     *  actually contributed.
+     *
+     *      `<feTurbulence ... result="dmN"/>` +
+     *      `<feDisplacementMap in="${CHAIN_IN}" in2="dmN" result="${CHAIN_OUT}"/>`
+     *
+     *  Do NOT rely on implicit chaining by omitting `in`. An omitted `in` means
+     *  "the previous primitive's result", and any layer that emits a generator
+     *  first — feTurbulence, feImage, feFlood — makes that generator the
+     *  previous primitive. The filter then processes noise instead of the
+     *  picture and the image never enters the chain at all, at every parameter
+     *  value, which reads as the effect being catastrophically broken rather
+     *  than mis-wired. */
     baseFilter?: string;
     /** Painted as part of the base image stack, beneath every overlay. */
     layer?: string;
@@ -91,4 +102,6 @@ export declare const CRT_SLOT = "<!--crtSlot-->";
 /** Backdrop the artwork is composited over. The on-chain PNGs are flattened
  *  onto this same colour, so alpha never has to survive the round trip. */
 export declare const BACKDROP = "#0a0a0f";
+export declare const CHAIN_IN = "__chainIn__";
+export declare const CHAIN_OUT = "__chainOut__";
 //# sourceMappingURL=context.d.ts.map

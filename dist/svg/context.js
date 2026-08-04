@@ -22,4 +22,11 @@ export const CRT_SLOT = "<!--crtSlot-->";
 /** Backdrop the artwork is composited over. The on-chain PNGs are flattened
  *  onto this same colour, so alpha never has to survive the round trip. */
 export const BACKDROP = "#0a0a0f";
+/* Placeholders a `baseFilter` fragment uses to name the picture coming in and
+ * going out. Substituted by build.ts, which can only assign real names after
+ * it knows which layers contributed — byteBend, for one, emits nothing when its
+ * direction is "none", and reserving it a slot would leave a dangling
+ * reference. */
+export const CHAIN_IN = "__chainIn__";
+export const CHAIN_OUT = "__chainOut__";
 //# sourceMappingURL=context.js.map

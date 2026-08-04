@@ -12,7 +12,10 @@
 
 import type { Effects, ParamValue } from "../core/generate.js";
 import { fx, ix, escAttr, clamp } from "./fmt.js";
-import { CRT_SLOT, SRC, BACKDROP, type Layer, type LayerContext, type Emission } from "./context.js";
+import {
+  CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT,
+  type Layer, type LayerContext, type Emission,
+} from "./context.js";
 import { LAYERS } from "./layers/index.js";
 
 export interface BuildOptions {
@@ -78,7 +81,7 @@ export function buildSVG(opts: BuildOptions): string {
   const additiveCount = LAYERS.filter((l) => l.additive && on(l.key)).length;
   const additive = additiveCount <= 1 ? 1 : 1 / Math.sqrt(additiveCount);
   const emissions: { layer: Layer; out: Emission }[] = [];
-  let baseChain = "";
+  const chainParts: string[] = [];
 
   let colourTransfer = "";
   if (on("colorChannel")) {
@@ -108,16 +111,34 @@ export function buildSVG(opts: BuildOptions): string {
       throw new Error(`layer "${layer.key}" failed to render: ${(e as Error).message}`);
     }
     emissions.push({ layer, out });
-    if (out.baseFilter) baseChain += out.baseFilter;
+    if (out.baseFilter) chainParts.push(out.baseFilter);
   }
 
-  /* Treatment primitives run before the colour transfer, so displacement and
-     edge work happen on the picture and the colour grade lands on the result. */
-  const mainChain = baseChain + colourTransfer;
-  if (mainChain) {
-    defs += `<filter id="glitchMain" color-interpolation-filters="sRGB" x="-30%" y="-10%" width="160%" height="120%">${mainChain}</filter>`;
+  /* Thread the treatment primitives explicitly. Each fragment reads the picture
+     from the previous fragment's output and names its own, so a layer that
+     opens with a generator cannot accidentally become the input to the one
+     after it. The fragments are only nameable now, after emitting, because a
+     layer may contribute nothing depending on its parameters.
+
+     Treatment runs before the colour transfer, so displacement happens on the
+     picture and the grade lands on the result. */
+  const renderChain = (startIn: string): string => {
+    let prev = startIn;
+    let out = "";
+    chainParts.forEach((frag, i) => {
+      const name = `bf${i}`;
+      out += frag.split(CHAIN_IN).join(prev).split(CHAIN_OUT).join(name);
+      prev = name;
+    });
+    if (colourTransfer) out += colourTransfer.replace("<feComponentTransfer>", `<feComponentTransfer in="${prev}">`);
+    return out;
+  };
+
+  const hasChain = chainParts.length > 0 || colourTransfer !== "";
+  if (hasChain) {
+    defs += `<filter id="glitchMain" color-interpolation-filters="sRGB" x="-30%" y="-10%" width="160%" height="120%">${renderChain("SourceGraphic")}</filter>`;
   }
-  const mainFilter = mainChain ? ' filter="url(#glitchMain)"' : "";
+  const mainFilter = hasChain ? ' filter="url(#glitchMain)"' : "";
 
   /* Melt / Drip, Melt Streams and Staircase paint their own copies of the
      source, so without this they miss the channel split and colour slopes the
@@ -140,7 +161,9 @@ export function buildSVG(opts: BuildOptions): string {
       `<feOffset in="lkB" dx="${fx(lbx, 1)}" dy="${fx(lby, 1)}" result="lkBo"/>` +
       `<feBlend in="lkRo" in2="lkG" mode="screen" result="lkRG"/>` +
       `<feBlend in="lkRG" in2="lkBo" mode="screen" result="lkRGB"/>` +
-      mainChain +
+      /* The same treatment chain, but starting from the channel-split result
+         rather than SourceGraphic — otherwise it would reach past the split. */
+      renderChain("lkRGB") +
       `</filter>`;
     lookAttr = ' filter="url(#glitchLook)"';
   }

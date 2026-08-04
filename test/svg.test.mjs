@@ -170,3 +170,98 @@ test("attribute values are escaped", () => {
   assert.ok(!out.includes('onload="alert(1)"'), "injected attribute survived escaping");
   assert.ok(out.includes("&quot;"), "quote was not escaped");
 });
+
+/* ── filter-chain wiring ─────────────────────────────────────────────────── */
+
+test("every base-filter layer actually consumes the picture", () => {
+  /* The bug this exists for: a layer that opens with a generator (feTurbulence,
+     feImage, feFlood) and then omits `in` on the primitive that should treat
+     the image. An omitted `in` means "the previous primitive", which is the
+     generator — so the filter processes noise, the picture never enters, and
+     the effect looks catastrophically broken at every parameter value rather
+     than merely mis-tuned. displacementMap, pixelDistortion, slitScan and
+     freqMod all shipped with it. */
+  for (const key of core.EFFECT_KEYS) {
+    const eff = core.initEffects();
+    eff[key].enabled = true;
+    const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+
+    assert.ok(!/__chain(In|Out)__/.test(out), `${key}: unsubstituted chain placeholder`);
+
+    const m = out.match(/<filter id="glitchMain"[^>]*>([\s\S]*?)<\/filter>/);
+    if (!m) continue;
+    const chain = m[1];
+    assert.match(
+      chain,
+      /\sin="SourceGraphic"/,
+      `${key}: glitchMain never reads SourceGraphic, so the image never enters the chain`,
+    );
+  }
+});
+
+test("chained base filters thread through each other in order", () => {
+  const eff = core.initEffects();
+  for (const k of ["displacementMap", "byteBend", "colorChannel"]) eff[k].enabled = true;
+  const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+  const chain = out.match(/<filter id="glitchMain"[^>]*>([\s\S]*?)<\/filter>/)[1];
+
+  /* Each contributor names its output, and something downstream reads it —
+     otherwise a layer's work is computed and discarded. */
+  const produced = [...chain.matchAll(/result="(bf\d+)"/g)].map((x) => x[1]);
+  assert.ok(produced.length >= 2, "expected several chained contributors");
+  const consumed = new Set([...chain.matchAll(/\sin="([^"]+)"/g)].map((x) => x[1]));
+  for (const name of produced.slice(0, -1)) {
+    assert.ok(consumed.has(name), `${name} is produced but never consumed`);
+  }
+});
+
+test("halftone dots stay inside their own cells", () => {
+  /* Radius above half a cell makes neighbouring dots overlap and spill past the
+     region edge, which is what "circles outside of circles" looked like. */
+  const eff = core.initEffects();
+  eff.halftoneRegions.enabled = true;
+  eff.halftoneRegions.params.coverage = 100;
+  eff.halftoneRegions.params.dotSize = 10;
+  const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+  const pat = out.match(/<pattern id="htP"[^>]*width="([\d.]+)"[\s\S]*?r="([\d.]+)"/);
+  assert.ok(pat, "halftone pattern not found");
+  const [, cell, r] = pat.map(Number);
+  assert.ok(Number(r) <= Number(cell) / 2 + 1e-9, `dot radius ${r} exceeds half the ${cell}px cell`);
+});
+
+test("halftone keeps colour in the gaps", () => {
+  /* It used to paint the region opaque black behind the dots, which read as a
+     hole punched in the artwork rather than a screen laid over it. */
+  const eff = core.initEffects();
+  eff.halftoneRegions.enabled = true;
+  const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+  const layer = out.match(/<g data-l="halftone">([\s\S]*?)<\/g><\/g>/);
+  assert.ok(layer, "halftone layer not found");
+  const opaque = /fill="#0a0a0f"(?![^>]*opacity)/.test(layer[1]);
+  assert.ok(!opaque, "halftone paints an opaque backdrop, erasing the colour beneath");
+});
+
+test("ascii flickers glyphs at independent times", () => {
+  /* Animating a whole tier's opacity made every glyph blink in unison, which
+     read as the layer strobing rather than letters twinkling. */
+  const eff = core.initEffects();
+  eff.dotScreen.enabled = true;
+  eff.dotScreen.params.flicker = 90;
+  const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+
+  const durs = new Set([...out.matchAll(/<animate[^>]*dur="([\d.]+)s"/g)].map((m) => m[1]));
+  const begins = new Set([...out.matchAll(/<animate[^>]*begin="(-?[\d.]+)s"/g)].map((m) => m[1]));
+  assert.ok(durs.size > 4, `only ${durs.size} distinct flicker durations — glyphs blink together`);
+  assert.ok(begins.size > 4, `only ${begins.size} distinct start phases — glyphs blink together`);
+});
+
+test("ascii renders the image once, not once per tier", () => {
+  /* Three luminance tiers each re-rendered the whole image through its own
+     mask. Four full-frame passes a frame is what made the canvas lag. */
+  const eff = core.initEffects();
+  eff.dotScreen.enabled = true;
+  const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+  const layer = out.match(/<g data-l="ascii"[\s\S]*$/)[0];
+  const renders = (layer.match(/<use href="#srcImg"/g) ?? []).length;
+  assert.ok(renders <= 1, `ascii re-renders the image ${renders} times`);
+});

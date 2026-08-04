@@ -21,6 +21,13 @@ export {
 export type { Level, LevelName } from "./severity.js";
 
 export { generateLevel, generateForToken, initEffects } from "./generate.js";
+export { generateChaos, chaosCoverage } from "./chaos.js";
 export type { Effects, EffectState, ParamValue } from "./generate.js";
+
+/* UI strings. Kept out of the on-chain bundle: onchain.ts imports the modules
+   it needs directly rather than through this barrel, so nothing here reaches
+   the contract's copy of the engine. */
+export { LABELS } from "./labels.js";
+export type { EffectLabel, ParamLabel } from "./labels.js";
 
 export * as tables from "./tables.js";

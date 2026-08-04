@@ -15,21 +15,34 @@
  */
 import { fx, ix, clamp } from "../fmt.js";
 import { lehmer } from "../build.js";
-import { SRC } from "../context.js";
+import { SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, } from "../context.js";
 /* ── exact ───────────────────────────────────────────────────────────────── */
 /** feDisplacementMap IS this effect; the raster version was a hand-rolled
- *  version of the same idea. */
+ *  version of the same idea.
+ *
+ *  Both sliders feed the magnitude, the way the raster pass used them: Intensity
+ *  is the master and Scale sets how far a given intensity can push. With only
+ *  Intensity driving it, the whole lower half of the range looked identical —
+ *  1 and 30 were indistinguishable.
+ *
+ *  Scale also sets feature size, inversely: a large scale means large, smooth
+ *  swells rather than fine chop. fractalNoise is centred on 0.5, so the actual
+ *  excursion is +/- half the `scale` attribute. */
 const displacementMap = {
     key: "displacementMap",
     order: 2,
     emit(ctx) {
         const intensity = ctx.n("displacementMap", "intensity", 30);
         const scaleP = ctx.n("displacementMap", "scale", 10);
-        const freq = clamp(0.004 + (scaleP / 50) * 0.05, 0.004, 0.06);
-        const amt = (intensity / 100) * 40 * ctx.scale;
+        /* Bigger Scale, smoother field. Clamped well above zero: below ~0.004 the
+           turbulence is so broad the whole frame slides as one block, which reads
+           as a mis-registered image rather than a displacement. */
+        const freq = clamp(0.055 - (scaleP / 50) * 0.05, 0.005, 0.055);
+        const amt = (intensity / 100) * (8 + scaleP * 1.4) * ctx.scale;
         return {
             baseFilter: `<feTurbulence type="fractalNoise" baseFrequency="${fx(freq, 4)}" numOctaves="2" seed="17" result="dmN"/>` +
-                `<feDisplacementMap in2="dmN" scale="${fx(amt, 1)}" xChannelSelector="R" yChannelSelector="G"/>`,
+                `<feDisplacementMap in="${CHAIN_IN}" in2="dmN" scale="${fx(amt, 1)}" ` +
+                `xChannelSelector="R" yChannelSelector="G" result="${CHAIN_OUT}"/>`,
         };
     },
 };
@@ -46,7 +59,8 @@ const pixelDistortion = {
         const amt = (intensity / 100) * 55 * ctx.scale;
         return {
             baseFilter: `<feTurbulence type="fractalNoise" baseFrequency="0 ${fx(rowFreq, 4)}" numOctaves="1" seed="29" result="pdN"/>` +
-                `<feDisplacementMap in2="pdN" scale="${fx(amt, 1)}" xChannelSelector="R" yChannelSelector="A"/>`,
+                `<feDisplacementMap in="${CHAIN_IN}" in2="pdN" scale="${fx(amt, 1)}" ` +
+                `xChannelSelector="R" yChannelSelector="A" result="${CHAIN_OUT}"/>`,
         };
     },
 };
@@ -74,8 +88,8 @@ const byteBend = {
         const dx = dir === "left" ? -d : dir === "right" ? d : dir.startsWith("diagonal") ? d : 0;
         const dy = dir === "up" ? -d : dir === "down" ? d : dir === "diagonal-up" ? -d : dir === "diagonal-down" ? d : 0;
         return {
-            baseFilter: `<feOffset dx="${fx(dx, 1)}" dy="${fx(dy, 1)}" result="bbO"/>` +
-                `<feComponentTransfer>` +
+            baseFilter: `<feOffset in="${CHAIN_IN}" dx="${fx(dx, 1)}" dy="${fx(dy, 1)}" result="bbO"/>` +
+                `<feComponentTransfer in="bbO" result="${CHAIN_OUT}">` +
                 `<feFuncR type="table" tableValues="${t}"/>` +
                 `<feFuncG type="table" tableValues="${t}"/>` +
                 `<feFuncB type="table" tableValues="${t}"/>` +
@@ -225,8 +239,9 @@ const slitScan = {
             : `0 ${fx(clamp(freq / 400, 0.002, 0.08), 4)}`;
         return {
             baseFilter: `<feTurbulence type="fractalNoise" baseFrequency="${bf}" numOctaves="1" seed="41" result="ssN"/>` +
-                `<feDisplacementMap in2="ssN" scale="${fx(amp * 1.4 * ctx.scale, 1)}" ` +
-                `xChannelSelector="${vertical ? "A" : "R"}" yChannelSelector="${vertical ? "R" : "A"}"/>`,
+                `<feDisplacementMap in="${CHAIN_IN}" in2="ssN" scale="${fx(amp * 1.4 * ctx.scale, 1)}" ` +
+                `xChannelSelector="${vertical ? "A" : "R"}" yChannelSelector="${vertical ? "R" : "A"}" ` +
+                `result="${CHAIN_OUT}"/>`,
         };
     },
 };
@@ -259,38 +274,67 @@ const freqMod = {
         return {
             defs,
             baseFilter: `<feTurbulence type="fractalNoise" baseFrequency="0 ${fx(clamp(1 / (pitch * 8), 0.004, 0.3), 4)}" numOctaves="1" seed="53" result="fmN"/>` +
-                `<feDisplacementMap in2="fmN" scale="${fx(waveAmp, 1)}" xChannelSelector="R" yChannelSelector="A"/>`,
+                `<feDisplacementMap in="${CHAIN_IN}" in2="fmN" scale="${fx(waveAmp, 1)}" ` +
+                `xChannelSelector="R" yChannelSelector="A" result="${CHAIN_OUT}"/>`,
             overlay: `\n  <g data-l="freqMod" mask="url(#fmM)" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}">${inner}</g>`,
         };
     },
 };
-/** Dot-screen regions. A tiled circle pattern masking a re-render of the image,
- *  so the dots carry the picture's own colour. */
+/** Dot-screen regions.
+ *
+ *  A tiled circle pattern masks a re-render of the image, so every dot carries
+ *  the picture's own colour rather than a sampled average.
+ *
+ *  Two things this got wrong at first. It painted the region flat black behind
+ *  the dots, which threw away all the colour in the gaps and read as a hole
+ *  punched in the artwork; the gaps now knock the image back toward the
+ *  backdrop instead, so hue survives and the dots still have something to pop
+ *  against. And the region rectangle was placed at arbitrary pixels, so the
+ *  pattern grid was cut mid-circle at every edge and the region was fringed
+ *  with sliced arcs — bounds are now snapped to whole cells.
+ */
 const halftoneRegions = {
     key: "halftoneRegions",
     order: 2,
     emit(ctx) {
         const { sw, sh } = ctx;
         const regions = Math.max(1, Math.round(ctx.n("halftoneRegions", "regionCount", 5)));
-        const dotSize = Math.max(2, ctx.n("halftoneRegions", "dotSize", 10) * ctx.scale);
+        const cell = Math.max(3, Math.round(ctx.n("halftoneRegions", "dotSize", 10) * ctx.scale));
         const coverage = ctx.n("halftoneRegions", "coverage", 40);
-        const rand = lehmer(regions * 613 + Math.round(dotSize) * 29 + 3);
-        let defs = `<pattern id="htP" patternUnits="userSpaceOnUse" width="${fx(dotSize, 2)}" height="${fx(dotSize, 2)}">` +
-            `<circle cx="${fx(dotSize / 2, 2)}" cy="${fx(dotSize / 2, 2)}" r="${fx(dotSize * clamp(coverage / 260, 0.12, 0.45), 2)}" fill="#fff"/></pattern>` +
-            `<mask id="htM" maskContentUnits="userSpaceOnUse"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#htP)"/></mask>`;
-        let overlay = `\n  <g data-l="halftone">`;
+        const rand = lehmer(regions * 613 + cell * 29 + 3);
+        /* Radius never exceeds half a cell, so a dot stays inside its own cell and
+           neighbours cannot overlap into each other. */
+        const r = clamp((coverage / 100) * cell * 0.5, cell * 0.12, cell * 0.5);
+        /* How far the gaps are pulled toward the backdrop. Never opaque — the point
+           is a dot screen over the artwork, not a hole in it — and kept light at
+           low coverage, where heavy darkening made a sparse screen read as a plain
+           grey box with a few specks rather than as a halftone. */
+        const knock = clamp(0.15 + (coverage / 100) * 0.35, 0.15, 0.5);
+        /* Snap to the cell grid so no circle is ever sliced by a region edge. */
+        const snap = (v) => Math.round(v / cell) * cell;
+        /* One mask for every region, not one masked render each.
+           Filling the region rects WITH the dot pattern confines the dots to those
+           rects, so the whole layer costs a single pass over the image. Five
+           regions previously meant five full-frame masked renders — the same kind
+           of per-region cost that made the ASCII layer lag. */
+        const rects = [];
         for (let i = 0; i < regions; i++) {
-            const w = Math.round(sw * (0.12 + rand() * 0.4));
-            const h = Math.round(sh * (0.12 + rand() * 0.4));
-            const x = Math.round(rand() * Math.max(1, sw - w));
-            const y = Math.round(rand() * Math.max(1, sh - h));
-            const id = ctx.id("r", i);
-            defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-            overlay += `<g clip-path="url(#${id})">` +
-                `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="#0a0a0f"/>` +
-                `<g mask="url(#htM)"><use href="${SRC}"/></g></g>`;
+            const w = Math.max(cell * 2, snap(sw * (0.12 + rand() * 0.4)));
+            const h = Math.max(cell * 2, snap(sh * (0.12 + rand() * 0.4)));
+            const x = snap(rand() * Math.max(1, sw - w));
+            const y = snap(rand() * Math.max(1, sh - h));
+            rects.push(`x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"`);
         }
-        overlay += `</g>`;
+        const defs = `<pattern id="htP" patternUnits="userSpaceOnUse" width="${ix(cell)}" height="${ix(cell)}">` +
+            `<circle cx="${fx(cell / 2, 2)}" cy="${fx(cell / 2, 2)}" r="${fx(r, 2)}" fill="#fff"/></pattern>` +
+            `<mask id="htM" maskContentUnits="userSpaceOnUse">` +
+            rects.map((a) => `<rect ${a} fill="url(#htP)"/>`).join("") +
+            `</mask>`;
+        const overlay = `\n  <g data-l="halftone">` +
+            /* Gaps knocked back toward the backdrop — plain rects, no image cost. */
+            rects.map((a) => `<rect ${a} fill="${BACKDROP}" opacity="${fx(knock)}"/>`).join("") +
+            `<g mask="url(#htM)"><use href="${SRC}"/></g>` +
+            `</g>`;
         return { defs, overlay };
     },
 };

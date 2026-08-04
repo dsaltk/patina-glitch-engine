@@ -31,6 +31,7 @@
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js"
     },
+    "./labels": { "types": "./dist/core/labels.d.ts", "import": "./dist/core/labels.js" },
     "./presets/*": "./presets/*"
   },
   "scripts": {

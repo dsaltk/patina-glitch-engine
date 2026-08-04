@@ -8,5 +8,10 @@ export { EFFECTS, EFFECT_KEYS, EFFECT_INDEX, effect, param } from "./schema.js";
 export { mulberry32, tokenSeed, transferSeed, rr, index, pick, roll, floorDiv, roundHalfUp, } from "./rng.js";
 export { severityFor, levelName, levelCode, appliesAt, LEVEL_NAMES, LEVEL_CODES, } from "./severity.js";
 export { generateLevel, generateForToken, initEffects } from "./generate.js";
+export { generateChaos, chaosCoverage } from "./chaos.js";
+/* UI strings. Kept out of the on-chain bundle: onchain.ts imports the modules
+   it needs directly rather than through this barrel, so nothing here reaches
+   the contract's copy of the engine. */
+export { LABELS } from "./labels.js";
 export * as tables from "./tables.js";
 //# sourceMappingURL=index.js.map
