@@ -1,6 +1,6 @@
 /* Assembles the SVG from the enabled layers.
  *
- * Ported from glitchsvg-next/src/lib/effects.ts:274-1330. The compositing
+ * Ported from patina-glitch-tool/src/lib/effects.ts:274-1330. The compositing
  * behaviour is preserved exactly — render order, the CRT re-parenting trick,
  * the single embedded source image, the two colour-look filters — but the one
  * long function is now a registry of layers with declared order.

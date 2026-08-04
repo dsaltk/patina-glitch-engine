@@ -11,7 +11,7 @@ import sharp from "sharp";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const SRC = process.env.SRC ?? "../../../patinaweb2/public/hero.png";
+const SRC = process.env.SRC ?? "../../../patina-website/public/hero.png";
 const OUT = "out";
 
 /* buildSVG paints the artwork over a <rect fill="#0a0a0f">, so alpha is

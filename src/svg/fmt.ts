@@ -13,7 +13,7 @@
  * "0.62". So this module rounds half away from zero on the scaled integer,
  * which is exactly reproducible on both sides.
  *
- * Output therefore differs slightly from glitchsvg-next's bytes in the last
+ * Output therefore differs slightly from patina-glitch-tool's bytes in the last
  * decimal place. That is intended: the artwork is defined by the parameters
  * (which do match the original exactly — see test/fixtures), and what has to be
  * byte-identical is TypeScript against Solidity, not against the old tool.

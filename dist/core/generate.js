@@ -1,4 +1,4 @@
-/* The preset solver — ported from glitchsvg-next/src/app/page.tsx:907-1074.
+/* The preset solver — ported from patina-glitch-tool/src/app/page.tsx:907-1074.
  *
  * One transfer of a token equals one press of "Randomize" at the severity its
  * transfer count puts it in. So this function is the artwork: given (seed,

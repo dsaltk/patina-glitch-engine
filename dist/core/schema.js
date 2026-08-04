@@ -1,4 +1,4 @@
-/* GENERATED ONCE by scripts/extract-schema.mjs from glitchsvg-next/src/app/page.tsx.
+/* GENERATED ONCE by scripts/extract-schema.mjs from patina-glitch-tool/src/app/page.tsx.
  * Now hand-maintained. scripts/codegen.mjs validates it against presets/*.csv
  * on every run and fails if the two drift.
  *

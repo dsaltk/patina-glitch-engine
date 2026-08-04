@@ -1,6 +1,6 @@
 /* Chaos — everything on, everything maxed.
  *
- * Ported from glitchsvg-next/src/app/page.tsx:1075-1216. Unlike generateLevel
+ * Ported from patina-glitch-tool/src/app/page.tsx:1075-1216. Unlike generateLevel
  * it consults none of the workbook tables: no chance rolls, no conflict
  * resolution, no caps, no damping. It switches effects on directly and rolls
  * each parameter near the top of its range, which is the point — it produces

@@ -1,4 +1,4 @@
-/* One-time migration: lift the EFFECTS array out of glitchsvg-next's page.tsx.
+/* One-time migration: lift the EFFECTS array out of patina-glitch-tool's page.tsx.
  *
  * Retyping 200 lines of tuned numbers by hand is a transcription-error factory,
  * and the param ORDER inside each effect is part of the determinism spec —
@@ -14,7 +14,7 @@
 
 import { readFile, writeFile } from "node:fs/promises";
 
-const SRC = process.argv[2] ?? "../glitchsvg-next/src/app/page.tsx";
+const SRC = process.argv[2] ?? "../patina-glitch-tool/src/app/page.tsx";
 
 const src = await readFile(SRC, "utf8");
 const decl = "const EFFECTS: EffectDef[] = [";
@@ -60,7 +60,7 @@ const schemaBody = EFFECTS.map((e) => {
   return `  { key: ${q(e.key)}, params: [\n${params}\n  ] },`;
 }).join("\n");
 
-const schema = `/* GENERATED ONCE by scripts/extract-schema.mjs from glitchsvg-next/src/app/page.tsx.
+const schema = `/* GENERATED ONCE by scripts/extract-schema.mjs from patina-glitch-tool/src/app/page.tsx.
  * Now hand-maintained. scripts/codegen.mjs validates it against presets/*.csv
  * on every run and fails if the two drift.
  *

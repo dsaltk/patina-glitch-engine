@@ -17,7 +17,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BACKDROP, resized } from "./encode.mjs";
 
-const SRC = process.env.SRC ?? "../../../patinaweb2/public/hero.png";
+const SRC = process.env.SRC ?? "../../../patina-website/public/hero.png";
 const OUT = "out";
 
 /* The reference comes from encode.mjs's own resize so the two are pixel-aligned;

@@ -1,6 +1,6 @@
 /* Determinism tests.
  *
- * The fixtures were generated against glitchsvg-next's original generateLevel
+ * The fixtures were generated against patina-glitch-tool's original generateLevel
  * (see scripts/gen-fixtures.mjs) and are the contract this engine, and later
  * the Solidity port, must both satisfy. page.tsx stops being a reference once
  * Phase 4 rewires that app onto this package, so these vectors are what

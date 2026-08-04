@@ -19,8 +19,8 @@ chosen, or revealed later.
 
 | | |
 |---|---|
-| `glitchsvg-next` | the authoring tool — tune presets, preview a token |
-| `patinaweb2` | the gallery — the modal renders this exact markup |
+| `patina-glitch-tool` | the authoring tool — tune presets, preview a token |
+| `patina-website` | the gallery — the modal renders this exact markup |
 | `patina-contracts` | `Tables.sol`, `Generate.sol`, `Renderer.sol` mirror `core/` and `svg/` |
 
 Before this existed, the first two carried a fork of the same engine — 2,900
@@ -101,7 +101,7 @@ selects both first and last where every other effect puts them last.
 ## Tests
 
 `test/fixtures/presets.json` holds 1000 vectors generated against
-glitchsvg-next's original `generateLevel`, verified draw-for-draw. They outlive
+patina-glitch-tool's original `generateLevel`, verified draw-for-draw. They outlive
 that tool — Phase 4 rewired it onto this package — and they are the target the
 Solidity port has to hit.
 

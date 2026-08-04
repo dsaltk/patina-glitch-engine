@@ -1,7 +1,7 @@
-# patina-glitch
+# patina-glitch-engine
 
 The engine. Effect logic is written here and nowhere else: `patina-contracts`
-mirrors it, `glitchsvg-next` and `patinaweb2` import it.
+mirrors it, `patina-glitch-tool` and `patina-website` import it.
 
 `../CLAUDE.md` maps the four repos and their shared workflow. The rules below
 are restated here rather than only referenced, because that file lives in a
@@ -25,7 +25,7 @@ of bytecode?
 `patina-contracts/test/Differential.t.sol` over 1000 vectors — same effects, same
 117 parameters, same PRNG draw count.
 
-**4. `glitchsvg-next` and `patinaweb2` consume this package.** They never hold
+**4. `patina-glitch-tool` and `patina-website` consume this package.** They never hold
 effect logic. Both once did; the fork was 2,900 lines and already drifting.
 
 ## How those constraints shape every file

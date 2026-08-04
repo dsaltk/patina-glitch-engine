@@ -1,7 +1,7 @@
 /* Emits the vectors the Solidity port is tested against.
  *
  * test/fixtures/presets.json is the human-readable record, generated against
- * glitchsvg-next's original. This is the same data in a form a Foundry test can
+ * patina-glitch-tool's original. This is the same data in a form a Foundry test can
  * read cheaply: fixed-width records concatenated into one hex blob, so the test
  * indexes into bytes instead of parsing JSON a thousand times.
  *

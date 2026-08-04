@@ -15,7 +15,7 @@ import sharp from "sharp";
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-const SRC = process.env.SRC ?? "../../../patinaweb2/public/hero.png";
+const SRC = process.env.SRC ?? "../../../patina-website/public/hero.png";
 const OUT = "out/png";
 const BACKDROP = "#0a0a0f";
 

@@ -2,7 +2,7 @@
  *
  * glitch-preset-ranges.xlsx exports five CSVs — enable chance, param ranges,
  * dropdown options, the conflict matrix, and render order. Everything below
- * lived only in glitchsvg-next's page.tsx and had no authored source at all.
+ * lived only in patina-glitch-tool's page.tsx and had no authored source at all.
  * It does now: this file is the source of truth, and codegen.mjs reads it
  * alongside the CSVs to emit both tables.ts and Tables.sol.
  *

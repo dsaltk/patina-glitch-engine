@@ -6,7 +6,7 @@ export interface Rng {
 }
 /** mulberry32, returning the raw uint32 rather than a float.
  *
- * Ported from patinaweb2/src/lib/corruption/seed.ts, which already used it for
+ * Ported from patina-website/src/lib/corruption/seed.ts, which already used it for
  * the same reason. It is pure uint32 arithmetic — add, xor, shift, multiply —
  * so Solidity mirrors it with masked uint32 ops and no tricks. Dropping the
  * final `/ 4294967296` is the whole change; the float was the only part that
