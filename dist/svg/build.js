@@ -10,7 +10,7 @@
  * the picture, and several layers reference its filters.
  */
 import { fx, ix, escAttr, clamp } from "./fmt.js";
-import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, } from "./context.js";
+import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, } from "./context.js";
 import { LAYERS } from "./layers/index.js";
 /** Channel-isolating colour matrices, shared by the base split and the CRT. */
 const CH = {
@@ -68,9 +68,10 @@ export function buildSVG(opts) {
     for (const layer of active) {
         const ctx = makeContext(layer.key, {
             sw, sh, scale, effects, crtOn: crtOnEarly, additive,
-            /* Provisional: the look attributes are resolved below, once the base
-               chain is complete. Layers that need them read from the second pass. */
-            layerLook: "", mainFilter: "",
+            /* Provisional: the look attributes and the treated source are resolved
+               below, once the base chain is complete. Layers that need them declare
+               `crtAware` or `samplesTreated` and read the second pass. */
+            layerLook: "", mainFilter: "", src: SRC,
         });
         let out;
         try {
@@ -139,7 +140,36 @@ export function buildSVG(opts) {
         lookAttr = ' filter="url(#glitchLook)"';
     }
     const crtOn = on("crtStatic");
-    const layerLook = crtOn ? "" : lookAttr;
+    /* Inside the tube a layer keeps the treatment chain and loses only the
+       channel split, because crtBoost does its own misconvergence and the two
+       would compound. Dropping the whole look was over-broad — with the phosphor
+       now redrawing the treated picture, a melt strip painting an untreated copy
+       of the source reads as a different photograph laid over it. */
+    const layerLook = crtOn ? mainFilter : lookAttr;
+    /* The picture as displayed, for layers that gate on image content.
+       Defined from `lookAttr` rather than `layerLook`: a CRT render suppresses
+       the colour look for layers that paint their own copies of the source, but
+       a MASK still has to line up with wherever the chain moved the picture.
+  
+       Emitted only when something reads it, and the reference is a fixed string
+       either way. That is what lets the contract thread this without a second
+       pass: `#srcT` needs no prediction, and whether to define it follows from
+       the enabled set, which both sides know before any layer runs.
+  
+       The condition comes off the `samplesTreated` flag rather than a list of
+       keys, so declaring the flag on a layer is the whole change. `Renderer.sol`
+       has to spell the same set out as a bitmask, and a test compares the two. */
+    const src = "#srcT";
+    if (LAYERS.some((l) => l.samplesTreated === true && on(l.key))) {
+        /* Mirror belongs to the picture, not on top of it: it replaces a whole
+           slab of the frame with a reflection, and a mask cut from a source that
+           does not know about it lands on the geometry the reflection covered. It
+           is the one order-1 layer that does this, so it is the one exception —
+           and both sides know it from the enabled set, which is what keeps this a
+           fixed string rather than a second pass. */
+        defs += `<g id="srcT"><use href="${SRC}"${lookAttr}/>` +
+            (on("mirror") ? `<use href="${MIRROR_PIC}"/>` : "") + `</g>`;
+    }
     /* ── the base image stack ────────────────────────────────────────────── */
     let layers;
     if (hasRgb) {
@@ -166,9 +196,9 @@ export function buildSVG(opts) {
        the ones that paint their own copies of the source — are re-emitted now
        that #glitchLook exists. The rest reuse what the first pass produced. */
     for (const { layer, out: first } of emissions) {
-        const needsLook = layer.crtAware === true;
-        const out = needsLook
-            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, mainFilter, additive }))
+        const reEmit = layer.crtAware === true || layer.samplesTreated === true;
+        const out = reEmit
+            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, mainFilter, additive, src }))
             : first;
         if (out.defs)
             defs += out.defs;
@@ -176,8 +206,22 @@ export function buildSVG(opts) {
             layers += out.layer;
         if (out.crtInner)
             crtInner += out.crtInner;
-        if (out.overlay)
-            overlays += out.overlay;
+        /* Orders 1 and 2 paint INSIDE the tube when the tube is on. CRT does not
+           filter what is beneath it — it lays an opaque face and rebuilds the
+           picture through the phosphor mask — so anything painted before it is
+           simply covered. In the worker that was harmless: those two rows were
+           baked into the pixels and the image CRT redrew was already the corrupted
+           one. Here they are overlays, so redrawing "the image" threw them away and
+           switching the tube on cancelled VHS, Block Corrupt, Halftone, Mirror,
+           Data Mosh, Pixel Sort, Edge Glow and Frequency Mod outright.
+           Re-parenting is the same trick Melt / Drip already used, and it also
+           means they pick up the dots rather than sitting crisply under them. */
+        if (out.overlay) {
+            if (crtOn && layer.order <= 2)
+                crtInner += out.overlay;
+            else
+                overlays += out.overlay;
+        }
     }
     /* Drop the collected layers into the CRT phosphor render — it appears twice
        in the markup (main pass and bloom pass), so every occurrence is filled. */

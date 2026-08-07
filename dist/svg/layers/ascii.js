@@ -1,48 +1,127 @@
 /* ASCII Art — glyphs coloured by the image beneath them.
  *
- * The original computed cells on a canvas: for every glyph position it read the
- * image, picked a character from a luminance ramp, sampled the local colour, and
- * emitted a <text> with that colour baked in — up to 800 of them. That is
- * impossible on-chain, where the artwork is a compressed PNG the contract cannot
- * decode.
+ * The canvas original read the picture: it averaged each cell, picked a
+ * character from a 70-step luminance ramp, sampled the cell's colour and baked
+ * it into a <text>. None of that can exist on-chain, where the artwork is a
+ * compressed PNG the contract cannot decode.
  *
- * The replacement inverts it: tile glyphs as a <pattern>, use that pattern as a
- * MASK over the image, and let the picture show through the letterforms. Each
- * glyph is then coloured by the actual pixels beneath it rather than a per-cell
- * average, and the field costs a handful of elements instead of hundreds.
+ * Every step of it has a filter-graph equivalent, and this is the mapping:
  *
- * The first version of this was slow and wrong in three ways, all traceable to
- * one decision — three luminance tiers, each re-rendering the whole image
- * through its own mask:
+ *   average a cell        -> tile glyphs as a <pattern> and mask the IMAGE
+ *                            through them, so each glyph carries the real
+ *                            pixels beneath it instead of one averaged colour
+ *   luminance -> glyph    -> three luminance bands, each tiling its own
+ *                            pattern drawn from its own window of the ramp
+ *   dominant-colour match -> roll a hue from the seed, swing it to red with
+ *                            hueRotate, and threshold the redness
+ *   neon colour push      -> feColorMatrix saturate + a gamma transfer
  *
- *   - Three full-frame masked image renders plus a filtered gate mask meant
- *     four expensive passes per frame, which made the canvas lag.
- *   - The ramp was ' * # — barely a ramp, and nothing like the density range
- *     the canvas version got from a 70-character scale.
- *   - Flicker animated each tier's opacity as a whole, so every glyph in a tier
- *     blinked in unison. It read as the layer strobing, not as letters
- *     twinkling.
+ * Two decisions in here look like regressions and are not:
  *
- * Now: ONE pattern carrying a spread of glyph weights, ONE masked render, and
- * flicker as a small set of individually-phased glyphs on top. That is cheap,
- * and randomly-timed twinkle is what the effect actually wanted.
+ * ONE PATTERN PER BAND, NOT ONE RENDER PER BAND. An earlier version had three
+ * luminance tiers, each re-rendering the whole image through its own mask —
+ * four full-frame image passes, which made the authoring tool lag. The bands
+ * are back because brightness has to bias the glyph, but they now live inside
+ * a single mask: three cheap greyscale gates in <defs> feed one masked render
+ * of the image. The picture is composited once.
+ *
+ * BIG TILES, NOT FOUR GLYPHS. The previous pattern was a 2x2 arrangement of
+ * four glyphs repeating every cell, which read as wallpaper rather than text —
+ * the single most visible thing wrong with it. Independently rolled glyphs over
+ * a large prime-sized tile cost nothing at render time, because the renderer
+ * rasterises the tile once however often it is repeated.
  */
-import { fx, ix, esc, clamp } from "../fmt.js";
+import { fx, ix, escAttr } from "../fmt.js";
 import { lehmer } from "../build.js";
 import { SRC, BACKDROP } from "../context.js";
-/* A real density ramp, sparse to dense. Four glyphs tile into one pattern cell
-   so the field carries varied weight without costing extra render passes —
-   which is what the per-cell ramp bought, at a fraction of the price. */
-const RAMP = [".", ":", "*", "#", "%", "@", "+", "="];
-/** How many individually-flickering glyphs ride on top. Bounded: these are the
- *  only per-element cost in the layer, and the twinkle reads at surprisingly
- *  low counts. */
+/* The density ramp, densest to sparsest. Index 0 ($) lays down the most ink,
+   index 68 (.) the least — so a BRIGHT cell takes a low index. The glyphs are
+   light on a dark field, so more ink means more light; reading it the other way
+   round inverts the picture.
+
+   The canonical form of this ramp is 70 characters ending in a space. The space
+   is dropped here: an empty cell is already what Density's thinning produces,
+   and carrying a glyph that emits nothing would make two unrelated controls
+   fight over the same visual outcome. */
+const RAMP = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'.";
+const LAST = RAMP.length - 1; // 68
+/* escAttr, not esc, even though a glyph is element content: the ramp carries a
+   literal double quote, and the whole output is checked by counting quote
+   characters on the premise that every one of them delimits an attribute. One
+   raw " in a <text> body is valid XML and still breaks that check, so it is
+   escaped along with & < >. */
+const glyph = (i) => escAttr(RAMP[i]);
+/* Tile size in cells, per band.
+ *
+ * A tile repeats, and at a small enough period you can read the same string
+ * twice across one picture — which is what a 12x7 tile did, and what the 2x2
+ * tile before it did every 8 pixels. The period has to be pushed past the point
+ * where the eye pairs two copies up.
+ *
+ * Three defences, because no single one is enough at a 719px artwork width:
+ * every dimension is prime, so no two periods share a factor; the three bands
+ * carry DIFFERENT tiles, so the field only repeats where lcm(29,31,37) cells
+ * apart; and the bands interleave by luminance, so a copy of a string is
+ * almost never gated the same way as the copy beside it. What survives is a
+ * repeat inside a large flat region of one brightness, which is the one case
+ * a tiled pattern cannot escape.
+ *
+ * Sized against the byte cost: ~1300 cells thinned to ~960 glyphs is ~28 KB of
+ * markup, which the on-chain SVG can carry beside a ~400 KB base64 PNG. */
+const TILE = [
+    [29, 17],
+    [31, 13],
+    [37, 11],
+];
+/* How many individually-flickering glyphs ride on top.
+ *
+ * Measured, not guessed. At the artwork's own 719x949, everything else in this
+ * layer is free — with flicker at 0 the whole thing costs the same 17.5 ms a
+ * frame as the bare image, because the bands, the masks and the neon filter
+ * rasterise once and are cached. The twinkle is the entire cost, and it does
+ * not scale the way you would expect:
+ *
+ *     0 glyphs  17.8 ms      64 glyphs   36.5 ms
+ *     4 glyphs  34.1 ms     128 glyphs   61.7 ms
+ *    16 glyphs  33.5 ms     256 glyphs   92.8 ms
+ *
+ * A fixed ~16 ms for animating at all, then flat to 64 and linear after. Moving
+ * the animations up to 4-32 shared phase groups was tried and changed nothing,
+ * so what costs is the painted area of animated content, not the element count.
+ *
+ * 64 is where the curve turns. The spec asks for 800, which would be ~300 ms a
+ * frame. */
 const TWINKLE_MAX = 64;
+/** Luminance row of a colour matrix, repeated into RGB with alpha passed
+ *  through. Rec.601 because the ramp was tuned against it. */
+const LUMA = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
+/** Redness after a hue rotation: R - (G+B)/2, the standard projection onto one
+ *  hue axis. Cheaper than R - max(G,B) by four primitives and visually the
+ *  same; negatives clamp to zero on their own, so an opposing hue reads as no
+ *  match without a guard. */
+const REDNESS = "1 -0.5 -0.5 0 0  1 -0.5 -0.5 0 0  1 -0.5 -0.5 0 0  0 0 0 0 1";
+/** The spec's clamp on `t`, in permille. */
+const clampT = (v) => (v < 0 ? 0 : v > 1000 ? 1000 : v);
+/** A 16-entry transfer table that is 1 between `lo` and `hi` permille and 0
+ *  outside. `type="table"` interpolates between entries, which gives the band a
+ *  soft shoulder one sixteenth of the range wide — enough that glyph density
+ *  fades across a boundary instead of stepping. */
+function bandTable(lo, hi) {
+    const out = [];
+    for (let i = 0; i < 16; i++) {
+        const l = Math.floor((i * 1000) / 15);
+        out.push(l >= lo && l < hi ? "1" : "0");
+    }
+    return out.join(" ");
+}
 const dotScreen = {
     key: "dotScreen",
     order: 11,
+    /* Every gate here is computed from the picture, so it has to be the picture
+       as displayed — see ctx.src. */
+    samplesTreated: true,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
+        const { sw, sh, scale, src } = ctx;
         const density = ctx.n("dotScreen", "density", 60);
         const dotSize = ctx.n("dotScreen", "dotSize", 2);
         const contrast = ctx.n("dotScreen", "contrast", 40);
@@ -51,86 +130,203 @@ const dotScreen = {
         const target = ctx.s("dotScreen", "target", "color");
         const seed = ctx.n("dotScreen", "seed", 7) || 7;
         const rand = lehmer(seed * 911 + 17);
-        /* Cell size: denser slider means smaller cells. Floored at 4px because
-           below that a glyph is smaller than its own stroke and reads as noise. */
-        const cell = Math.max(4, Math.round((110 - density) * 0.14 * dotSize * scale));
-        const fontPx = cell * 1.25;
-        /* Luminance gate — a BAND, not a ramp.
+        /* Geometry, from Letter Size alone. Density used to set the cell size here,
+           which left the workbook's two controls doing one job and no control doing
+           the other; Density thins the field, as presets/ranges.csv says it does.
+    
+           Cells are four units per Letter Size wide and 1.8x that tall, because a
+           monospace glyph is taller than it is wide and square cells stretch the
+           picture vertically. Floored at 3px: below that a bold glyph is narrower
+           than its own stems and the field reads as noise. */
+        const cellW = Math.max(3, Math.floor((dotSize * 4 * scale * 10 + 5) / 10));
+        const cellH = Math.max(5, Math.floor((cellW * 18 + 5) / 10));
+        /* Monospace advance is ~0.6em, so this fills the cell width. */
+        const fontPx = Math.max(4, Math.floor((cellW * 16 + 5) / 10));
+        const baseY = Math.floor((cellH * 78 + 50) / 100);
+        /* Thinning: 0.35 + density x 0.65 of cells survive. */
+        const keep = 350 + Math.floor((density * 65) / 10);
+        /* Band boundaries in permille of luminance. Contrast narrows the middle
+           band, which pushes cells out to the extremes where the glyph windows are
+           furthest apart — that IS what contrast means here. */
+        const half = 340 - contrast * 2;
+        const lo = 500 - half;
+        const hi = 500 + half;
+        const bands = [bandTable(hi, 1001), bandTable(lo, hi), bandTable(0, lo)];
+        /* Glyph window per band, as the spec's own formula:
          *
-         * A linear transfer was saturating to 1 across nearly the whole luminance
-         * range, so glyphs covered every pixel of the frame and the layer read as
-         * a full-screen replacement rather than an effect applied to part of the
-         * picture. The canvas original only placed glyphs where pixels matched a
-         * dominant colour, so partial, image-following coverage is the behaviour to
-         * reproduce.
+         *     t = lum^gamma * 0.5 + rand * 0.6,  index = (1 - t) * 68
          *
-         * A discrete table gives that directly: 1 inside the band, 0 outside, with
-         * a soft shoulder. `target` places the band, `coverage` sets its width and
-         * `contrast` how hard its edges are. */
-        const dark = target === "dark";
-        const centre = dark ? 0.24 : target === "bright" ? 0.78 : 0.5;
-        const width = clamp(0.14 + (coverage / 100) * 0.5, 0.14, 0.64);
-        const edge = clamp(1 - contrast / 100, 0.05, 0.9);
-        const STEPS = 16;
-        const band = [];
-        for (let i = 0; i < STEPS; i++) {
-            const l = i / (STEPS - 1);
-            const d = Math.abs(l - centre);
-            const inner = width / 2;
-            const outer = inner + edge * 0.35;
-            band.push(d <= inner ? 1 : d >= outer ? 0 : 1 - (d - inner) / (outer - inner));
+         * The pow is not expressible in integers, so the three bands stand in for
+         * the brightness term: base is where lum^gamma * 500 lands for a bright,
+         * mid and dark cell, and Contrast sets how far apart those are. The rand
+         * term is rolled per cell below and is deliberately the larger of the two —
+         * without it a flat region repeats one letter over and over. */
+        const spread = Math.floor((contrast * 350) / 100);
+        const base = [250 + spread, 250, 250 - spread];
+        /* Region gate. Everything the layer paints sits inside this mask, so the
+           band gates below only have to carry luminance — the target term is
+           applied once instead of three times. */
+        let region;
+        if (target === "dark" || target === "bright") {
+            /* A luminance cut, moved by Color Range: 0.06 + range * 0.5. */
+            const cut = 60 + Math.floor((coverage * 500) / 40);
+            const t = target === "dark" ? bandTable(0, cut) : bandTable(1000 - cut, 1001);
+            region =
+                `<feColorMatrix type="matrix" values="${LUMA}"/>` +
+                    `<feComponentTransfer>` +
+                    `<feFuncR type="table" tableValues="${t}"/>` +
+                    `<feFuncG type="table" tableValues="${t}"/>` +
+                    `<feFuncB type="table" tableValues="${t}"/>` +
+                    `</feComponentTransfer>`;
         }
-        const bandTable = band.map((v) => fx(v, 2)).join(" ");
-        /* A 2x2 arrangement inside one cell, so the tile carries four glyph weights
-           and the field varies the way a ramp would. */
-        const quad = cell / 2;
-        const pick = () => RAMP[Math.floor(rand() * RAMP.length)];
-        let glyphs = "";
-        for (let gy = 0; gy < 2; gy++) {
-            for (let gx = 0; gx < 2; gx++) {
-                glyphs += `<text x="${fx(gx * quad, 2)}" y="${fx(gy * quad + quad * 0.82, 2)}" ` +
-                    `font-family="monospace" font-weight="bold" font-size="${fx(fontPx * 0.5, 1)}" ` +
-                    `fill="#fff">${esc(pick())}</text>`;
+        else {
+            /* Colour match. The original quantised the image into a 4x4x4 cube,
+               ranked the buckets by population and let Color Pick choose one — it had
+               to read the picture to do that. Rolling the hue from the seed instead
+               reaches the same behaviour from the other side: the glyphs still land
+               on one colour family, still a different one per token, and still
+               wherever that family happens to be in this particular image.
+      
+               hueRotate swings the picked hue onto red so a single matrix can measure
+               it. Color Range is the match radius: at its top the threshold reaches
+               zero and near-greys pass too, which is the greyscale fallback the
+               original needed a separate code path for. */
+            const hue = (seed * 149) % 360;
+            const tau = Math.max(0, 280 - coverage * 7);
+            const t = bandTable(tau, 1001);
+            region =
+                `<feColorMatrix type="hueRotate" values="${ix(-hue)}"/>` +
+                    `<feColorMatrix type="matrix" values="${REDNESS}"/>` +
+                    `<feComponentTransfer>` +
+                    `<feFuncR type="table" tableValues="${t}"/>` +
+                    `<feFuncG type="table" tableValues="${t}"/>` +
+                    `<feFuncB type="table" tableValues="${t}"/>` +
+                    `</feComponentTransfer>`;
+        }
+        /* One pattern per band. Two draws per cell either way — the keep roll is
+           taken even when the cell is dropped, so the stream does not depend on a
+           branch. Getting that wrong is how the two implementations desynchronised
+           last time. */
+        let defs = "";
+        for (let b = 0; b < 3; b++) {
+            const cols = TILE[b][0];
+            const rows = TILE[b][1];
+            let glyphs = "";
+            for (let i = 0; i < cols * rows; i++) {
+                const alive = Math.floor(rand() * 1000) < keep;
+                const u = Math.floor(rand() * 1000);
+                if (!alive)
+                    continue;
+                /* Clamped at both ends, as the spec's clamp() is: at high Contrast the
+                   dark band's base goes negative, and an unclamped t indexes past the
+                   end of the ramp. */
+                const t = clampT(base[b] + Math.floor((u * 600) / 1000));
+                const g = glyph(Math.floor(((1000 - t) * LAST) / 1000));
+                const cx = (i % cols) * cellW;
+                const cy = Math.floor(i / cols) * cellH;
+                glyphs += `<text x="${ix(cx)}" y="${ix(cy + baseY)}">${g}</text>`;
             }
+            defs +=
+                `<filter id="asL${b}" color-interpolation-filters="sRGB">` +
+                    `<feColorMatrix type="matrix" values="${LUMA}"/>` +
+                    `<feComponentTransfer>` +
+                    `<feFuncR type="table" tableValues="${bands[b]}"/>` +
+                    `<feFuncG type="table" tableValues="${bands[b]}"/>` +
+                    `<feFuncB type="table" tableValues="${bands[b]}"/>` +
+                    `</feComponentTransfer></filter>` +
+                    `<mask id="asB${b}" maskContentUnits="userSpaceOnUse">` +
+                    `<use href="${src}" filter="url(#asL${b})"/></mask>` +
+                    `<pattern id="asP${b}" patternUnits="userSpaceOnUse" ` +
+                    `width="${ix(cols * cellW)}" height="${ix(rows * cellH)}">` +
+                    `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#fff">` +
+                    glyphs +
+                    `</g></pattern>`;
         }
-        const defs = `<filter id="asGate" color-interpolation-filters="sRGB">` +
-            `<feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1"/>` +
-            `<feComponentTransfer>` +
-            `<feFuncR type="table" tableValues="${bandTable}"/>` +
-            `<feFuncG type="table" tableValues="${bandTable}"/>` +
-            `<feFuncB type="table" tableValues="${bandTable}"/>` +
-            `</feComponentTransfer></filter>` +
-            `<mask id="asGateM" maskContentUnits="userSpaceOnUse"><use href="${SRC}" filter="url(#asGate)"/></mask>` +
-            `<pattern id="asP" patternUnits="userSpaceOnUse" width="${ix(cell)}" height="${ix(cell)}">${glyphs}</pattern>` +
-            `<mask id="asM" maskContentUnits="userSpaceOnUse">` +
-            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP)"/></mask>`;
-        /* The gated region is knocked back so the letters read as marks on a dark
-           field, then the image shows through the glyph mask — one masked render,
-           where three were costing four passes a frame. */
-        let overlay = `\n  <g data-l="ascii" mask="url(#asGateM)">` +
-            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}" opacity="0.66"/>` +
-            `<g mask="url(#asM)"><use href="${SRC}"/></g>`;
+        defs +=
+            `<filter id="asR" color-interpolation-filters="sRGB">${region}</filter>` +
+                `<mask id="asRM" maskContentUnits="userSpaceOnUse">` +
+                `<use href="${src}" filter="url(#asR)"/></mask>` +
+                /* The three bands stacked into one mask. Each band's pattern is gated by
+                   that band's luminance, and the bands partition the range, so the union
+                   is one glyph field whose letters track brightness. */
+                `<mask id="asM" maskContentUnits="userSpaceOnUse">` +
+                `<g mask="url(#asB0)"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP0)"/></g>` +
+                `<g mask="url(#asB1)"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP1)"/></g>` +
+                `<g mask="url(#asB2)"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP2)"/></g>` +
+                `</mask>` +
+                /* The neon push, step 5 of the original: away from grey, then brighter,
+                   with a floor under the dark end.
+                 *
+                 * The original scaled a cell's colour until its brightest channel cleared
+                 * 150, so every glyph came out bright and only the hue varied — that IS
+                 * the neon look. A per-pixel divide by max(R,G,B) has no filter
+                 * primitive, but the same place is reachable from a gamma transfer: the
+                 * offset is the floor, the exponent does the lifting, and the amplitude
+                 * is held below 1 so highlights land near 230 instead of clipping to
+                 * white and losing their hue.
+                 *
+                 * Saturate runs FIRST and overshoots at 2.2, because the gamma lift
+                 * compresses channel ratios and washes colour back out. Dropping the
+                 * floor was tried and is wrong: `target=dark` selects exactly the region
+                 * where unlifted glyphs are invisible. */
+                `<filter id="asN" color-interpolation-filters="sRGB">` +
+                `<feColorMatrix type="saturate" values="2.2"/>` +
+                `<feComponentTransfer>` +
+                `<feFuncR type="gamma" amplitude="0.62" exponent="0.38" offset="0.3"/>` +
+                `<feFuncG type="gamma" amplitude="0.62" exponent="0.38" offset="0.3"/>` +
+                `<feFuncB type="gamma" amplitude="0.62" exponent="0.38" offset="0.3"/>` +
+                `</feComponentTransfer></filter>`;
+        /* Knocked back rather than blacked out. The original drew glyphs straight
+           over the picture and relied on a dark stroke behind each letter for
+           legibility; a stroke would need a second full pass over the glyph field,
+           and a light veil buys the same contrast for one flat rect. */
+        let overlay = `\n  <g data-l="ascii" mask="url(#asRM)">` +
+            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}" opacity="0.55"/>` +
+            /* Promoted to its own compositing layer, so the twinkle repaints against
+               a cached raster instead of re-running the gates. It matters far more
+               here than it looks: with a base chain in play, `src` is the treated
+               picture, so every one of those gates re-runs Slit Scan's whole filter
+               graph. Measured at 719x949 with Slit Scan on, this is 181 ms a frame
+               without the hint and 34 ms with it. */
+            `<g mask="url(#asM)" style="will-change:transform;transform:translateZ(0)">` +
+            `<use href="${src}" filter="url(#asN)"/></g>`;
         /* Twinkle. Individual glyphs, each with its own duration and a negative
            begin, so they are already mid-cycle at load and never blink together.
-           Pattern glyphs cannot animate independently — they are one element — so
-           the flickerers are separate, and deliberately few. */
-        const fk = flicker / 100;
-        if (fk > 0) {
-            const cols = Math.max(1, Math.floor(sw / cell));
-            const rows = Math.max(1, Math.floor(sh / cell));
-            const count = Math.min(TWINKLE_MAX, Math.round(cols * rows * fk * 0.05));
-            let tw = `<g font-family="monospace" font-weight="bold" font-size="${fx(fontPx * 0.5, 1)}" fill="#e8f4ff">`;
+           Pattern glyphs cannot animate independently — the tile is one element —
+           so the flickerers are separate, and deliberately few.
+    
+           Placed at a stride across the whole grid rather than rolled freely:
+           random placement clumps, and the cap then spends its budget on a third of
+           the picture. */
+        const cols = Math.max(1, Math.floor(sw / cellW));
+        const rows = Math.max(1, Math.floor(sh / cellH));
+        const cells = cols * rows;
+        /* Off the slider, not off the cell count. Scaling by area saturated the cap
+           at every flicker value above about 7, which left the whole 60-100 range
+           the presets roll inside doing nothing at all. The cell count only comes
+           back as a ceiling, so a small canvas is not carpeted. */
+        let count = Math.floor((flicker * TWINKLE_MAX) / 100);
+        if (count > cells / 8)
+            count = Math.floor(cells / 8);
+        if (count > 0) {
+            const step = Math.max(1, Math.floor(cells / count));
+            overlay +=
+                `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#e8f4ff">`;
             for (let i = 0; i < count; i++) {
-                const x = Math.floor(rand() * cols) * cell;
-                const y = Math.floor(rand() * rows) * cell;
-                const dur = 0.45 + rand() * 2.2;
-                const begin = -rand() * dur;
-                tw += `<text x="${ix(x)}" y="${fx(y + cell * 0.82, 2)}" opacity="0">${esc(RAMP[Math.floor(rand() * RAMP.length)])}` +
-                    `<animate attributeName="opacity" values="0;1;0;1;0" keyTimes="0;0.18;0.4;0.62;1" ` +
-                    `dur="${fx(dur, 2)}s" begin="${fx(begin, 2)}s" repeatCount="indefinite"/></text>`;
+                const at = (i * step + Math.floor(rand() * step)) % cells;
+                const u = Math.floor(rand() * 1000);
+                const dur = 60 + Math.floor(rand() * 161); // hundredths: 0.60s - 2.20s
+                const begin = Math.floor(rand() * dur);
+                const t = clampT(250 + Math.floor((u * 600) / 1000));
+                const g = glyph(Math.floor(((1000 - t) * LAST) / 1000));
+                const x = (at % cols) * cellW;
+                const y = Math.floor(at / cols) * cellH + baseY;
+                overlay +=
+                    `<text x="${ix(x)}" y="${ix(y)}" opacity="0">${g}` +
+                        `<animate attributeName="opacity" values="0;1;0;1;0" keyTimes="0;0.18;0.4;0.62;1" ` +
+                        `dur="${fx(dur / 100, 2)}s" begin="-${fx(begin / 100, 2)}s" repeatCount="indefinite"/></text>`;
             }
-            tw += `</g>`;
-            overlay += tw;
+            overlay += `</g>`;
         }
         overlay += `</g>`;
         return { defs, overlay };

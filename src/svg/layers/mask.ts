@@ -29,12 +29,15 @@ function luminanceCut(threshold: number, targetDark: boolean, halfWidth: number)
 
 const noiseMask: Layer = {
   key: "noiseMask",
+  /* Its mask is a luminance cut on the picture, so it must cut the picture as
+     displayed — see ctx.src. */
+  samplesTreated: true,
   /* Order 7: above the CRT layer, on request. Its grain is a copy of the image,
      so over the tube it reads undotted — deliberate. To put it back inside the
      phosphor render, return `crtInner` instead of `overlay` when ctx.crtOn. */
   order: 7,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh } = ctx;
+    const { sw, sh, src } = ctx;
     const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
     const amount = ctx.n("noiseMask", "amount", 70) / 100;
     const freq = 0.35 + (ctx.n("noiseMask", "grain", 50) / 100) * 1.05;
@@ -51,7 +54,7 @@ const noiseMask: Layer = {
       `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
       `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
       `</feComponentTransfer></filter>` +
-      `<mask id="nmMask" maskContentUnits="userSpaceOnUse"><use href="${SRC}" filter="url(#nmShape)"/></mask>` +
+      `<mask id="nmMask" maskContentUnits="userSpaceOnUse"><use href="${src}" filter="url(#nmShape)"/></mask>` +
       `<filter id="nmGrain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
       `<feTurbulence type="fractalNoise" baseFrequency="${fx(freq, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n">` +
       `<animate attributeName="seed" values="1;3;5;7;9;11;13;15" dur="0.63s" calcMode="discrete" repeatCount="indefinite"/>` +
@@ -66,7 +69,7 @@ const noiseMask: Layer = {
     const overlay =
       `\n  <g mask="url(#nmMask)">` +
       `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="#08080c" opacity="${fx(darkOp)}"/>` +
-      `<use href="${SRC}" filter="url(#nmGrain)"/></g>`;
+      `<use href="${src}" filter="url(#nmGrain)"/></g>`;
 
     return { defs, overlay };
   },
@@ -81,10 +84,15 @@ const BSOD_LINES = [
   "you will lose any unsaved information in all open applications.",
 ];
 
+/* The fill is cut from the picture's dark regions, so it has to read the
+   picture as displayed — an SRC-cut mask holds the shape the image had before
+   the chain moved it, and with Slit Scan on the crash screen sits where the
+   shadows used to be. */
 const blueScreen: Layer = {
   key: "blueScreen",
   order: 6,
   crtAware: true,
+  samplesTreated: true,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, crtOn } = ctx;
     const targetDark = ctx.s("blueScreen", "target", "dark") !== "bright";
@@ -101,7 +109,7 @@ const blueScreen: Layer = {
       `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
       `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
       `</feComponentTransfer></filter>` +
-      `<mask id="bsMask" maskContentUnits="userSpaceOnUse"><use href="${SRC}" filter="url(#bsShape)"/></mask>`;
+      `<mask id="bsMask" maskContentUnits="userSpaceOnUse"><use href="${ctx.src}" filter="url(#bsShape)"/></mask>`;
 
     let inner = `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${BSOD}"/>`;
 

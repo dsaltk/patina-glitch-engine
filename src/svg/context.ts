@@ -64,6 +64,19 @@ export interface LayerContext {
   readonly layerLook: string;
   /** Attribute carrying the colour transfer only. */
   readonly mainFilter: string;
+  /** What a layer should sample when it needs to see the picture AS DISPLAYED.
+   *
+   *  `SRC` is the untouched artwork. Anything in the base filter chain — Slit
+   *  Scan, Displacement Map, Pixel Distortion, Byte Bend — has already moved
+   *  the picture by the time an overlay paints, so a layer that gates on image
+   *  content and samples `SRC` builds its mask against geometry no longer on
+   *  screen. With Slit Scan on, the ASCII field stayed exactly where it sat
+   *  without it while the wave slid out from under it.
+   *
+   *  Resolves to a group carrying the treated picture when there is a chain,
+   *  and to `SRC` when there is not. A layer reading this must declare
+   *  `samplesTreated`: the chain is only nameable after the first pass. */
+  readonly src: string;
   /** Multiplier every screen-blended layer applies to its own opacity, 0-1.
    *
    *  Screen blending is additive, so N light layers at full strength saturate
@@ -98,6 +111,10 @@ export interface Layer {
   readonly order: number;
   /** Whether this layer can be re-parented into the CRT phosphor render. */
   readonly crtAware?: boolean;
+  /** Reads `ctx.src` rather than `SRC`, so it must be emitted a second time —
+   *  the treated source cannot be named until every layer has contributed its
+   *  filter chain, which is what the first pass is for. */
+  readonly samplesTreated?: boolean;
   emit(ctx: LayerContext): Emission;
 }
 
@@ -108,6 +125,11 @@ export interface Layer {
  *  effects enabled, which froze GIF baking because the string was re-parsed
  *  per frame. */
 export const SRC = "#srcImg";
+
+/** Mirror's reflected slab, defined once and referenced twice: it paints, and
+ *  it is also part of `#srcT`, because it replaces a piece of the picture
+ *  rather than sitting over it. */
+export const MIRROR_PIC = "#mirPic";
 
 /** Token the CRT layer leaves behind, substituted once every layer has run.
  *  CRT re-renders the image through the phosphor mask rather than filtering

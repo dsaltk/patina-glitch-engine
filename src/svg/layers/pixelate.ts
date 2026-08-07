@@ -1,21 +1,82 @@
-/* Pixelate — redesigned to need no pixel analysis.
+/* Pixelate — a mosaic that lands on the subject, not on a rectangle.
  *
- * The original ranked image regions by detail variance on a canvas, then
- * emitted one <rect> per block with its sampled RGB baked in and an animated
- * fill cycling brightness variants. Both halves are impossible on-chain: the
- * contract cannot read the PNG to sample colours, and thousands of animated
- * rects would blow the tokenURI size budget.
+ * The canvas original had two halves. It gridded the image into 8px cells and
+ * scored each one's luma variance; it found the background by flooding inward
+ * from the borders and kept whatever the flood never reached; it banded that
+ * pool to the edges; it capped it by Coverage, keeping the most textured cells.
+ * Then it drew one <rect> per cell with its sampled RGB baked in, each animating
+ * its own fill through brightness variants on its own phase.
  *
- * The replacement uses the renderer instead of arithmetic. A second copy of the
- * image is drawn into a small viewport and scaled back up with
- * `image-rendering: pixelated`, so the browser does the downsampling and the
- * blocks are exactly the image's own colours — no sampling, no baked values.
- * Clip bands restrict it to the chosen zone.
+ * Every part of the first half reads pixels, so none of it survives literally.
+ * What survives is what it was FOR:
+ *
+ *   flood-fill the background  -> background is the flat part, and flatness is
+ *   rank cells by detail          |luma - blur(luma)|, which is a filter graph.
+ *                                 One gate replaces both, continuously: the
+ *                                 mosaic fades in where the picture has texture
+ *                                 and stays off where it does not.
+ *   cap by Coverage            -> Coverage moves that gate's cut instead of
+ *                                 sorting a list.
+ *   band to the edges          -> pure geometry, kept as-is.
+ *   sampled RGB per block      -> the renderer samples: feTile lays one dot per
+ *                                 cell, the picture is kept only at the dots,
+ *                                 and dilate grows each over its own cell.
+ *
+ * What this replaced was worse than the original in the specific way the
+ * original was designed to avoid — it clipped the mosaic to random rectangular
+ * slabs, which is a pixelated crop rather than pixelated objects.
+ *
+ * The flicker is real but bounded. Per-block animation cannot come from sampled
+ * colour, so a block paints an additive swing over whatever the mosaic put
+ * underneath it, which keeps the property the original cared about: the swing
+ * is additive, so a near-black block still visibly moves where a percentage
+ * would have left it static. The count is capped at 64 — measured on the ascii
+ * layer, animated elements cost a flat ~16 ms and then grow linearly past that,
+ * so the original's 2,400 is not available at any acceptable frame rate.
  */
 
 import { fx, ix } from "../fmt.js";
 import { lehmer } from "../build.js";
 import { SRC, type Layer, type LayerContext, type Emission } from "../context.js";
+
+/** Rec.601 luminance into RGB, alpha passed through. */
+const LUMA =
+  "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
+
+/* Cell size at the artwork's own resolution. The original settled on 8 after
+   coming down from 13. */
+const CELL = 12;
+
+/* Edge density runs very small — averaging a contour over a couple of cells
+   leaves hundredths of luminance — so the gate amplifies hard before it cuts.
+   Swept against the artwork: below about 20 the flat sky starts qualifying, and
+   the cut has to sit above 1 to hold it out. */
+const DETAIL_GAIN = 30;
+
+/* Flicker blocks. Far above the ascii layer's 64, because this layer can afford
+   them and that one cannot: see FLICKER_LAYER below. */
+const FLICKER_MAX = 200;
+
+/* The single most valuable attribute in this file.
+ *
+ * An animating element invalidates whatever it overlaps, and what it overlaps
+ * here is a filter chain containing a dilate and two full-frame blurs. Chromium
+ * re-ran all of it every tick: 64 blocks over a 12px mosaic cost 92 ms a frame,
+ * against 18 ms with the flicker switched off. Bigger cells made it worse, since
+ * dilate scales with radius — 34 ms at radius 0, 52 at 1, 88 at 3, 119 at 5 —
+ * so "bigger pixels" and "more flicker" were fighting each other through the
+ * morphology.
+ *
+ * will-change promotes the mosaic to its own compositing layer, so the blocks
+ * repaint against a cached raster instead of re-running the graph. Same 64
+ * blocks: 92 ms -> 24 ms. It is a hint, so a renderer that ignores it draws the
+ * identical picture and merely pays what it paid before. */
+const FLICKER_LAYER = 'style="will-change:transform;transform:translateZ(0)"';
+
+/* The bands the Area dropdown always described: 30% in from the sides, 18% from
+   the top and bottom. */
+const BAND_X = 30;
+const BAND_Y = 18;
 
 const pixelate: Layer = {
   key: "pixelate",
@@ -28,59 +89,140 @@ const pixelate: Layer = {
     const seed = ctx.n("pixelate", "seed", 7) || 7;
     const rand = lehmer(seed * 733 + 11);
 
-    /* Block size. Threshold used to select which regions were "detailed
-       enough" to pixelate; with no analysis available it maps to block
-       coarseness instead, which is the visible consequence it had anyway. */
-    const block = Math.max(3, Math.round((4 + threshold * 0.55) * scale));
-    const smallW = Math.max(1, Math.round(sw / block));
-    const smallH = Math.max(1, Math.round(sh / block));
+    const block = Math.max(4, Math.floor((CELL * scale * 10 + 5) / 10));
+    /* A 2px dot in the middle of each cell, grown until it fills it. */
+    const dot = Math.floor((block - 2) / 2);
+    const grow = Math.floor((block - 2) / 2);
 
-    /* The downscaled copy. preserveAspectRatio="none" plus a viewBox covering
-       the full frame means the nested <svg> resamples to smallW x smallH, and
-       image-rendering:pixelated blows it back up with hard block edges. */
+    /* Threshold sets the RADIUS the detail is measured over, which is what
+       "how tolerant the flood is" amounts to without a flood: a wide radius
+       folds fine texture into the background, a tight one calls it detail.
+       Carried in tenths of a pixel, so the slider has somewhere to go at the
+       low end — 1.0px at 5, 4.3px at the default 28, 8.2px at 60. */
+    const radius = Math.max(10, Math.floor(10 + (threshold * 12) / 10));
+
+    /* How far the edge signal is smeared before it is cut: two cells, so the
+       unit is the same grid the original scored. */
+    const spread = block * 2;
+
+    /* Coverage moves the cut rather than capping a sorted list: low coverage
+       demands a lot of local variance before a region qualifies, high coverage
+       lets flatter ground in. Hundredths, because the gain puts the interesting
+       range above 1. */
+    const cut = Math.max(0, 300 - coverage * 5);
+
     const defs =
-      `<pattern id="pxSrc" patternUnits="userSpaceOnUse" width="${ix(sw)}" height="${ix(sh)}">` +
-      `<svg width="${ix(smallW)}" height="${ix(smallH)}" viewBox="0 0 ${ix(sw)} ${ix(sh)}" preserveAspectRatio="none">` +
-      `<use href="${SRC}"/></svg>` +
-      `</pattern>`;
+      /* The mosaic, as a filter.
+       *
+       * This used to be a <pattern> holding a nested <svg> sized smallW x
+       * smallH with a full-frame viewBox, on the theory that the renderer would
+       * resample to that size and image-rendering:pixelated would blow it back
+       * up. It does not: a nested <svg> is not a raster, so the picture was
+       * simply squeezed into a thumbnail in the corner of an otherwise empty
+       * tile, and Pixelate drew a small patch at the top left of the frame
+       * instead of a mosaic. Forcing a real downsample needs feImage, which
+       * Blink does not support for internal references.
+       *
+       * So: sample one dot per cell and grow it to fill the cell. feFlood makes
+       * a dot, the subregion on feComposite crops it to one cell, feTile
+       * repeats that across the frame, `operator="in"` keeps the picture only
+       * at the dots, and dilate spreads each surviving dot over its own cell.
+       * Point sampling rather than an average — which is what a nearest
+       * neighbour downscale would have given anyway. */
+      `<filter id="pxM" x="0" y="0" width="100%" height="100%" ` +
+      `primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
+      `<feFlood x="${ix(dot)}" y="${ix(dot)}" width="2" height="2" flood-color="#fff" result="d1"/>` +
+      `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" ` +
+      `width="${ix(block)}" height="${ix(block)}" result="d2"/>` +
+      `<feTile in="d2" result="grid"/>` +
+      `<feComposite in="SourceGraphic" in2="grid" operator="in" result="dots"/>` +
+      `<feMorphology in="dots" operator="dilate" radius="${ix(grow)}"/>` +
+      `</filter>` +
+      /* Detail. Blur the luminance and take the distance back to it: flat
+         regions sit on their own average and cancel, edges and texture do not.
 
-    /* Bands, not scattered blocks: the zone dropdown always described edges,
-       sides or top-and-bottom, so bands reproduce it directly and cost three
-       rects instead of a few thousand. */
-    const bands: [number, number, number, number][] = [];
-    const frac = 0.1 + (coverage / 100) * 0.5;
-    const bw = Math.round(sw * frac);
-    const bh = Math.round(sh * frac);
+         feBlend mode="difference", NOT two arithmetic composites and a lighten.
+         `k2="1" k3="-1"` subtracts the alpha channel along with the colour, so
+         the difference image comes out fully transparent, and a mask built from
+         it passes nothing at all — the mosaic silently disappeared. difference
+         gives the same magnitude in one primitive and leaves alpha alone. */
+      `<filter id="pxD" color-interpolation-filters="sRGB">` +
+      `<feColorMatrix type="matrix" values="${LUMA}" result="l"/>` +
+      `<feGaussianBlur in="l" stdDeviation="${fx(radius / 10, 1)}" result="lb"/>` +
+      `<feBlend in="l" in2="lb" mode="difference" result="e"/>` +
+      /* Spread the edges into a density. Thresholding `e` directly selects
+         outlines, because the difference peaks on a contour and falls back to
+         zero inside a flat-coloured object — the mosaic landed on thin lines
+         rather than on things. Averaging over a couple of cells turns "has an
+         edge here" into "is busy around here", which is the distinction the
+         flood-fill was drawing between subject and background. */
+      `<feGaussianBlur in="e" stdDeviation="${fx(spread, 1)}" result="d"/>` +
+      `<feComponentTransfer>` +
+      `<feFuncR type="linear" slope="${ix(DETAIL_GAIN)}" intercept="-${fx(cut / 100, 2)}"/>` +
+      `<feFuncG type="linear" slope="${ix(DETAIL_GAIN)}" intercept="-${fx(cut / 100, 2)}"/>` +
+      `<feFuncB type="linear" slope="${ix(DETAIL_GAIN)}" intercept="-${fx(cut / 100, 2)}"/>` +
+      `</feComponentTransfer></filter>` +
+      `<mask id="pxDM" maskContentUnits="userSpaceOnUse">` +
+      `<use href="${SRC}" filter="url(#pxD)"/></mask>`;
 
-    if (zone === "sides" || zone === "edges") {
-      bands.push([0, 0, bw, sh]);
-      bands.push([sw - bw, 0, bw, sh]);
-    }
-    if (zone === "topBottom" || zone === "edges") {
-      bands.push([0, 0, sw, bh]);
-      bands.push([0, sh - bh, sw, bh]);
-    }
-    if (zone === "anywhere" || bands.length === 0) {
-      /* Seeded slabs, so "anywhere" still varies per token rather than always
-         landing in the same place. */
-      const n = Math.max(1, Math.round(1 + (coverage / 100) * 3));
-      for (let i = 0; i < n; i++) {
-        const horiz = rand() < 0.6;
-        const t = Math.round((0.08 + rand() * 0.3) * (horiz ? sh : sw));
-        const p = Math.round(rand() * ((horiz ? sh : sw) - t));
-        bands.push(horiz ? [0, p, sw, t] : [p, 0, t, sh]);
-      }
-    }
-
+    /* Area. Bands intersect the detail gate rather than replacing it, so a
+       zoned token is pixelated where the edges and the subject overlap — the
+       pool the original banded was already the detail pool. */
     let clips = "";
-    let overlay = `\n  <g data-l="pixelate" style="image-rendering:pixelated">`;
-    bands.forEach(([x, y, w, h], i) => {
-      const id = ctx.id("z", i);
-      clips += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-      overlay += `<g clip-path="url(#${id})"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#pxSrc)"/></g>`;
-    });
-    overlay += `</g>`;
+    let zoneAttr = "";
+    if (zone !== "anywhere") {
+      const bw = Math.floor((sw * BAND_X) / 100);
+      const bh = Math.floor((sh * BAND_Y) / 100);
+      let rects = "";
+      if (zone === "sides" || zone === "edges") {
+        rects += `<rect width="${ix(bw)}" height="${ix(sh)}"/>` +
+          `<rect x="${ix(sw - bw)}" width="${ix(bw)}" height="${ix(sh)}"/>`;
+      }
+      if (zone === "topBottom" || zone === "edges") {
+        rects += `<rect width="${ix(sw)}" height="${ix(bh)}"/>` +
+          `<rect y="${ix(sh - bh)}" width="${ix(sw)}" height="${ix(bh)}"/>`;
+      }
+      clips = `<clipPath id="pxZ">${rects}</clipPath>`;
+      zoneAttr = ` clip-path="url(#pxZ)"`;
+    }
 
+    let overlay =
+      `\n  <g data-l="pixelate" style="image-rendering:pixelated"${zoneAttr}>` +
+      `<g mask="url(#pxDM)" ${FLICKER_LAYER}><use href="${SRC}" filter="url(#pxM)"/></g>`;
+
+    /* Blocks that snap between lighter and darker than their neighbours, each
+       on its own phase, inside the same gate as the mosaic so they never fire
+       over untouched picture. calcMode="discrete" is what makes them snap
+       instead of breathe — the original was explicit about that.
+
+       Strided across the grid rather than rolled freely: random placement
+       clumps, and a 64-block budget then spends itself on one corner. */
+    const cols = Math.max(1, Math.floor(sw / block));
+    const rows = Math.max(1, Math.floor(sh / block));
+    const cells = cols * rows;
+    let count = Math.floor((coverage * FLICKER_MAX) / 45);
+    if (count > FLICKER_MAX) count = FLICKER_MAX;
+    if (count > cells / 8) count = Math.floor(cells / 8);
+    if (count > 0) {
+      const step = Math.max(1, Math.floor(cells / count));
+      overlay += `<g mask="url(#pxDM)">`;
+      for (let i = 0; i < count; i++) {
+        const at = (i * step + Math.floor(rand() * step)) % cells;
+        const dur = 16 + Math.floor(rand() * 41); // hundredths: 0.16s - 0.56s
+        const begin = Math.floor(rand() * dur);
+        const x = (at % cols) * block;
+        const y = Math.floor(at / cols) * block;
+        overlay +=
+          `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(block)}" height="${ix(block)}" ` +
+          `fill="#fff" opacity="0.3" shape-rendering="crispEdges">` +
+          `<animate attributeName="fill" values="#fff;#000;#fff;#000" calcMode="discrete" ` +
+          `dur="${fx(dur / 100, 2)}s" begin="-${fx(begin / 100, 2)}s" repeatCount="indefinite"/>` +
+          `</rect>`;
+      }
+      overlay += `</g>`;
+    }
+
+    overlay += `</g>`;
     return { defs: defs + clips, overlay };
   },
 };

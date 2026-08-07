@@ -14,6 +14,10 @@
  *  effects enabled, which froze GIF baking because the string was re-parsed
  *  per frame. */
 export const SRC = "#srcImg";
+/** Mirror's reflected slab, defined once and referenced twice: it paints, and
+ *  it is also part of `#srcT`, because it replaces a piece of the picture
+ *  rather than sitting over it. */
+export const MIRROR_PIC = "#mirPic";
 /** Token the CRT layer leaves behind, substituted once every layer has run.
  *  CRT re-renders the image through the phosphor mask rather than filtering
  *  what is beneath it, so anything painted after it stays crisp and anything

@@ -21,6 +21,9 @@ import { CRT_SLOT, SRC, type Layer, type LayerContext, type Emission } from "../
 const crtStatic: Layer = {
   key: "crtStatic",
   order: 3,
+  /* Re-emitted once #glitchMain exists, because the phosphor pass has to redraw
+     the TREATED picture rather than the raw artwork. */
+  crtAware: true,
   emit(ctx: LayerContext): Emission {
     const { sw, sh } = ctx;
     const op = ctx.n("crtStatic", "opacity", 90) / 100;
@@ -89,19 +92,37 @@ const crtStatic: Layer = {
 
     /* The phosphor render: misconverged boosted image times the staggered dot
        mask, isolated so the multiply blends against the image rather than the
-       black face beneath. CRT_SLOT is where the re-parented layers land. */
+       black face beneath. CRT_SLOT is where the re-parented layers land.
+     *
+     * The picture carries the treatment chain — Byte Bend, Slit Scan,
+     * Displacement Map, Pixel Distortion, the colour transfer. Redrawing raw
+     * SRC here is what made the tube cancel all of them: it is not a filter
+     * over what is beneath, it rebuilds the frame, so whatever it rebuilds from
+     * is the whole picture. `mainFilter` and not the full look, because
+     * crtBoost does its own channel offset and the two would compound. */
     const phosphor =
-      `<g filter="url(#crtBoost)"><use href="${SRC}"/>${CRT_SLOT}</g>` +
+      `<g filter="url(#crtBoost)"><use href="${SRC}"${ctx.mainFilter}/>${CRT_SLOT}</g>` +
       `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#crtTriad)" style="mix-blend-mode:multiply"/>`;
 
-    let crt = `<g data-l="crtStatic" opacity="${fx(op)}">`;
+    /* Both hints are compositing only — not one pixel moves. They exist because
+       an animation that is not composited repaints everything under it, and
+       what is under these two is the phosphor: the whole treatment chain,
+       written twice for the main pass and the bloom. The refresh flicker
+       animates opacity on this group, and the static's turbulence animates
+       inside a screen-blended rect that shares it. Measured on Byte Bend, Slit
+       Scan and Pixel Distortion together at 719x949: 176 ms a frame without
+       them, 8 with. Chase this with a real Chromium build — the bundled
+       headless shell composites differently and shows none of it. */
+    let crt = `<g data-l="crtStatic" opacity="${fx(op)}"` +
+      (fl > 0 ? ` style="will-change:opacity"` : "") + `>`;
     crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000"/>`;
     /* Gain is applied AFTER the dot mask: clipping a pure-channel dot keeps its
        hue pure, where boosting first clipped bright channels and skewed colour. */
     crt += `<g filter="url(#crtGain)"><g style="isolation:isolate">${phosphor}</g></g>`;
     crt += `<g style="mix-blend-mode:screen" opacity="${fx(0.5 + glowP * 0.5)}"><g filter="url(#crtBloomF)"><g style="isolation:isolate">${phosphor}</g></g></g>`;
     if (stat > 0) {
-      crt += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#crtNoise)" style="mix-blend-mode:screen" opacity="${fx(stat * 0.22, 3)}"/>`;
+      crt += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#crtNoise)" ` +
+        `style="mix-blend-mode:screen;will-change:transform" opacity="${fx(stat * 0.22, 3)}"/>`;
     }
     if (fl > 0) {
       const lo = op * (1 - fl * 0.22);

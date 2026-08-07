@@ -27,6 +27,13 @@ const LEVELS = 4;
 const T = await import(pathToFileURL(join(ROOT, "dist/core/tables.js")).href);
 const S = await import(pathToFileURL(join(ROOT, "dist/core/schema.js")).href);
 const tuning = await import(pathToFileURL(join(ROOT, "presets/tuning.mjs")).href);
+/* The layer registry, so the two render-side masks below are derived from the
+   same declarations the engine renders from rather than hand-kept in Solidity.
+   Both drifted once: Pixel Sort stopped screening its streaks and the contract
+   went on counting it against the additive budget, dimming every light layer
+   on chain. The differential test compares parameters and draw counts, not
+   this. */
+const L = await import(pathToFileURL(join(ROOT, "dist/svg/layers/index.js")).href);
 
 const KEYS = S.EFFECT_KEYS;
 const IDX = Object.fromEntries(KEYS.map((k, i) => [k, i]));
@@ -202,6 +209,17 @@ ${lit("CHANCE", chance)}
 ${lit("PRIORITY", priority)}
     /// Effects that destroy the subject's shape rather than treating it.
     uint32 internal constant BREAKS_SHAPE = ${effectMask(T.BREAKS_SHAPE)};
+
+    /// Effects that emit screen-blended light and share the additive budget.
+    /// Screen is additive: seven at full strength saturate to white and the
+    /// artwork disappears, so decay would erase the work rather than ruin it.
+    uint32 internal constant ADDITIVE = ${effectMask(L.LAYERS.filter((l) => l.additive).map((l) => l.key))};
+
+    /// Layers that gate on image content, and so sample the picture as
+    /// displayed rather than the untouched artwork. Renderer emits \`#srcT\`
+    /// when any of them is on; a layer reading a \`#srcT\` nothing defines
+    /// resolves to an empty <use> and silently disappears.
+    uint32 internal constant SAMPLES_TREATED = ${effectMask(L.LAYERS.filter((l) => l.samplesTreated).map((l) => l.key))};
 
     /// One nibble of level mask per effect, two per byte.
 ${lit("SOLO", solo)}${lit("WANTS_COMPANY", wants)}${lit("ONLY_BREAKER", onlyBr)}
