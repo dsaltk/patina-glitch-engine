@@ -8,6 +8,25 @@
  *
  * All three also render INSIDE the CRT phosphor pass when CRT Static is on, so
  * they pick up the dot mask and misconvergence rather than sitting on the tube.
+ *
+ * Two rules keep this family from freezing the browser, both measured on an
+ * Extreme composition that shipped 13-second frames:
+ *
+ * - The lanes take `laneLook`, never `layerLook`. A filter is re-evaluated per
+ *   element that references it, and these layers reference their look per lane
+ *   — up to 80 streams, 260 staircase bars. The full look carries the whole
+ *   treatment chain (~400 primitives at Extreme); the lane look carries the
+ *   split and colour slopes only, which is what is actually visible inside a
+ *   strip a few pixels wide.
+ *
+ * - The animateTransform sits OUTSIDE the filtered group, wrapping it. An
+ *   animation inside a filter's input dirties the filter every SMIL tick and
+ *   forces a full re-evaluation per lane per frame; outside, the filter's
+ *   input never changes and the cached result just translates. will-change
+ *   promotes the moving group so renderers that can composite the cached
+ *   raster do (a hint — ignoring it draws the same picture, slower). No
+ *   translateZ here: a CSS transform would override the SMIL-animated
+ *   transform attribute and freeze the flow outright.
  */
 
 import { fx, ix } from "../fmt.js";
@@ -19,7 +38,7 @@ const meltDrip: Layer = {
   order: 4,
   crtAware: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh, crtOn, layerLook } = ctx;
+    const { sw, sh, crtOn, laneLook } = ctx;
     const cols = ctx.n("meltDrip", "columns", 15) || 15;
     const intPct = ctx.n("meltDrip", "intensity", 50) / 100;
     const lenPct = ctx.n("meltDrip", "dripLength", 50) / 100;
@@ -55,10 +74,10 @@ const meltDrip: Layer = {
       const clipId = ctx.id("c", i);
       defs += `<clipPath id="${clipId}"><rect x="${ix(xLeft)}" y="${ix(startY)}" width="${ix(dw)}" height="${ix(maxLen)}" rx="${ix(rx)}"/></clipPath>`;
       markup +=
-        `\n  <g clip-path="url(#${clipId})"><g${layerLook}><use href="${SRC}" opacity="0">` +
+        `\n  <g clip-path="url(#${clipId})"><g style="will-change:transform" opacity="0">` +
         `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
         `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite"/>` +
-        `</use></g></g>`;
+        `<g${laneLook}><use href="${SRC}"/></g></g></g>`;
     }
 
     return crtOn ? { defs, crtInner: markup } : { defs, overlay: markup };
@@ -70,7 +89,7 @@ const meltStreams: Layer = {
   order: 5,
   crtAware: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh, crtOn, layerLook } = ctx;
+    const { sw, sh, crtOn, laneLook } = ctx;
     const bandsP = Math.max(6, Math.round(ctx.n("meltStreams", "bands", 24)));
     const coverage = ctx.n("meltStreams", "coverage", 45);
     const speedF = 0.1 + (ctx.n("meltStreams", "speed", 50) / 100) * 1.75;
@@ -120,10 +139,11 @@ const meltStreams: Layer = {
            ahead, so as the first scrolls out the second is already in place —
            a seamless loop with no reset and no blank frame. */
         bandStr +=
-          `<g clip-path="url(#${cid})"><g${layerLook}><g>` +
+          `<g clip-path="url(#${cid})"><g style="will-change:transform">` +
           `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(sh)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
-          `<use href="${SRC}"/><use href="${SRC}" transform="translate(0,${ix(-sh)})"/>` +
-          `</g></g></g>`;
+          `<g${laneLook}><use href="${SRC}"/></g>` +
+          `<g transform="translate(0,${ix(-sh)})"><g${laneLook}><use href="${SRC}"/></g></g>` +
+          `</g></g>`;
         lx += w1;
         made++;
       }
@@ -140,7 +160,7 @@ const staircase: Layer = {
   order: 6,
   crtAware: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh, scale, crtOn, layerLook } = ctx;
+    const { sw, sh, scale, crtOn, laneLook } = ctx;
     const bs = Math.max(6, Math.round(ctx.n("staircase", "blockSize", 28) * scale));
     const density = ctx.n("staircase", "density", 45) / 100;
     const spin = ctx.s("staircase", "direction", "ccw") === "cw" ? -1 : 1;
@@ -212,10 +232,11 @@ const staircase: Layer = {
         const clipId = ctx.id("c", made);
         defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
         blocks +=
-          `<g clip-path="url(#${clipId})"><g${layerLook}><g transform="translate(${ix(pxo)},${ix(pyo)})"><g>` +
+          `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
           `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${ix(flowDur)}s" begin="${fx(begin, 2)}s" repeatCount="indefinite"/>` +
-          `<use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/>` +
-          `</g></g></g></g>`;
+          `<g${laneLook}><use href="${SRC}"/></g>` +
+          `<g transform="translate(${ix(c2x)},${ix(c2y)})"><g${laneLook}><use href="${SRC}"/></g></g>` +
+          `</g></g></g>`;
         made++;
       }
     }

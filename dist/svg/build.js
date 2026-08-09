@@ -10,7 +10,7 @@
  * the picture, and several layers reference its filters.
  */
 import { fx, ix, escAttr, clamp } from "./fmt.js";
-import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, } from "./context.js";
+import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, } from "./context.js";
 import { LAYERS } from "./layers/index.js";
 /** Channel-isolating colour matrices, shared by the base split and the CRT. */
 const CH = {
@@ -71,7 +71,7 @@ export function buildSVG(opts) {
             /* Provisional: the look attributes and the treated source are resolved
                below, once the base chain is complete. Layers that need them declare
                `crtAware` or `samplesTreated` and read the second pass. */
-            layerLook: "", mainFilter: "", src: SRC,
+            layerLook: "", laneLook: "", mainFilter: "", src: SRC,
         });
         let out;
         try {
@@ -119,20 +119,25 @@ export function buildSVG(opts) {
        per drip lane. */
     const hasRgb = on("rgbShift");
     let lookAttr = mainFilter;
+    /* The channel split is built once and shared by #glitchLook and #laneLook,
+       so the two looks cannot drift apart on the part they have in common. */
+    let splitPrims = "";
     if (hasRgb) {
         const p = effects.rgbShift.params;
         const lrx = chOffset(p.redX, scale);
         const lry = chOffset(p.redY, scale);
         const lbx = chOffset(p.blueX, scale);
         const lby = chOffset(p.blueY, scale);
-        defs += `<filter id="glitchLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">` +
+        splitPrims =
             `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.r}" result="lkR"/>` +
-            `<feOffset in="lkR" dx="${fx(lrx, 1)}" dy="${fx(lry, 1)}" result="lkRo"/>` +
-            `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.g}" result="lkG"/>` +
-            `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.b}" result="lkB"/>` +
-            `<feOffset in="lkB" dx="${fx(lbx, 1)}" dy="${fx(lby, 1)}" result="lkBo"/>` +
-            `<feBlend in="lkRo" in2="lkG" mode="screen" result="lkRG"/>` +
-            `<feBlend in="lkRG" in2="lkBo" mode="screen" result="lkRGB"/>` +
+                `<feOffset in="lkR" dx="${fx(lrx, 1)}" dy="${fx(lry, 1)}" result="lkRo"/>` +
+                `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.g}" result="lkG"/>` +
+                `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.b}" result="lkB"/>` +
+                `<feOffset in="lkB" dx="${fx(lbx, 1)}" dy="${fx(lby, 1)}" result="lkBo"/>` +
+                `<feBlend in="lkRo" in2="lkG" mode="screen" result="lkRG"/>` +
+                `<feBlend in="lkRG" in2="lkBo" mode="screen" result="lkRGB"/>`;
+        defs += `<filter id="glitchLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">` +
+            splitPrims +
             /* The same treatment chain, but starting from the channel-split result
                rather than SourceGraphic — otherwise it would reach past the split. */
             renderChain("lkRGB") +
@@ -146,6 +151,30 @@ export function buildSVG(opts) {
        now redrawing the treated picture, a melt strip painting an untreated copy
        of the source reads as a different photograph laid over it. */
     const layerLook = crtOn ? mainFilter : lookAttr;
+    /* The per-lane look: split and colour slopes WITHOUT the treatment chain.
+       A filter is re-evaluated per element that references it, and the melt
+       family references its look once per lane or block — up to 80 for Melt
+       Streams, 260 for Staircase. With the full chain in the look an Extreme
+       preset put ~80 copies of a ~400-primitive graph in one document and the
+       first browsers hit 13-second frames, which presents as a crash. Mirror is
+       NOT in this set: it instantiates once, and the fold is where a missing
+       wave is actually visible. Inside the tube the split is suppressed for the
+       same reason layerLook drops it. */
+    const lanePrims = (crtOn ? "" : splitPrims) +
+        (colourTransfer === "" ? "" :
+            (crtOn || !splitPrims)
+                ? colourTransfer
+                : colourTransfer.replace("<feComponentTransfer>", `<feComponentTransfer in="lkRGB">`));
+    let laneLook = "";
+    /* Emitted for the melt family, and also when the treated-picture gate below
+       goes lite — the gate then carries this look, and without the def it would
+       silently drop the channel split from every mask. */
+    const laneNeeded = ["meltDrip", "meltStreams", "staircase"].some(on) ||
+        (chainParts.length >= 2 && LAYERS.some((l) => l.samplesTreated === true && on(l.key)));
+    if (lanePrims !== "" && laneNeeded) {
+        defs += `<filter id="laneLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">${lanePrims}</filter>`;
+        laneLook = ' filter="url(#laneLook)"';
+    }
     /* The picture as displayed, for layers that gate on image content.
        Defined from `lookAttr` rather than `layerLook`: a CRT render suppresses
        the colour look for layers that paint their own copies of the source, but
@@ -160,35 +189,41 @@ export function buildSVG(opts) {
        keys, so declaring the flag on a layer is the whole change. `Renderer.sol`
        has to spell the same set out as a bitmask, and a test compares the two. */
     const src = "#srcT";
+    /* Tier rule: one treatment fragment keeps the full look in the gate; two or
+       more drop the chain from it. Every reference to #srcT re-evaluates the
+       look it carries, and the samplesTreated overlays reference it up to three
+       times — with a stacked chain that alone was ~2 seconds per frame. The
+       compromise is the one CLAUDE.md already accepts for Glow / Bloom: a mask
+       built without the chain misses where the chain moved the picture. With
+       one fragment the misalignment is visible and affordable to avoid; with
+       two or more the frame is chaos and the gate's alignment is not readable.
+       Deterministic from the enabled set, so the contract computes the same
+       tier without a second pass. */
+    const srcTLite = chainParts.length >= 2;
     if (LAYERS.some((l) => l.samplesTreated === true && on(l.key))) {
         /* Mirror belongs to the picture, not on top of it: it replaces a whole
            slab of the frame with a reflection, and a mask cut from a source that
            does not know about it lands on the geometry the reflection covered. It
            is the one order-1 layer that does this, so it is the one exception —
            and both sides know it from the enabled set, which is what keeps this a
-           fixed string rather than a second pass. */
-        defs += `<g id="srcT"><use href="${SRC}"${lookAttr}/>` +
-            (on("mirror") ? `<use href="${MIRROR_PIC}"/>` : "") + `</g>`;
+           fixed string rather than a second pass. The lite tier keeps the slab
+           (its geometry is the point) but swaps in the reflection's chain-less
+           twin, #mirPicL. */
+        defs += `<g id="srcT"><use href="${SRC}"${srcTLite ? laneLook : lookAttr}/>` +
+            (on("mirror") ? `<use href="${srcTLite ? MIRROR_PIC_LITE : MIRROR_PIC}"/>` : "") + `</g>`;
     }
     /* ── the base image stack ────────────────────────────────────────────── */
-    let layers;
-    if (hasRgb) {
-        const p = effects.rgbShift.params;
-        const rx = chOffset(p.redX, scale);
-        const ry = chOffset(p.redY, scale);
-        const bx = chOffset(p.blueX, scale);
-        const by = chOffset(p.blueY, scale);
-        defs += `<filter id="fRed" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${CH.r}"/></filter>` +
-            `<filter id="fGreen" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${CH.g}"/></filter>` +
-            `<filter id="fBlue" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${CH.b}"/></filter>`;
-        layers =
-            `\n  <g${mainFilter} style="mix-blend-mode:screen" transform="translate(${fx(rx, 1)},${fx(ry, 1)})"><use href="${SRC}" filter="url(#fRed)"/></g>` +
-                `\n  <g${mainFilter} style="mix-blend-mode:screen"><use href="${SRC}" filter="url(#fGreen)"/></g>` +
-                `\n  <g${mainFilter} style="mix-blend-mode:screen" transform="translate(${fx(bx, 1)},${fx(by, 1)})"><use href="${SRC}" filter="url(#fBlue)"/></g>`;
-    }
-    else {
-        layers = `\n  <use href="${SRC}"${mainFilter}/>`;
-    }
+    /* One instance of #glitchLook IS the split base stack. This used to be three
+       groups — R, G, B isolated by their own filters, each running the whole
+       treatment chain, offset and screen-blended by the renderer — which read
+       the same but evaluated the chain three times. The fold changes the order
+       of operations (the chain now runs once on the merged split rather than
+       per channel), and it also makes the base picture, #srcT's gate and every
+       layerLook copy literally the same filter, which is what the melt family
+       and Mirror were approximating all along. */
+    let layers = hasRgb
+        ? `\n  <use href="${SRC}"${lookAttr}/>`
+        : `\n  <use href="${SRC}"${mainFilter}/>`;
     /* ── layers ──────────────────────────────────────────────────────────── */
     let overlays = "";
     let crtInner = "";
@@ -198,7 +233,7 @@ export function buildSVG(opts) {
     for (const { layer, out: first } of emissions) {
         const reEmit = layer.crtAware === true || layer.samplesTreated === true;
         const out = reEmit
-            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, mainFilter, additive, src }))
+            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, laneLook, mainFilter, additive, src }))
             : first;
         if (out.defs)
             defs += out.defs;
@@ -227,7 +262,14 @@ export function buildSVG(opts) {
        in the markup (main pass and bloom pass), so every occurrence is filled. */
     if (overlays.includes(CRT_SLOT))
         overlays = overlays.split(CRT_SLOT).join(crtInner);
-    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${ix(sw)} ${ix(sh)}" width="${ix(sw)}" height="${ix(sh)}" style="image-rendering:pixelated">` +
+    /* isolation:isolate — the layers blend with mix-blend-mode, and a blend
+       composites against the nearest ISOLATED ancestor, not the nearest element.
+       Standalone that is this root either way; injected inline into a page it is
+       the PAGE, so every screen/overlay/multiply layer blended with whatever the
+       host rendered behind the artwork and each SMIL tick re-composited page
+       content. Isolating the root pins every blend to the artwork's own
+       backdrop in both contexts. */
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${ix(sw)} ${ix(sh)}" width="${ix(sw)}" height="${ix(sh)}" style="image-rendering:pixelated;isolation:isolate">` +
         `<defs>${defs}</defs>` +
         `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>${layers}${overlays}</svg>`;
 }

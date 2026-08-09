@@ -8,9 +8,26 @@
  * dissolving as the next generation emerges. A faint pinned film marks the wet
  * edges. Only overlay light ever moves; the base image is never displaced.
  *
- * Entirely filter-side already in the original, so nothing here needed
- * redesigning for the SVG-only engine.
- */
+ * The construction is split in two on purpose, and the split is load-bearing.
+ * This used to be ONE filter with twelve <animate>s inside it — the hue cycle,
+ * the shimmer, every wisp's flight and fade — and an animation inside a filter
+ * dirties the whole graph every SMIL tick: seven turbulence octave-passes,
+ * a convolve, a feImage and forty composites re-ran full-frame every frame,
+ * which cost ~800ms per tick and froze whole compositions (measured: the
+ * all-effects worst case went from 1.1 to 4.8 fps just removing this layer).
+ *
+ * Now the expensive light is STATIC and cached — the film element renders its
+ * filter once — and the only filter that re-evaluates per tick is the wisp
+ * graph, kept to one single-octave turbulence and a handful of composites.
+ * The region gate moved out of the filter entirely: it is an element <mask>
+ * (a native radialGradient multiplied by one thresholded noise rect), which
+ * also retires the nested-SVG feImage hack that used to smuggle the gradient
+ * in. The pinned shimmer, which displaced the film through a two-octave
+ * turbulence per tick, is now an opacity breath on the film group — the
+ * compositor pays for that, not the filter pipeline. The wisps keep their
+ * per-pixel drift, and each generation carries a fixed hue step instead of
+ * sampling the animated rainbow: the iridescence now lives across the
+ * generations rather than across time. */
 import { fx, ix } from "../fmt.js";
 import { SRC } from "../context.js";
 const WISPS = 5;
@@ -36,22 +53,21 @@ const liquidFlow = {
         const sat = 1.2 + irid * 2.2;
         const mix = irid * 0.55; // rainbow sheen over the image colours
         const mistOp = mist * 0.3;
-        /* Centre weight for the region mask — water concentrates mid-frame. A
-           nested SVG data URI is the only way to get a gradient into feImage. */
-        const ctrURI = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${ix(sw)}" height="${ix(sh)}">` +
-            `<defs><radialGradient id="g" cx="50%" cy="50%" r="72%">` +
-            `<stop offset="0.3" stop-color="#fff"/><stop offset="1" stop-color="#000"/>` +
-            `</radialGradient></defs><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#g)"/></svg>`);
-        let chain = `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgRaw"/>` +
+        /* The shared edge extraction, verbatim in both filters: the film shows the
+           light at rest, the wisps displace the same light in flight. */
+        const edge = `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgRaw"/>` +
             `<feColorMatrix in="edgRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 -0.10" result="hA"/>` +
             `<feComponentTransfer in="hA" result="hMask"><feFuncA type="linear" slope="${fx(lnSlope)}" intercept="0"/></feComponentTransfer>` +
             `<feComposite in="SourceGraphic" in2="hMask" operator="in" result="edgC0"/>` +
             `<feComponentTransfer in="edgC0" result="edgC">` +
             `<feFuncR type="linear" slope="1.05"/><feFuncG type="linear" slope="1.05"/><feFuncB type="linear" slope="1.05"/>` +
-            `</feComponentTransfer>` +
+            `</feComponentTransfer>`;
+        /* The film: edge light plus the iridescent sheen, at a hue fixed from the
+           seed. Everything here is static — this filter evaluates once and the
+           renderer serves the cached result from then on. */
+        const filmChain = edge +
             `<feTurbulence type="turbulence" baseFrequency="0.014 0.018" numOctaves="2" seed="${ix(fseed + 41)}" result="irN"/>` +
-            `<feColorMatrix in="irN" type="hueRotate" values="0" result="irH">` +
-            `<animate attributeName="values" values="0;360" dur="7s" repeatCount="indefinite" calcMode="linear"/></feColorMatrix>` +
+            `<feColorMatrix in="irN" type="hueRotate" values="${ix((fseed * 47) % 360)}" result="irH"/>` +
             `<feColorMatrix in="irH" type="saturate" values="${fx(sat)}" result="irS"/>` +
             `<feComponentTransfer in="irS" result="irP">` +
             `<feFuncR type="linear" slope="0.95" intercept="0.25"/><feFuncG type="linear" slope="0.95" intercept="0.27"/>` +
@@ -63,51 +79,83 @@ const liquidFlow = {
             `<feFuncB type="linear" slope="${fx(mix)}"/><feFuncA type="linear" slope="0" intercept="0"/>` +
             `</feComponentTransfer>` +
             `<feComposite in="edgC" in2="sheen" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="holoL"/>` +
-            `<feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="2" seed="${ix(fseed + 57)}" result="rgn0"/>` +
-            `<feColorMatrix in="rgn0" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="rgnA"/>` +
-            `<feImage href="${ctrURI}" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" result="ctr0"/>` +
-            `<feColorMatrix in="ctr0" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="ctrA"/>` +
-            `<feComposite in="rgnA" in2="ctrA" operator="arithmetic" k1="1.6" k2="0" k3="0" k4="0" result="rgnC"/>` +
-            `<feComponentTransfer in="rgnC" result="rgnM"><feFuncA type="linear" slope="6" intercept="-1.7"/></feComponentTransfer>` +
-            `<feComposite in="holoL" in2="rgnM" operator="in" result="holoLg"/>` +
-            `<feMorphology in="holoLg" operator="dilate" radius="0.7" result="holoFat"/>` +
+            `<feMorphology in="holoL" operator="dilate" radius="0.7" result="holoFat"/>` +
+            `<feComponentTransfer in="holoFat"><feFuncA type="linear" slope="0.3"/></feComponentTransfer>`;
+        /* The wisps, as STATIC spread-states rather than an animated filter.
+           Even reduced to one turbulence, a filter with the flight animated inside
+           it re-evaluated ~25 full-frame passes per tick and held the worst case
+           at 1.5 fps (5.6 without the layer; measured, and discrete stepping does
+           not help — the renderer re-evaluates per tick whether or not the sampled
+           value changed). So no filter animates at all: each spread-state bakes
+           the same edge light displaced along the same flow field at one fixed
+           distance, evaluates once, and the FLIGHT is an opacity crossfade between
+           the cached states — born tight on the contour, dissolving outward. Under
+           the mist blur and screen blending, dissolve-advance reads as drift. The
+           rainbow that used to rotate in time steps across the states instead. */
+        /* [spread × D, brightness] — birth, mid-flight, dissolve; the amplitudes
+           are the old fade curve sampled at those three points. */
+        const SPREADS = [[0.3, 0.95], [1.05, 0.85], [1.9, 0.5]];
+        const wispDefs = SPREADS.map(([s, amp], i) => `<filter id="liqW${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
+            edge +
+            `<feMorphology in="edgC" operator="dilate" radius="0.7" result="holoFat"/>` +
             `<feTurbulence type="fractalNoise" baseFrequency="${fx(bfW, 4)}" numOctaves="1" seed="${ix(fseed)}" result="fw0"/>` +
             `<feComponentTransfer in="fw0" result="fw">` +
             `<feFuncR type="linear" slope="2.4" intercept="-0.7"/><feFuncG type="linear" slope="2.4" intercept="-0.7"/>` +
             `<feFuncB type="linear" slope="2.4" intercept="-0.7"/><feFuncA type="linear" slope="0" intercept="1"/>` +
             `</feComponentTransfer>` +
-            `<feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="${ix(fseed + 13)}" result="fj"/>` +
-            `<feDisplacementMap in="holoLg" in2="fj" scale="0" xChannelSelector="R" yChannelSelector="G" result="pin0">` +
-            `<animate attributeName="scale" values="0;3.5;0;-3.5;0" dur="${fx(T)}s" repeatCount="indefinite"/></feDisplacementMap>` +
-            `<feComponentTransfer in="pin0" result="pin"><feFuncA type="linear" slope="0.3"/></feComponentTransfer>`;
-        /* Five staggered generations: born ON the edge at scale 0, drifting far
-           while staying bright, dissolving only at the end of the flight. */
-        const mergeNodes = ['<feMergeNode in="pin"/>'];
-        for (let i = 0; i < WISPS; i++) {
-            const begin = -(i * Tb) / WISPS;
-            const sc = [0, D * 0.3, D * 0.65, D * 1.05, D * 1.5, D * 1.9].map((v) => fx(v, 1)).join(";");
-            chain +=
-                `<feDisplacementMap in="holoFat" in2="fw" scale="0" xChannelSelector="R" yChannelSelector="G" result="wsp${i}0">` +
-                    `<animate attributeName="scale" values="${sc}" dur="${fx(Tb)}s" begin="${fx(begin)}s" repeatCount="indefinite"/></feDisplacementMap>` +
-                    `<feComponentTransfer in="wsp${i}0" result="wsp${i}"><feFuncA type="linear" slope="0" intercept="0">` +
-                    `<animate attributeName="slope" values="0;0.95;0.95;0.85;0.5;0" dur="${fx(Tb)}s" begin="${fx(begin)}s" repeatCount="indefinite"/>` +
-                    `</feFuncA></feComponentTransfer>`;
-            mergeNodes.push(`<feMergeNode in="wsp${i}"/>`);
-        }
-        chain +=
-            `<feMerge result="water">${mergeNodes.join("")}</feMerge>` +
-                `<feGaussianBlur in="water" stdDeviation="2.2" result="mist0"/>` +
-                `<feComponentTransfer in="mist0" result="mistL"><feFuncA type="linear" slope="${fx(mistOp)}"/></feComponentTransfer>` +
-                `<feGaussianBlur in="water" stdDeviation="0.6" result="glow"/>` +
-                `<feMerge result="waterFull"><feMergeNode in="glow"/><feMergeNode in="water"/></feMerge>` +
-                `<feComponentTransfer in="waterFull" result="waterO"><feFuncA type="linear" slope="${fx(holoOp)}"/></feComponentTransfer>` +
-                `<feMerge><feMergeNode in="mistL"/><feMergeNode in="waterO"/></feMerge>`;
+            `<feDisplacementMap in="holoFat" in2="fw" scale="${fx(D * s, 1)}" xChannelSelector="R" yChannelSelector="G" result="wsp"/>` +
+            `<feColorMatrix in="wsp" type="hueRotate" values="${ix((fseed * 47 + i * 72) % 360)}" result="wspH"/>` +
+            `<feGaussianBlur in="wspH" stdDeviation="${fx(0.6 + s, 1)}" result="wspB"/>` +
+            `<feMerge result="water"><feMergeNode in="wspB"/><feMergeNode in="wspH"/></feMerge>` +
+            `<feComponentTransfer in="water"><feFuncA type="linear" slope="${fx(holoOp * amp + mistOp * 0.3)}"/></feComponentTransfer>` +
+            `</filter>`).join("");
+        /* Rolling triangular pulses, one per state, staggered a third of the
+           lifecycle apart: at any moment one state fades in as the previous fades
+           out, which is the crossfade that stands in for the five staggered
+           generations. Opacity on a promoted group is compositor work — the
+           cached state rasters are never re-evaluated. */
+        const wispPulse = (i) => `<animate attributeName="opacity" ` +
+            `values="${[0, 1, 2].map((k) => fx(((3 + k - i) % 3 === 0 ? 1 : (3 + k - i) % 3 === 1 ? 0.15 : 0.55) * ctx.additive)).join(";")};` +
+            `${fx((i === 0 ? 1 : i === 1 ? 0.15 : 0.55) * ctx.additive)}" ` +
+            `dur="${fx(Tb)}s" repeatCount="indefinite"/>`;
+        /* The region gate, as elements in a mask rather than primitives in the
+           filters: a native radialGradient (which feImage could only reach through
+           a nested-SVG data URI) times one thresholded noise rect. Static, so it
+           rasterizes once — and it gates BOTH overlay groups, so the two halves of
+           the water always agree on where the frame is wet. */
+        const maskDefs = `<radialGradient id="liqCtr" cx="50%" cy="50%" r="72%">` +
+            `<stop offset="0.3" stop-color="#fff"/><stop offset="1" stop-color="#000"/>` +
+            `</radialGradient>` +
+            `<filter id="liqRegF" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+            `<feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="2" seed="${ix(fseed + 57)}" result="rgn0"/>` +
+            `<feColorMatrix in="rgn0" type="matrix" values="0.34 0.33 0.33 0 0  0.34 0.33 0.33 0 0  0.34 0.33 0.33 0 0  0 0 0 0 1" result="rgnL"/>` +
+            /* The old in-filter gate was threshold(6 · 1.6·noise·centre − 1.7) on
+               alpha; here the multiply blend supplies noise·centre as luminance, so
+               the 1.6 folds into the slope: 9.6 = 6 × 1.6, same cut. */
+            `<feComponentTransfer in="rgnL">` +
+            `<feFuncR type="linear" slope="9.6" intercept="-1.7"/><feFuncG type="linear" slope="9.6" intercept="-1.7"/>` +
+            `<feFuncB type="linear" slope="9.6" intercept="-1.7"/>` +
+            `</feComponentTransfer></filter>` +
+            `<mask id="liqM" maskUnits="userSpaceOnUse" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}">` +
+            `<g><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#liqCtr)"/>` +
+            `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#liqRegF)" style="mix-blend-mode:multiply"/></g>` +
+            `</mask>`;
         return {
-            defs: `<filter id="liqFlow" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">${chain}</filter>`,
-            /* The filter outputs only the water light, transparent elsewhere, and the
-               layer screen-blends it — so staircase bars, noise grain and drips stay
-               visible underneath instead of being buried by an opaque re-render. */
-            overlay: `\n  <g data-l="liquidFlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${SRC}" filter="url(#liqFlow)"/></g>`,
+            defs: maskDefs + wispDefs +
+                `<filter id="liqFilm" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">${filmChain}</filter>`,
+            /* Every filter here outputs only water light, transparent elsewhere, and
+               the layer screen-blends it — so staircase bars, noise grain and drips
+               stay visible underneath instead of being buried by an opaque
+               re-render. The film's shimmer is an opacity breath on the group: what
+               used to be a two-octave displacement per tick is now a compositor
+               fade over a cached raster. will-change keeps every animated group off
+               the shared document layer. */
+            overlay: `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity" opacity="${fx(ctx.additive)}">` +
+                `<animate attributeName="opacity" values="${fx(ctx.additive)};${fx(ctx.additive * 0.55)};${fx(ctx.additive)}" dur="${fx(T)}s" repeatCount="indefinite"/>` +
+                `<use href="${SRC}" filter="url(#liqFilm)"/></g>` +
+                SPREADS.map((_, i) => `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity" opacity="${fx(ctx.additive)}">` +
+                    wispPulse(i) +
+                    `<use href="${SRC}" filter="url(#liqW${i})"/></g>`).join(""),
         };
     },
 };

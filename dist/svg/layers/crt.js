@@ -155,10 +155,17 @@ const scanLines = {
                grain was never fully opaque the way it was meant to be. */
             `<feFuncB type="linear" slope="0.6" intercept="0.2"/><feFuncA type="linear" slope="0" intercept="1"/>` +
             `</feComponentTransfer></filter>`;
-        const overlay = `\n  <rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" filter="url(#scanNoise)">` +
+        const overlay = 
+        /* Opacity flicker on its own compositing layer, so the tick composites
+           a cached raster instead of invalidating the document beneath. */
+        `\n  <rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" filter="url(#scanNoise)" style="will-change:opacity">` +
             `<animate attributeName="opacity" values="${fx(op)};${fx(lo)};${fx(hi)};${fx(lo)};${fx(op)};${fx(hi)};${fx(lo)};${fx(op)}" dur="0.4s" repeatCount="indefinite"/></rect>` +
-            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" opacity="0">` +
-            `<animate attributeName="y" values="0;${fx(sp)}" dur="0.08s" repeatCount="indefinite"/>` +
+            /* The jitter is a transform, not the y attribute: animating geometry
+               forces layout and repaints the whole document every 80ms tick, where a
+               transform on a will-change-promoted rect leaves everything beneath it
+               cached. Same one-scanline wobble either way. */
+            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" opacity="0" style="will-change:transform">` +
+            `<animateTransform attributeName="transform" type="translate" values="0,0;0,${fx(sp)}" dur="0.08s" repeatCount="indefinite"/>` +
             `<animate attributeName="opacity" values="0.03;0.06;0.03" dur="0.15s" repeatCount="indefinite"/></rect>` +
             `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#grainNoise)" style="mix-blend-mode:overlay" opacity="${fx(grainOp)}"/>`;
         return { defs, overlay };

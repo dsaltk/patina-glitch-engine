@@ -18,6 +18,11 @@ export const SRC = "#srcImg";
  *  it is also part of `#srcT`, because it replaces a piece of the picture
  *  rather than sitting over it. */
 export const MIRROR_PIC = "#mirPic";
+/** The reflection without the treatment chain, for the lite #srcT gate. Same
+ *  clip, same transforms, laneLook instead of layerLook — emitted alongside
+ *  #mirPic so the gate keeps Mirror's geometry when the full look is too
+ *  expensive to instantiate per reference. */
+export const MIRROR_PIC_LITE = "#mirPicL";
 /** Token the CRT layer leaves behind, substituted once every layer has run.
  *  CRT re-renders the image through the phosphor mask rather than filtering
  *  what is beneath it, so anything painted after it stays crisp and anything

@@ -349,7 +349,7 @@ export const SHAPE_MIN = [0, 0, 1, 0];
 /** With the shape quota full, how far up their ranges breakers may go (%). */
 export const SHAPE_DAMP = [0, 0, 55, 0];
 /** Upper bound of each severity band by transfer count; the last band is open. */
-export const SEVERITY_BANDS = [5, 10, 20];
+export const SEVERITY_BANDS = [4, 20, 50];
 /* ── precomputed orderings ────────────────────────────────────────────────
  * generateLevel sorts by PRIORITY in three places. PRIORITY is static, so the
  * results are resolved at codegen time and the Solidity port never sorts.

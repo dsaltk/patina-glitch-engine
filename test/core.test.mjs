@@ -82,12 +82,12 @@ test("every generated value is an integer or a declared option", () => {
   }
 });
 
-test("severityFor bands match the stated 1-5 / 6-10 / 11-20 / 21+", () => {
+test("severityFor bands match the stated 0-4 / 5-20 / 21-50 / 51+", () => {
   const expected = [
-    [0, 0], [1, 0], [5, 0],
-    [6, 1], [10, 1],
-    [11, 2], [20, 2],
-    [21, 3], [99, 3], [65535, 3],
+    [0, 0], [1, 0], [4, 0],
+    [5, 1], [20, 1],
+    [21, 2], [50, 2],
+    [51, 3], [100, 3], [65535, 3],
   ];
   for (const [transfers, level] of expected) {
     assert.equal(core.severityFor(transfers), level, `transfers=${transfers}`);

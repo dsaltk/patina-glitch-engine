@@ -17,7 +17,7 @@
 import { fx, ix, clamp, rgb } from "../fmt.js";
 import { lehmer } from "../build.js";
 import {
-  SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC,
+  SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE,
   type Layer, type LayerContext, type Emission,
 } from "../context.js";
 
@@ -660,20 +660,24 @@ const mirror: Layer = {
   /* For layerLook: the reflection is the picture, so it needs the chain. */
   crtAware: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh, layerLook } = ctx;
+    const { sw, sh, layerLook, laneLook } = ctx;
     const mode = ctx.s("mirror", "mode", "horizontal");
     const pos = clamp(ctx.n("mirror", "position", 50), 5, 95) / 100;
 
     const clipId = ctx.id("c", 0);
     let rect: string;
-    let body: string;
+    /* The body is built for both looks: #mirPic paints with the full look —
+       the fold is where a missing wave is visible — and #mirPicL is its
+       chain-less twin for the lite #srcT gate, so a mask still lands on the
+       slab the reflection covers without re-evaluating the chain per gate. */
+    let body: (look: string) => string;
     if (mode === "kaleidoscope") {
       /* Four-way fold: the top-left quadrant reflected into the other three. */
       rect = `x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"`;
-      body =
-        `<use href="${SRC}"${layerLook} transform="translate(${ix(sw)},0) scale(-1,1)"/>` +
-        `<use href="${SRC}"${layerLook} transform="translate(0,${ix(sh)}) scale(1,-1)"/>` +
-        `<use href="${SRC}"${layerLook} transform="translate(${ix(sw)},${ix(sh)}) scale(-1,-1)"/>`;
+      body = (look) =>
+        `<use href="${SRC}"${look} transform="translate(${ix(sw)},0) scale(-1,1)"/>` +
+        `<use href="${SRC}"${look} transform="translate(0,${ix(sh)}) scale(1,-1)"/>` +
+        `<use href="${SRC}"${look} transform="translate(${ix(sw)},${ix(sh)}) scale(-1,-1)"/>`;
     } else {
       const horiz = mode !== "vertical";
       const cut = Math.round((horiz ? sw : sh) * pos);
@@ -683,12 +687,13 @@ const mirror: Layer = {
       const xf = horiz
         ? `translate(${ix(2 * cut)},0) scale(-1,1)`
         : `translate(0,${ix(2 * cut)}) scale(1,-1)`;
-      body = `<use href="${SRC}"${layerLook} transform="${xf}"/>`;
+      body = (look) => `<use href="${SRC}"${look} transform="${xf}"/>`;
     }
 
     return {
       defs: `<clipPath id="${clipId}"><rect ${rect}/></clipPath>` +
-        `<g id="${MIRROR_PIC.slice(1)}" clip-path="url(#${clipId})">${body}</g>`,
+        `<g id="${MIRROR_PIC.slice(1)}" clip-path="url(#${clipId})">${body(layerLook)}</g>` +
+        `<g id="${MIRROR_PIC_LITE.slice(1)}" clip-path="url(#${clipId})">${body(laneLook)}</g>`,
       overlay: `\n  <g data-l="mirror"><use href="${MIRROR_PIC}"/></g>`,
     };
   },

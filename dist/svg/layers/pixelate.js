@@ -189,7 +189,10 @@ const pixelate = {
             count = Math.floor(cells / 8);
         if (count > 0) {
             const step = Math.max(1, Math.floor(cells / count));
-            overlay += `<g mask="url(#pxDM)">`;
+            /* The flicker cells get their own compositing layer too — without it
+               their fill snaps invalidate the shared document layer, and everything
+               on it repaints at flicker rate. Same trick as the mosaic above. */
+            overlay += `<g mask="url(#pxDM)" ${FLICKER_LAYER}>`;
             for (let i = 0; i < count; i++) {
                 const at = (i * step + Math.floor(rand() * step)) % cells;
                 const dur = 16 + Math.floor(rand() * 41); // hundredths: 0.16s - 0.56s

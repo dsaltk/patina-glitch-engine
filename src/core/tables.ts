@@ -371,7 +371,7 @@ export const SHAPE_MIN: readonly number[] = [0,0,1,0];
 export const SHAPE_DAMP: readonly number[] = [0,0,55,0];
 
 /** Upper bound of each severity band by transfer count; the last band is open. */
-export const SEVERITY_BANDS: readonly number[] = [5,10,20];
+export const SEVERITY_BANDS: readonly number[] = [4,20,50];
 
 /* ── precomputed orderings ────────────────────────────────────────────────
  * generateLevel sorts by PRIORITY in three places. PRIORITY is static, so the

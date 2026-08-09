@@ -64,8 +64,15 @@ export const PAIR_CAPS = [
  * threshold the token stays at Extreme and keeps churning — it never settles.
  */
 
-/** Upper bound of each severity band, by transfer count. The last band is open. */
-export const SEVERITY_BANDS = [5, 10, 20];
+/** Upper bound of each severity band, by transfer count. The last band is open.
+ *
+ *  0-4 slight, 5-20 medium, 21-50 hard, 51+ extreme. Stretched from
+ *  [5, 10, 20]: extreme by the 21st transfer burned the whole arc in a
+ *  token's first act, and everything after was churn at maximum. Now the
+ *  first few hands barely mark the work, the long middle of its life is
+ *  visibly damaged, and extreme is the back half — a milestone rather than
+ *  a given. */
+export const SEVERITY_BANDS = [4, 20, 50];
 
 /* No fixed-point scaling table here, because none is needed. dotScreen.dotSize
  * is the only param with fractional slider bounds (min 0.5, step 0.5), but its

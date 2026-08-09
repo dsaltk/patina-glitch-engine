@@ -62,6 +62,18 @@ export interface LayerContext {
    *  that paint their own copies of the source and would otherwise read as a
    *  different photograph laid over it. Empty when CRT is on. */
   readonly layerLook: string;
+  /** The look WITHOUT the treatment chain — channel split and colour slopes
+   *  only — for layers that instantiate their look once per lane or block.
+   *
+   *  `layerLook` carries the full chain, and a filter is re-evaluated per
+   *  element that references it: Melt Streams alone instantiates its look up
+   *  to 80 times, which at an Extreme preset meant 80 copies of a ~400
+   *  primitive graph and 13-second frames — the browser presents that as a
+   *  hang. Mirror keeps `layerLook` (one instance, and the fold is where a
+   *  missing wave is actually visible); everything per-lane takes this one.
+   *  Inside a scrolling strip a few pixels wide the chain's geometry is not
+   *  distinguishable; the colour look is. */
+  readonly laneLook: string;
   /** Attribute carrying the colour transfer only. */
   readonly mainFilter: string;
   /** What a layer should sample when it needs to see the picture AS DISPLAYED.
@@ -130,6 +142,11 @@ export const SRC = "#srcImg";
  *  it is also part of `#srcT`, because it replaces a piece of the picture
  *  rather than sitting over it. */
 export const MIRROR_PIC = "#mirPic";
+/** The reflection without the treatment chain, for the lite #srcT gate. Same
+ *  clip, same transforms, laneLook instead of layerLook — emitted alongside
+ *  #mirPic so the gate keeps Mirror's geometry when the full look is too
+ *  expensive to instantiate per reference. */
+export const MIRROR_PIC_LITE = "#mirPicL";
 
 /** Token the CRT layer leaves behind, substituted once every layer has run.
  *  CRT re-renders the image through the phosphor mask rather than filtering

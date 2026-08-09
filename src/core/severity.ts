@@ -1,7 +1,7 @@
 /* Transfer count is the only thing that decides how damaged a token is.
  *
- * Bands come from presets/tuning.mjs (SEVERITY_BANDS = [5, 10, 20]):
- *   1-5 slight, 6-10 medium, 11-20 hard, 21+ extreme.
+ * Bands come from presets/tuning.mjs (SEVERITY_BANDS = [4, 20, 50]):
+ *   0-4 slight, 5-20 medium, 21-50 hard, 51+ extreme.
  *
  * Past the last threshold the token stays at Extreme but every further
  * transfer still re-rolls a new Extreme composition. It never settles — it
