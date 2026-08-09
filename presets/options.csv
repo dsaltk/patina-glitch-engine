@@ -1,6 +1,5 @@
 Effect,Effect Key,Parameter,Param Key,All Options,Slight Allowed,Medium Allowed,Hard Allowed,Extreme Allowed,Notes
 Slit Scan,slitScan,Direction,direction,horizontal | vertical,"horizontal, vertical","horizontal, vertical","horizontal, vertical","horizontal, vertical",
-Pixel Sort,pixelSort,Direction,direction,horizontal | vertical | both,"horizontal, vertical","horizontal, vertical","horizontal, vertical","both, both, horizontal, vertical","Extreme favours Both, which smears in two axes at once"
 Mirror,mirror,Mode,mode,horizontal | vertical | kaleidoscope,,vertical,"horizontal, vertical","kaleidoscope, kaleidoscope, horizontal, vertical",Kaleidoscope only from Extreme — it rebuilds the whole composition
 Byte Bend,byteBend,Flow,direction,none | down | up | left | right | diagonal-down | diagonal-up,"down, up, diagonal-down, diagonal-up","down, up, diagonal-down, diagonal-up","down, up, diagonal-down, diagonal-up","down, up, diagonal-down, diagonal-up",
 Frequency Mod,freqMod,Mode,mode,waves | scan,"waves, waves, scan","waves, waves, scan",scan,"waves, waves, scan","Hard is Scan (amplitude mod, picture survives); Extreme leans on Waves"

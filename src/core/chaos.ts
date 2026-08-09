@@ -29,8 +29,6 @@ type Step =
 /** Effects in the order the original applied them. The order is the draw
  *  sequence, so it is not alphabetical and should not be tidied. */
 const CHAOS: readonly (readonly [string, readonly Step[]])[] = [
-  ["pixelSort", [["threshold", 200, 255], ["streak", 140, 200], ["passes", 5, 8],
-    ["direction", ["horizontal", "vertical"]]]],
   ["rgbShift", [["redX", 20, 50, true], ["redY", 5, 30, true],
     ["blueX", 20, 50, true], ["blueY", 5, 30, true]]],
   ["scanLines", [["spacing", 2, 4], ["opacity", 60, 100], ["thickness", 3, 10]]],
@@ -54,8 +52,6 @@ const CHAOS: readonly (readonly [string, readonly Step[]])[] = [
   ["glowBloom", [["intensity", 70, 100], ["radius", 15, 30], ["threshold", 30, 80]]],
   ["mapCollage", [["blockSize", 15, 45], ["shuffle", 60, 100], ["stretch", 40, 90],
     ["motion", 50, 100], ["marks", 50, 100], ["seed", 1, 99]]],
-  ["oilSlick", [["coverage", 55, 95], ["spread", 50, 90], ["ripple", 55, 95],
-    ["shimmer", 55, 95], ["flicker", 45, 90], ["seed", 1, 99]]],
   ["liquidFlow", [["warp", 55, 95], ["detail", 30, 80], ["fringe", 40, 90],
     ["holo", 60, 100], ["haze", 35, 75], ["speed", 40, 85], ["seed", 1, 99]]],
   ["meltStreams", [["streak", 55, 100], ["bands", 25, 55], ["coverage", 50, 95],

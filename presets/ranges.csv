@@ -6,9 +6,6 @@ Channel Shift,rgbShift,Blue Y,blueY,-30,30,-2,2,5,2,7,7,16,10,25,yes,Preset uses
 Slit Scan,slitScan,Amplitude,amplitude,1,50,15,3,8,4,10,10,18,30,50,yes,
 Slit Scan,slitScan,Frequency,frequency,1,30,5,1,2,1,2,2,3,4,12,yes,
 Slit Scan,slitScan,Phase,phase,0,100,0,0,100,0,100,0,100,0,100,yes,Pure randomiser — level-independent
-Pixel Sort,pixelSort,Threshold,threshold,0,255,80,30,70,50,100,70,100,140,255,yes,Hard capped at 100
-Pixel Sort,pixelSort,Streak,streak,5,200,60,10,40,15,70,50,100,140,200,yes,
-Pixel Sort,pixelSort,Passes,passes,1,8,4,1,1,1,1,1,2,4,8,yes,Cost scales with passes
 Scan Lines,scanLines,Spacing,spacing,2,20,4,12,18,10,16,6,10,3,5,yes,Lower = denser lines
 Scan Lines,scanLines,Opacity,opacity,10,100,40,10,18,15,25,25,40,45,65,yes,
 Scan Lines,scanLines,Thickness,thickness,1,10,1,1,1,1,1,1,2,2,3,yes,
@@ -30,9 +27,6 @@ Block Corrupt,blockCorrupt,Density,density,5,150,40,5,7,5,12,12,25,60,120,yes,Sl
 Block Corrupt,blockCorrupt,Max Size,maxSize,4,80,30,4,7,5,12,12,22,35,70,yes,Slight preset dipped below slider min 4 — raised
 Block Corrupt,blockCorrupt,Spread,spread,5,200,60,5,12,8,20,18,40,80,180,yes,
 Block Corrupt,blockCorrupt,Seed,seed,1,99,17,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
-Partial Glitch,partialGlitch,Coverage,coverage,10,90,50,10,18,25,60,40,65,60,90,yes,Medium spans 25-60 to go with the smaller blocks
-Partial Glitch,partialGlitch,Block Size,blockSize,2,40,12,2,7,2,5,4,12,2,8,yes,"Medium capped at 5 — small blocks, wide coverage"
-Partial Glitch,partialGlitch,Seed,seed,1,99,42,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
 Mirror,mirror,Position,position,10,90,50,30,70,30,70,30,70,30,70,yes,Level-independent today
 VHS Tracking,vhsTracking,Intensity,intensity,1,100,40,12,24,15,30,25,50,60,100,yes,
 VHS Tracking,vhsTracking,Bands,bands,1,15,4,1,3,1,3,2,5,6,15,yes,
@@ -57,12 +51,6 @@ Melt Streams,meltStreams,Bands,bands,6,60,24,44,60,47,60,40,60,30,60,yes,
 Melt Streams,meltStreams,Coverage,coverage,10,100,45,20,40,30,55,45,65,70,100,yes,How much of the frame gets melt regions
 Melt Streams,meltStreams,Speed,speed,1,100,50,30,65,30,65,30,65,30,65,yes,Level-independent today; lower = slower
 Melt Streams,meltStreams,Seed,seed,1,99,42,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
-Oil Slick,oilSlick,Edges,coverage,5,100,55,25,45,35,60,45,75,60,95,yes,
-Oil Slick,oilSlick,Spread,spread,5,100,50,20,40,30,40,40,70,55,90,yes,Medium held well below Hard
-Oil Slick,oilSlick,Ripple,ripple,1,100,55,30,50,10,25,50,75,60,95,yes,Medium held well below Hard
-Oil Slick,oilSlick,Shimmer,shimmer,0,100,60,30,50,15,30,15,30,60,95,yes,Held at the Medium level even at Hard
-Oil Slick,oilSlick,Flicker,flicker,0,100,55,25,45,35,60,45,70,55,90,yes,
-Oil Slick,oilSlick,Seed,seed,1,99,11,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
 Map Collage,mapCollage,Block Size,blockSize,10,80,40,45,65,10,20,10,40,10,25,yes,Lower = smaller tiles = busier
 Map Collage,mapCollage,Shuffle,shuffle,5,100,55,15,30,30,50,45,70,80,100,yes,
 Map Collage,mapCollage,Stretch,stretch,0,100,40,10,25,20,40,30,60,70,100,yes,

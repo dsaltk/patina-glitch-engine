@@ -450,7 +450,7 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
      all of them — switching the tube on turned Byte Bend, VHS, Block Corrupt,
      Halftone, Mirror, Data Mosh, Pixel Sort, Edge Glow and Frequency Mod off. */
   const band = ["mirror", "byteBend", "slitScan", "edgeGlow", "blockCorrupt",
-    "partialGlitch", "dataMosh", "vhsTracking", "halftoneRegions", "pixelSort", "freqMod"];
+    "dataMosh", "vhsTracking", "halftoneRegions", "freqMod"];
   const eff = core.initEffects();
   for (const k of [...band, "crtStatic"]) eff[k].enabled = true;
   const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
@@ -462,8 +462,8 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
 
   /* And every overlay at those orders is inside it — twice, because the
      phosphor markup is written for the main pass and again for the bloom. */
-  for (const tag of ["mirror", "edgeGlow", "blockCorrupt", "partialGlitch",
-    "dataMosh", "vhs", "halftone", "pixelSort", "freqMod"]) {
+  for (const tag of ["mirror", "edgeGlow", "blockCorrupt",
+    "dataMosh", "vhs", "halftone", "freqMod"]) {
     assert.equal((out.match(new RegExp(`data-l="${tag}"`, "g")) ?? []).length, 2,
       `${tag} is not rendering inside the tube`);
   }
@@ -552,8 +552,7 @@ test("frequency mod paints last of its order, over the picture copies", () => {
   const eff = core.initEffects();
   const copies = [
     ["vhsTracking", "vhs"], ["blockCorrupt", "blockCorrupt"],
-    ["partialGlitch", "partialGlitch"], ["dataMosh", "dataMosh"],
-    ["pixelSort", "pixelSort"], ["halftoneRegions", "halftone"],
+    ["dataMosh", "dataMosh"], ["halftoneRegions", "halftone"],
     ["edgeGlow", "edgeGlow"], ["mirror", "mirror"],
   ];
   for (const [key] of copies) eff[key].enabled = true;

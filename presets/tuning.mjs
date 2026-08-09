@@ -35,12 +35,10 @@ export const SHAPE_DAMP = [0, 0, 55, 0];
  *  than another. */
 export const COMPANIONS = [
   { key: "liquidGlow", levels: "SM", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom"] },
-  { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "oilSlick", "displacementMap", "byteBend", "staircase", "meltDrip", "meltStreams", "pixelDistortion"] },
-  { key: "mapCollage", levels: "SMH", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "oilSlick", "pixelDistortion"] },
-  { key: "oilSlick", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "pixelDistortion", "byteBend", "meltDrip", "displacementMap", "dataMosh"] },
-  { key: "oilSlick", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "pixelDistortion", "byteBend", "meltDrip", "displacementMap", "dataMosh", "liquidGlow"] },
-  { key: "pixelDistortion", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "oilSlick"] },
-  { key: "pixelDistortion", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "oilSlick", "liquidGlow"] },
+  { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "byteBend", "staircase", "meltDrip", "meltStreams", "pixelDistortion"] },
+  { key: "mapCollage", levels: "SMH", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "pixelDistortion"] },
+  { key: "pixelDistortion", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage"] },
+  { key: "pixelDistortion", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "liquidGlow"] },
 ];
 
 /** Pairs allowed to share a frame provided both run gentler. `intensity` is how

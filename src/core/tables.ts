@@ -14,14 +14,12 @@ export type LevelRange = readonly [number, number] | null;
 export const CHANCE: Readonly<Record<string, readonly number[]>> = {
   "rgbShift": [85,100,100,100],
   "slitScan": [14,25,35,65],
-  "pixelSort": [25,30,45,80],
   "scanLines": [36,40,55,100],
   "crtStatic": [50,50,55,55],
   "dataMosh": [35,45,60,80],
   "pixelDistortion": [0,0,25,55],
   "colorChannel": [55,70,100,100],
   "blockCorrupt": [0,25,60,70],
-  "partialGlitch": [15,20,65,80],
   "mirror": [0,35,55,60],
   "vhsTracking": [45,50,60,70],
   "halftoneRegions": [60,65,85,85],
@@ -29,7 +27,6 @@ export const CHANCE: Readonly<Record<string, readonly number[]>> = {
   "meltDrip": [35,45,55,60],
   "freqMod": [0,10,25,60],
   "meltStreams": [10,20,35,60],
-  "oilSlick": [0,12,18,30],
   "mapCollage": [0,0,5,45],
   "liquidFlow": [15,22,35,45],
   "staircase": [0,25,35,55],
@@ -55,11 +52,6 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "amplitude": [[3, 8], [4, 10], [10, 18], [30, 50]],
     "frequency": [[1, 2], [1, 2], [2, 3], [4, 12]],
     "phase": [[0, 100], [0, 100], [0, 100], [0, 100]],
-  },
-  "pixelSort": {
-    "threshold": [[30, 70], [50, 100], [70, 100], [140, 255]],
-    "streak": [[10, 40], [15, 70], [50, 100], [140, 200]],
-    "passes": [[1, 1], [1, 1], [1, 2], [4, 8]],
   },
   "scanLines": {
     "spacing": [[12, 18], [10, 16], [6, 10], [3, 5]],
@@ -92,11 +84,6 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "density": [[5, 7], [5, 12], [12, 25], [60, 120]],
     "maxSize": [[4, 7], [5, 12], [12, 22], [35, 70]],
     "spread": [[5, 12], [8, 20], [18, 40], [80, 180]],
-    "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
-  },
-  "partialGlitch": {
-    "coverage": [[10, 18], [25, 60], [40, 65], [60, 90]],
-    "blockSize": [[2, 7], [2, 5], [4, 12], [2, 8]],
     "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
   },
   "mirror": {
@@ -135,14 +122,6 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "bands": [[44, 60], [47, 60], [40, 60], [30, 60]],
     "coverage": [[20, 40], [30, 55], [45, 65], [70, 100]],
     "speed": [[30, 65], [30, 65], [30, 65], [30, 65]],
-    "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
-  },
-  "oilSlick": {
-    "coverage": [[25, 45], [35, 60], [45, 75], [60, 95]],
-    "spread": [[20, 40], [30, 40], [40, 70], [55, 90]],
-    "ripple": [[30, 50], [10, 25], [50, 75], [60, 95]],
-    "shimmer": [[30, 50], [15, 30], [15, 30], [60, 95]],
-    "flicker": [[25, 45], [35, 60], [45, 70], [55, 90]],
     "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
   },
   "mapCollage": {
@@ -209,9 +188,6 @@ export const OPTIONS: Readonly<Record<string, Readonly<Record<string, readonly (
   "slitScan": {
     "direction": [["horizontal","vertical"], ["horizontal","vertical"], ["horizontal","vertical"], ["horizontal","vertical"]],
   },
-  "pixelSort": {
-    "direction": [["horizontal","vertical"], ["horizontal","vertical"], ["horizontal","vertical"], ["both","both","horizontal","vertical"]],
-  },
   "mirror": {
     "mode": [[], ["vertical"], ["horizontal","vertical"], ["kaleidoscope","kaleidoscope","horizontal","vertical"]],
   },
@@ -237,14 +213,12 @@ export const OPTIONS: Readonly<Record<string, Readonly<Record<string, readonly (
 export const PRIORITY: Readonly<Record<string, number>> = {
   "rgbShift": 27,
   "slitScan": 17,
-  "pixelSort": 7,
   "scanLines": 25,
   "crtStatic": 3,
   "dataMosh": 13,
   "pixelDistortion": 19,
   "colorChannel": 26,
   "blockCorrupt": 14,
-  "partialGlitch": 20,
   "mirror": 21,
   "vhsTracking": 16,
   "halftoneRegions": 10,
@@ -252,7 +226,6 @@ export const PRIORITY: Readonly<Record<string, number>> = {
   "meltDrip": 9,
   "freqMod": 1,
   "meltStreams": 8,
-  "oilSlick": 5,
   "mapCollage": 4,
   "liquidFlow": 6,
   "staircase": 11,
@@ -269,7 +242,6 @@ export const PRIORITY: Readonly<Record<string, number>> = {
 /** Pairs that must not appear together, at the levels listed. Codegen expands
  *  an authored "X" to "SMHE", so every level string here is explicit. */
 export const CONFLICTS: readonly (readonly [string, string, string])[] = [
-  ["pixelSort", "mirror", "H"],
   ["scanLines", "crtStatic", "S"],
   ["dataMosh", "mirror", "S"],
   ["dataMosh", "liquidFlow", "S"],
@@ -277,29 +249,23 @@ export const CONFLICTS: readonly (readonly [string, string, string])[] = [
   ["pixelDistortion", "mirror", "SM"],
   ["pixelDistortion", "freqMod", "SMH"],
   ["pixelDistortion", "meltStreams", "SMH"],
-  ["pixelDistortion", "oilSlick", "SM"],
   ["pixelDistortion", "mapCollage", "SMH"],
   ["blockCorrupt", "byteBend", "SM"],
   ["blockCorrupt", "meltDrip", "SM"],
   ["blockCorrupt", "freqMod", "SMH"],
   ["blockCorrupt", "meltStreams", "S"],
   ["blockCorrupt", "liquidFlow", "S"],
-  ["partialGlitch", "mirror", "SMH"],
-  ["partialGlitch", "freqMod", "M"],
   ["mirror", "meltStreams", "SM"],
   ["halftoneRegions", "byteBend", "S"],
   ["halftoneRegions", "meltDrip", "S"],
   ["halftoneRegions", "freqMod", "S"],
   ["halftoneRegions", "dotScreen", "SMH"],
   ["byteBend", "meltStreams", "SMH"],
-  ["byteBend", "oilSlick", "S"],
   ["byteBend", "mapCollage", "SM"],
   ["byteBend", "staircase", "SM"],
-  ["meltDrip", "oilSlick", "S"],
   ["meltDrip", "mapCollage", "SMH"],
   ["meltDrip", "staircase", "SMH"],
   ["freqMod", "meltStreams", "SMH"],
-  ["freqMod", "oilSlick", "SM"],
   ["freqMod", "mapCollage", "SMH"],
   ["freqMod", "liquidFlow", "S"],
   ["freqMod", "staircase", "SMH"],
@@ -307,12 +273,9 @@ export const CONFLICTS: readonly (readonly [string, string, string])[] = [
   ["freqMod", "displacementMap", "SM"],
   ["freqMod", "edgeGlow", "M"],
   ["freqMod", "dotScreen", "SM"],
-  ["meltStreams", "oilSlick", "SM"],
   ["meltStreams", "mapCollage", "SM"],
   ["meltStreams", "liquidFlow", "SM"],
   ["meltStreams", "displacementMap", "SM"],
-  ["oilSlick", "mapCollage", "SMH"],
-  ["oilSlick", "liquidFlow", "SMH"],
   ["mapCollage", "liquidFlow", "SMH"],
   ["staircase", "liquidGlow", "SM"],
 ];
@@ -323,7 +286,7 @@ export const SOLO: Readonly<Record<string, string>> = {
 };
 
 /** Effects that destroy the subject's shape rather than just treating it. */
-export const BREAKS_SHAPE: readonly string[] = ["slitScan","pixelSort","dataMosh","pixelDistortion","blockCorrupt","partialGlitch","mirror","byteBend","meltDrip","freqMod","meltStreams","mapCollage","staircase","pixelate","displacementMap"];
+export const BREAKS_SHAPE: readonly string[] = ["slitScan","dataMosh","pixelDistortion","blockCorrupt","mirror","byteBend","meltDrip","freqMod","meltStreams","mapCollage","staircase","pixelate","displacementMap"];
 
 /** Effects that must not be the only shape-breaker on, at the levels listed. */
 export const WANTS_COMPANY: Readonly<Record<string, string>> = {
@@ -338,12 +301,10 @@ export const ONLY_BREAKER: Readonly<Record<string, string>> = {
 /** When one of these is on, every effect not on its list is switched off. */
 export const COMPANIONS: readonly { key: string; levels: string; allow: readonly string[] }[] = [
   { key: "liquidGlow", levels: "SM", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom"] },
-  { key: "liquidGlow", levels: "H", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom","oilSlick","displacementMap","byteBend","staircase","meltDrip","meltStreams","pixelDistortion"] },
-  { key: "mapCollage", levels: "SMH", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","oilSlick","pixelDistortion"] },
-  { key: "oilSlick", levels: "SM", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage","pixelDistortion","byteBend","meltDrip","displacementMap","dataMosh"] },
-  { key: "oilSlick", levels: "H", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage","pixelDistortion","byteBend","meltDrip","displacementMap","dataMosh","liquidGlow"] },
-  { key: "pixelDistortion", levels: "SM", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage","oilSlick"] },
-  { key: "pixelDistortion", levels: "H", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage","oilSlick","liquidGlow"] },
+  { key: "liquidGlow", levels: "H", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom","displacementMap","byteBend","staircase","meltDrip","meltStreams","pixelDistortion"] },
+  { key: "mapCollage", levels: "SMH", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","pixelDistortion"] },
+  { key: "pixelDistortion", levels: "SM", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage"] },
+  { key: "pixelDistortion", levels: "H", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage","liquidGlow"] },
 ];
 
 /** Pairs allowed to share a frame provided both run gentler. */
@@ -380,4 +341,4 @@ export const SEVERITY_BANDS: readonly number[] = [4,20,50];
  */
 export const SOLO_ORDER: readonly string[] = [];
 export const ONLY_BREAKER_ORDER: readonly string[] = ["mapCollage"];
-export const COMPANION_ORDER: readonly number[] = [2,3,4,5,6,0,1];
+export const COMPANION_ORDER: readonly number[] = [2,3,4,0,1];

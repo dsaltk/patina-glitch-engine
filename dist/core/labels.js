@@ -18,13 +18,6 @@ export const LABELS = {
         "phase": { label: "Phase" },
         "direction": { label: "Direction", options: { "horizontal": "Horizontal", "vertical": "Vertical" } },
     },
-    "pixelSort": {
-        label: "Pixel Sort",
-        "threshold": { label: "Threshold" },
-        "streak": { label: "Streak" },
-        "passes": { label: "Passes" },
-        "direction": { label: "Direction", options: { "horizontal": "Horizontal", "vertical": "Vertical", "both": "Both" } },
-    },
     "scanLines": {
         label: "Scan Lines",
         "spacing": { label: "Spacing" },
@@ -62,12 +55,6 @@ export const LABELS = {
         "density": { label: "Density" },
         "maxSize": { label: "Max Size" },
         "spread": { label: "Spread" },
-        "seed": { label: "Seed" },
-    },
-    "partialGlitch": {
-        label: "Partial Glitch",
-        "coverage": { label: "Coverage" },
-        "blockSize": { label: "Block Size" },
         "seed": { label: "Seed" },
     },
     "mirror": {
@@ -117,15 +104,6 @@ export const LABELS = {
         "bands": { label: "Bands" },
         "coverage": { label: "Coverage" },
         "speed": { label: "Speed" },
-        "seed": { label: "Seed" },
-    },
-    "oilSlick": {
-        label: "Oil Slick",
-        "coverage": { label: "Edges" },
-        "spread": { label: "Spread" },
-        "ripple": { label: "Ripple" },
-        "shimmer": { label: "Shimmer" },
-        "flicker": { label: "Flicker" },
         "seed": { label: "Seed" },
     },
     "mapCollage": {

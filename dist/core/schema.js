@@ -22,12 +22,6 @@ export const EFFECTS = [
             { key: "phase", type: "range", min: 0, max: 100, value: 0 },
             { key: "direction", type: "select", value: "horizontal", options: ["horizontal", "vertical"] },
         ] },
-    { key: "pixelSort", params: [
-            { key: "threshold", type: "range", min: 0, max: 255, value: 80 },
-            { key: "streak", type: "range", min: 5, max: 200, value: 60 },
-            { key: "passes", type: "range", min: 1, max: 8, value: 4 },
-            { key: "direction", type: "select", value: "horizontal", options: ["horizontal", "vertical", "both"] },
-        ] },
     { key: "scanLines", params: [
             { key: "spacing", type: "range", min: 2, max: 20, value: 4 },
             { key: "opacity", type: "range", min: 10, max: 100, value: 40 },
@@ -60,11 +54,6 @@ export const EFFECTS = [
             { key: "maxSize", type: "range", min: 4, max: 80, value: 30 },
             { key: "spread", type: "range", min: 5, max: 200, value: 60 },
             { key: "seed", type: "range", min: 1, max: 99, value: 17 },
-        ] },
-    { key: "partialGlitch", params: [
-            { key: "coverage", type: "range", min: 10, max: 90, value: 50 },
-            { key: "blockSize", type: "range", min: 2, max: 40, value: 12 },
-            { key: "seed", type: "range", min: 1, max: 99, value: 42 },
         ] },
     { key: "mirror", params: [
             { key: "mode", type: "select", value: "horizontal", options: ["horizontal", "vertical", "kaleidoscope"] },
@@ -107,14 +96,6 @@ export const EFFECTS = [
             { key: "coverage", type: "range", min: 10, max: 100, value: 45 },
             { key: "speed", type: "range", min: 1, max: 100, value: 50 },
             { key: "seed", type: "range", min: 1, max: 99, value: 42 },
-        ] },
-    { key: "oilSlick", params: [
-            { key: "coverage", type: "range", min: 5, max: 100, value: 55 },
-            { key: "spread", type: "range", min: 5, max: 100, value: 50 },
-            { key: "ripple", type: "range", min: 1, max: 100, value: 55 },
-            { key: "shimmer", type: "range", min: 0, max: 100, value: 60 },
-            { key: "flicker", type: "range", min: 0, max: 100, value: 55 },
-            { key: "seed", type: "range", min: 1, max: 99, value: 11 },
         ] },
     { key: "mapCollage", params: [
             { key: "blockSize", type: "range", min: 10, max: 80, value: 40 },

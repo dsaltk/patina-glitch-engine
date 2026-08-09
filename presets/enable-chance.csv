@@ -1,14 +1,12 @@
 Effect,Effect Key,Slight %,Medium %,Hard %,Extreme %,Solo Levels,Breaks Shape,Wants Company,Only Breaker,Notes
 Channel Shift,rgbShift,85,100,100,100,,,,,
 Slit Scan,slitScan,14,25,35,65,,yes,,,
-Pixel Sort,pixelSort,25,30,45,80,,yes,,,Blocked with: Mirror (H)
 Scan Lines,scanLines,36,40,55,100,,,,,Blocked with: CRT Static (S)
 CRT Static,crtStatic,50,50,55,55,,,,,Blocked with: Scan Lines (S)
 Data Mosh,dataMosh,35,45,60,80,,yes,,,"Blocked with: Liquid Flow (S), Mirror (S)"
 Pixel Distortion,pixelDistortion,0,0,25,55,,yes,,,"Blocked with: Block Corrupt (SMH), Frequency Mod (SMH), Map Collage (SMH), Melt Streams (SMH), Mirror (SM), Oil Slick (SM)"
 Channel Corruption,colorChannel,55,70,100,100,,,,,
 Block Corrupt,blockCorrupt,0,25,60,70,,yes,,,"Blocked with: Byte Bend (SM), Frequency Mod (SMH), Liquid Flow (S), Melt / Drip (SM), Melt Streams (S), Pixel Distortion (SMH)"
-Partial Glitch,partialGlitch,15,20,65,80,,yes,,,"Blocked with: Frequency Mod (M), Mirror (SMH)"
 Mirror,mirror,0,35,55,60,,yes,,,"Blocked with: Data Mosh (S), Melt Streams (SM), Partial Glitch (SMH), Pixel Distortion (SM), Pixel Sort (H)"
 VHS Tracking,vhsTracking,45,50,60,70,,,,,
 Halftone Regions,halftoneRegions,60,65,85,85,,,,,"Blocked with: Byte Bend (S), ASCII Art (SMH), Frequency Mod (S), Melt / Drip (S)"
@@ -16,7 +14,6 @@ Byte Bend,byteBend,0,20,55,70,,yes,,,"Blocked with: Block Corrupt (SM), Halftone
 Melt / Drip,meltDrip,35,45,55,60,,yes,H,,"Blocked with: Block Corrupt (SM), Halftone Regions (S), Map Collage (SMH), Oil Slick (S), Staircase (SMH)"
 Frequency Mod,freqMod,0,10,25,60,,yes,,,"Blocked with: Block Corrupt (SMH), Displacement Map (SM), ASCII Art (SM), Edge Glow (M), Halftone Regions (S), Liquid Flow (S), Map Collage (SMH), Melt Streams (SMH), Oil Slick (SM), Partial Glitch (M), Pixel Distortion (SMH), Pixelate (SM), Staircase (SMH)"
 Melt Streams,meltStreams,10,20,35,60,,yes,,,"Blocked with: Block Corrupt (S), Byte Bend (SMH), Displacement Map (SM), Frequency Mod (SMH), Liquid Flow (SM), Map Collage (SM), Mirror (SM), Oil Slick (SM), Pixel Distortion (SMH)"
-Oil Slick,oilSlick,0,12,18,30,,,,,"Blocked with: Byte Bend (S), Frequency Mod (SM), Liquid Flow (SMH), Map Collage (SMH), Melt / Drip (S), Melt Streams (SM), Pixel Distortion (SM)"
 Map Collage,mapCollage,0,0,5,45,,yes,,H,"Blocked with: Byte Bend (SM), Frequency Mod (SMH), Liquid Flow (SMH), Melt / Drip (SMH), Melt Streams (SM), Oil Slick (SMH), Pixel Distortion (SMH)"
 Liquid Flow,liquidFlow,15,22,35,45,,,,,"Blocked with: Block Corrupt (S), Data Mosh (S), Frequency Mod (S), Map Collage (SMH), Melt Streams (SM), Oil Slick (SMH)"
 Staircase,staircase,0,25,35,55,,yes,,,"Blocked with: Byte Bend (SM), Frequency Mod (SMH), Liquid Glow (SM), Melt / Drip (SMH)"
