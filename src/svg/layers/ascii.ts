@@ -360,28 +360,32 @@ const dotScreen: Layer = {
       for (let i = 0; i < count; i++) {
         const at = (i * step + Math.floor(rand() * step)) % cells;
         const u = Math.floor(rand() * 1000);
-        /* Hundredths: 0.18s - 0.70s. Was 0.60-2.20, which is a pulse rather
-           than a flicker — a glyph lit for over a second reads as steady, and
-           the slowest were taking two before they turned over. Speed is free
-           here: the measured cost is the painted area of animated content, not
-           how often it changes, so the whole range moved down rather than the
-           count going up. */
-        const dur = 18 + Math.floor(rand() * 53);
+        /* Hundredths: 0.60s - 2.20s. A spread, not a fixed value — a fixed
+           duration makes the whole field pulse in unison like a heartbeat, and
+           the spread is what makes it read as independent points of light. */
+        const dur = 60 + Math.floor(rand() * 161);
         const begin = Math.floor(rand() * dur);
         const t = clampT(250 + Math.floor((u * 600) / 1000));
         const g = glyph(Math.floor(((1000 - t) * LAST) / 1000));
         const x = (at % cols) * cellW;
         const y = Math.floor(at / cols) * cellH + baseY;
         overlay +=
-          /* Stepped, not interpolated, and three strikes a cycle instead of two.
-             calcMode="discrete" holds each value until the next keyTime, so the
-             glyph snaps on and off the way the rest of this piece steps — scan
-             lines and the map marks already flicker this way. Interpolated, most
-             of every cycle was spent part-lit, which is a glow. Both changes are
-             markup shape only: same element count, same draw count. */
+          /* TWO full pulses a cycle at the quarter points, interpolated.
+           *
+           * One pulse reads as a slow fade; two makes it a twinkle. And the
+           * interpolation is the point — this is the one animation in the piece
+           * that is deliberately NOT calcMode="discrete". Pixelate and CRT
+           * Static step because they want a hard electrical snap; ASCII wants a
+           * soft breath, and stepping it turns the twinkle into a strobe.
+           *
+           * These glyphs are ADDITIVE — extra letters laid over the tiled
+           * field, not the field's own glyphs modulated — so they have to reach
+           * 0 at the ends of the cycle. A floor of 0.05, which is what you want
+           * when every glyph is its own element, would leave every twinkler
+           * permanently double-printed over the pattern glyph beneath it. */
           `<text x="${ix(x)}" y="${ix(y)}" opacity="0">${g}` +
-          `<animate attributeName="opacity" values="0;1;0;1;0;1;0" ` +
-          `keyTimes="0;0.08;0.22;0.38;0.55;0.72;1" calcMode="discrete" ` +
+          `<animate attributeName="opacity" values="0;1;0;1;0" ` +
+          `keyTimes="0;0.25;0.5;0.75;1" ` +
           `dur="${fx(dur / 100, 2)}s" begin="-${fx(begin / 100, 2)}s" repeatCount="indefinite"/></text>`;
       }
       overlay += `</g>`;

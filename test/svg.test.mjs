@@ -631,12 +631,23 @@ test("ascii twinkle stays under the frame-cost knee", () => {
   const n = (out.match(/<animate /g) ?? []).length;
   assert.ok(n <= 192, `ascii emits ${n} animated glyphs, budget is 192`);
 
-  /* And they must actually flicker rather than pulse: stepped, not
-     interpolated, and fast enough to turn over inside a second. */
-  assert.match(out, /calcMode="discrete"/, "twinkle interpolates — that is a glow, not a flicker");
+  /* And it must be a BREATH, not a strobe. This is the one animation in the
+     piece that is deliberately interpolated: Pixelate and CRT Static step
+     because they want a hard electrical snap, ASCII wants a soft twinkle, and
+     stepping it turns the twinkle into a strobe. Two pulses a cycle at the
+     quarter points — one reads as a slow fade, two reads as twinkling. */
+  const tw = out.match(/<animate attributeName="opacity" values="[^"]*" keyTimes="[^"]*"[^>]*>/);
+  assert.ok(tw, "no twinkle animation emitted");
+  assert.doesNotMatch(tw[0], /calcMode="discrete"/,
+    "twinkle steps — that is a strobe, not a breath");
+  assert.match(tw[0], /values="0;1;0;1;0" keyTimes="0;0\.25;0\.5;0\.75;1"/,
+    "twinkle is not two pulses at the quarter points");
+  /* Spread, not a fixed value: a fixed duration makes the field pulse in
+     unison like a heartbeat. Negative begin so glyphs are already mid-cycle at
+     load rather than staggering into life over the first seconds. */
   const durs = [...out.matchAll(/<animate [^>]*dur="([\d.]+)s"/g)].map((m) => Number(m[1]));
-  assert.ok(durs.length > 0 && Math.max(...durs) <= 0.8,
-    `slowest twinkle is ${Math.max(...durs)}s; over ~0.8s reads as steady`);
+  assert.ok(Math.min(...durs) < Math.max(...durs), "every twinkle shares one duration");
+  assert.match(out, /<animate [^>]*begin="-/, "twinkle begins are not negative");
 });
 
 test("ascii colour target selects on hue, not luminance", () => {
