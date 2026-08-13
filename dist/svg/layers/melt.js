@@ -41,8 +41,10 @@ const meltDrip = {
         const intPct = ctx.n("meltDrip", "intensity", 50) / 100;
         const lenPct = ctx.n("meltDrip", "dripLength", 50) / 100;
         const sd = ctx.n("meltDrip", "seed", 42) || 42;
-        /* Speed scales the flow duration: 50 is the neutral point. */
-        const speedF = 0.35 + (ctx.n("meltDrip", "speed", 50) / 100) * 1.3;
+        /* Speed scales the flow duration: 50 is the neutral point. Integer x100,
+           matching `35 + speed * 130 / 100` in LayersB.sol — Solidity truncates, so
+           the floor here is the mirror, not a rounding preference. */
+        const speedF = 35 + Math.floor(ctx.n("meltDrip", "speed", 50) * 130 / 100);
         const rand = lehmer(sd * 73 + cols * 41);
         const dripCount = Math.floor(cols * (0.8 + intPct * 1.0));
         let defs = "";
@@ -54,16 +56,44 @@ const meltDrip = {
             const maxLen = Math.round(sh * lenPct * (0.3 + rand() * 0.7));
             if (maxLen < 4)
                 continue;
-            /* Long cycle so drips last a while before restarting; a negative begin
-               puts every drip mid-animation at load instead of all starting together. */
-            const durN = (90 + rand() * 110) / speedF;
-            const delay = rand() * durN - durN * 0.85;
+            /* A RATE, not a duration — the cycle length comes from it and `flow`
+               below, once the distance is known.
+             *
+               Duration used to be a flat 90-200s whatever the distance, which made a
+               drip travel its 57-142px at well under 1.5 px/s: motionless to anyone
+               watching, and slower still for the short drips. Melt Streams, built the
+               same week, derives its cycle from distance (sh / 14-44 px/s) and does
+               visibly flow — the two siblings were 20-60x apart.
+      
+               The draw stays exactly here, and stays a single rand(), so the stream
+               feeding cx / dw / startY / maxLen / flow is untouched: every drip keeps
+               the position, width and length it had. Only what this number MEANS
+               changes, so the fix is timing-only and no drip moves on screen except
+               in time. */
+            const rate = 300 + Math.floor(rand() * 500); // px per second, x100
+            const delayR = Math.floor(rand() * 10000); // cycle fraction, x10000
             const xLeft = cx - Math.floor(dw / 2);
             const rx = Math.round(dw * 0.5);
             /* How far colour flows inside the strip, kept short and local so the drip
                samples near its own position. A long flow pulls distant, differently
                coloured regions in — bright red sky bleeding into a pinker area. */
             const flow = Math.min(maxLen, Math.round(sh * (0.06 + rand() * 0.09)));
+            /* Now the distance is known: ~7-47s a cycle at neutral speed, which reads
+               as ooze rather than a still frame. A negative begin puts every drip
+               mid-animation at load instead of all starting together.
+      
+               Both draws above are quantised so LayersB.sol mirrors them exactly,
+               with r.next(500) and r.next(10000) against the same Lehmer step. That
+               is as far as it goes: this layer's markup is NOT byte-identical across
+               the two, and was not before this change either. `flow` below rounds
+               half-up here and truncates on chain, so ~2 drips in 3 differ by one
+               pixel, and the durations derived from them differ with it; the two
+               sides also format to a different number of decimals (fx(_, 1) here,
+               Fmt.fx(_, 2) there). Measured on token 1 at 10 transfers: 11 of 33
+               drips agree, the rest are off by exactly 1px. Worth closing, but it is
+               a separate defect from the speed — see the note in LayersB.sol. */
+            const durN = flow * 10000 / (rate * speedF);
+            const delay = delayR * durN / 10000 - durN * 0.85;
             const clipId = ctx.id("c", i);
             defs += `<clipPath id="${clipId}"><rect x="${ix(xLeft)}" y="${ix(startY)}" width="${ix(dw)}" height="${ix(maxLen)}" rx="${ix(rx)}"/></clipPath>`;
             markup +=
@@ -163,7 +193,27 @@ const staircase = {
         /* Fixed pattern — Staircase has no Seed param, by design. */
         const rand = lehmer(20240607);
         const clusterCount = Math.min(50, Math.round(3 + density * 25));
-        const MAX = 260;
+        /* Block ceiling, and the layer's whole cost story.
+         *
+         * Each block paints TWO copies of the source for its treadmill, and each
+         * copy instantiates `laneLook` — so the ceiling is really a ceiling on
+         * filter evaluations, at roughly 80ms apiece. At Extreme this layer was
+         * making 112 blocks and therefore 224 of the document's 281 laneLook
+         * instantiations: 80% of them, from one effect. Stripping laneLook took a
+         * full Extreme composition from 25.6s to 2.1s, which is how much of the
+         * frame this ceiling governs.
+         *
+         * 260 was never reached — clusterCount x nBars tops out near 112 — so it
+         * capped nothing. 48 does, and measured on the same composition it takes
+         * the frame from ~20s to ~14.7s while leaving ~10 full clusters, enough
+         * for the swirl to still read as touching ribbons rather than scattered
+         * strips. Lower keeps paying (32 -> 11.7s, 20 -> 9.4s) if the density is
+         * ever worth trading away.
+         *
+         * Not the filter region: laneLook covers 1.92x the frame, and tightening
+         * it to 100% moved nothing (26.2s -> 24.8s). The cost is per-evaluation
+         * overhead, so only the COUNT is worth cutting. */
+        const MAX = 48;
         let defs = "";
         let blocks = "";
         let made = 0;

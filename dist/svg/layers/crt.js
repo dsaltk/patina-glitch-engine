@@ -64,15 +64,35 @@ const crtStatic = {
             `<feComponentTransfer in="satd">` +
             `<feFuncR type="linear" slope="1.15"/><feFuncG type="linear" slope="1.15"/><feFuncB type="linear" slope="1.15"/>` +
             `</feComponentTransfer></filter>` +
-            `<filter id="crtGain" color-interpolation-filters="sRGB"><feComponentTransfer>` +
+            /* Gain and bloom in ONE graph, both reading SourceGraphic.
+             *
+             * These were two filters on two sibling groups, each wrapping its own
+             * copy of the phosphor — and the phosphor is the single most expensive
+             * thing in the document: it redraws the picture through the whole
+             * treatment chain AND carries every layer re-parented into the tube. So
+             * switching CRT on doubled the heaviest content in the frame, and the
+             * bloom then blurred its copy on top of that.
+             *
+             * Inside one filter a `result` is computed once and read by as many
+             * primitives as want it, which is the only real "render once, reuse"
+             * SVG offers — a filter is otherwise re-evaluated per referencing
+             * element, so <use> of a filtered group shares nothing. The two branches
+             * fork off SourceGraphic and meet at feBlend.
+             *
+             * The bloom's group opacity folds into its own alpha slope: screen is
+             * commutative, so the merge order does not matter, but the bloom must
+             * carry its weight before the blend rather than after it. */
+            `<filter id="crtTube" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">` +
+            `<feComponentTransfer in="SourceGraphic" result="ctGain">` +
             `<feFuncR type="linear" slope="3"/><feFuncG type="linear" slope="3"/><feFuncB type="linear" slope="3"/>` +
-            `</feComponentTransfer></filter>` +
-            `<filter id="crtBloomF" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">` +
-            `<feGaussianBlur stdDeviation="${fx(P * (0.3 + glowP * 0.55))}"/>` +
-            `<feColorMatrix type="saturate" values="1.5"/>` +
-            `<feComponentTransfer>` +
+            `</feComponentTransfer>` +
+            `<feGaussianBlur in="SourceGraphic" stdDeviation="${fx(P * (0.3 + glowP * 0.55))}" result="ctB1"/>` +
+            `<feColorMatrix in="ctB1" type="saturate" values="1.5" result="ctB2"/>` +
+            `<feComponentTransfer in="ctB2" result="ctBloom">` +
             `<feFuncR type="linear" slope="${fx(bloomSlope)}"/><feFuncG type="linear" slope="${fx(bloomSlope)}"/><feFuncB type="linear" slope="${fx(bloomSlope)}"/>` +
-            `</feComponentTransfer></filter>`;
+            `<feFuncA type="linear" slope="${fx(0.5 + glowP * 0.5)}"/>` +
+            `</feComponentTransfer>` +
+            `<feBlend in="ctGain" in2="ctBloom" mode="screen"/></filter>`;
         if (stat > 0) {
             defs += `<filter id="crtNoise" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
                 `<feTurbulence type="fractalNoise" baseFrequency="0.012 0.55" numOctaves="2" seed="2" stitchTiles="stitch" result="cn">` +
@@ -97,28 +117,45 @@ const crtStatic = {
             `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#crtTriad)" style="mix-blend-mode:multiply"/>`;
         /* Both hints are compositing only — not one pixel moves. They exist because
            an animation that is not composited repaints everything under it, and
-           what is under these two is the phosphor: the whole treatment chain,
-           written twice for the main pass and the bloom. The refresh flicker
-           animates opacity on this group, and the static's turbulence animates
-           inside a screen-blended rect that shares it. Measured on Byte Bend, Slit
-           Scan and Pixel Distortion together at 719x949: 176 ms a frame without
-           them, 8 with. Chase this with a real Chromium build — the bundled
-           headless shell composites differently and shows none of it. */
-        let crt = `<g data-l="crtStatic" opacity="${fx(op)}"` +
-            (fl > 0 ? ` style="will-change:opacity"` : "") + `>`;
+           what is under these two is the phosphor: the whole treatment chain. The
+           refresh flicker animates opacity on this group, and the static's
+           turbulence animates inside a screen-blended rect that shares it. Measured
+           on Byte Bend, Slit Scan and Pixel Distortion together at 719x949: 176 ms
+           a frame without them, 8 with. Chase this with a real Chromium build — the
+           bundled headless shell composites differently and shows none of it. */
+        let crt = `<g data-l="crtStatic" opacity="${fx(op)}">`;
         crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000"/>`;
-        /* Gain is applied AFTER the dot mask: clipping a pure-channel dot keeps its
-           hue pure, where boosting first clipped bright channels and skewed colour. */
-        crt += `<g filter="url(#crtGain)"><g style="isolation:isolate">${phosphor}</g></g>`;
-        crt += `<g style="mix-blend-mode:screen" opacity="${fx(0.5 + glowP * 0.5)}"><g filter="url(#crtBloomF)"><g style="isolation:isolate">${phosphor}</g></g></g>`;
+        /* One phosphor, one filter. Gain is applied AFTER the dot mask: clipping a
+           pure-channel dot keeps its hue pure, where boosting first clipped bright
+           channels and skewed colour. #crtTube does the bloom off the same raster
+           rather than a second copy of everything above. */
+        crt += `<g filter="url(#crtTube)"><g style="isolation:isolate">${phosphor}</g></g>`;
         if (stat > 0) {
             crt += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#crtNoise)" ` +
                 `style="mix-blend-mode:screen;will-change:transform" opacity="${fx(stat * 0.22, 3)}"/>`;
         }
         if (fl > 0) {
-            const lo = op * (1 - fl * 0.22);
-            const mid = op * (1 - fl * 0.1);
-            crt += `<animate attributeName="opacity" values="${fx(op)};${fx(lo, 3)};${fx(op)};${fx(mid, 3)};${fx(op)}" dur="0.13s" repeatCount="indefinite"/>`;
+            /* The refresh flicker dims the tube from INSIDE, instead of animating the
+               opacity of the group that covers the frame.
+             *
+             * It used to animate this group's own opacity. The group is the whole CRT
+             * render — an opaque face with the picture rebuilt through the phosphor —
+             * so every dip let the un-CRT'd image beneath bleed through, and the frame
+             * swung between two entirely different renderings several times a second.
+             * That is what read as the whole image glitching rather than a tube
+             * flickering, and it was worst at Extreme where the parameter is highest.
+             *
+             * A black rect painted last darkens the phosphor and reveals nothing. The
+             * amplitude is also pulled back: at 0.13s this is ~8Hz across the entire
+             * frame, which is both harsher than a real refresh and the band where
+             * full-field luminance flicker is worth being careful about.
+             *
+             * The group no longer animates, so it rasterises once and the compositor
+             * only re-composites this rect — cheaper than the hint it replaces. */
+            const dip = fl * 0.12;
+            crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000" opacity="0" style="will-change:opacity">` +
+                `<animate attributeName="opacity" values="0;${fx(dip, 3)};0;${fx(dip * 0.45, 3)};0" ` +
+                `dur="0.13s" repeatCount="indefinite"/></rect>`;
         }
         crt += `</g>`;
         return { defs, overlay: `\n  ${crt}` };

@@ -10,7 +10,7 @@
  * the picture, and several layers reference its filters.
  */
 import { fx, ix, escAttr, clamp } from "./fmt.js";
-import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, } from "./context.js";
+import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL, } from "./context.js";
 import { LAYERS } from "./layers/index.js";
 /** Channel-isolating colour matrices, shared by the base split and the CRT. */
 const CH = {
@@ -71,7 +71,7 @@ export function buildSVG(opts) {
             /* Provisional: the look attributes and the treated source are resolved
                below, once the base chain is complete. Layers that need them declare
                `crtAware` or `samplesTreated` and read the second pass. */
-            layerLook: "", laneLook: "", mainFilter: "", src: SRC,
+            layerLook: "", laneLook: "", mainFilter: "", src: SRC, srcFull: SRC,
         });
         let out;
         try {
@@ -169,7 +169,7 @@ export function buildSVG(opts) {
     /* Emitted for the melt family, and also when the treated-picture gate below
        goes lite — the gate then carries this look, and without the def it would
        silently drop the channel split from every mask. */
-    const laneNeeded = ["meltDrip", "meltStreams", "staircase"].some(on) ||
+    const laneNeeded = ["meltDrip", "meltStreams", "staircase", "mapCollage"].some(on) ||
         (chainParts.length >= 2 && LAYERS.some((l) => l.samplesTreated === true && on(l.key)));
     if (lanePrims !== "" && laneNeeded) {
         defs += `<filter id="laneLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">${lanePrims}</filter>`;
@@ -189,6 +189,17 @@ export function buildSVG(opts) {
        keys, so declaring the flag on a layer is the whole change. `Renderer.sol`
        has to spell the same set out as a bitmask, and a test compares the two. */
     const src = "#srcT";
+    /* Layers that REDRAW the frame rather than masking through it. Kept as a
+       list because both sides must agree on whether #srcTF exists from the
+       enabled set alone, exactly as for #srcT. */
+    /* Layers that read the fuller gate: the two that REDRAW the frame, and the
+       two that DERIVE light from it. A glow painting after Halftone still traced
+       the plain picture and screened that over the dots — landing on top is not
+       the same as responding to what is there. */
+    const REDRAWS = ["dotScreen", "pixelate", "edgeGlow", "liquidGlow", "noiseMask"];
+    /* Safe unconditionally: every REDRAWS layer declares samplesTreated, so the
+       gate below is emitted whenever one of them is on. */
+    const srcFull = SRC_FULL;
     /* Tier rule: one treatment fragment keeps the full look in the gate; two or
        more drop the chain from it. Every reference to #srcT re-evaluates the
        look it carries, and the samplesTreated overlays reference it up to three
@@ -211,6 +222,37 @@ export function buildSVG(opts) {
            twin, #mirPicL. */
         defs += `<g id="srcT"><use href="${SRC}"${srcTLite ? laneLook : lookAttr}/>` +
             (on("mirror") ? `<use href="${srcTLite ? MIRROR_PIC_LITE : MIRROR_PIC}"/>` : "") + `</g>`;
+        /* The fuller gate, for layers that REDRAW the frame instead of masking
+           through it. Block Corrupt, Data Mosh and Frequency Mod paint at order 2,
+           beneath everything that consumes a gate, and a redraw sourced from `#srcT`
+           repaints over them — ASCII's glyphs erased the corrupted blocks, and
+           Pixelate's mosaic put the pristine photograph back over a Frequency Mod
+           replacement that was meant to be total.
+    
+           It is defined separately rather than folded into `#srcT` because the two
+           are consumed at very different rates: `#srcT` six times in a heavy
+           composition, this twice. Folding these three into `#srcT` was measured at
+           2.3x on a full Extreme frame — the same picture, rendered four more times
+           than anything looks at. Emitted only when a layer that redraws is on, and
+           the reference is a fixed string either way, so the contract threads it
+           from the enabled set without a second pass. */
+        if (REDRAWS.some(on)) {
+            /* Block Corrupt and Data Mosh only — the layers that ADD to the picture.
+               Frequency Mod is deliberately NOT here even though it also paints at
+               order 2, because it REPLACES the frame: it lays an opaque backdrop and
+               rebuilds the picture out of lines. A redraw that samples that is not
+               reproducing the picture, it is reproducing the replacement — Pixelate
+               mosaiced the line field into flat cyan blocks, carrying none of the
+               channel split or colour slopes, and the artwork underneath was gone.
+      
+               So the distinction is add versus replace, not order. A layer that adds
+               belongs in a redraw's source; a layer that replaces belongs on top of
+               it, which is where the order already puts it. */
+            defs += `<g id="${SRC_FULL.slice(1)}"><use href="#srcT"/>` +
+                (on("blockCorrupt") ? `<use href="${BLOCK_PIC}"/>` : "") +
+                (on("dataMosh") ? `<use href="${MOSH_PIC}"/>` : "") +
+                (on("halftoneRegions") ? `<use href="${HALFTONE_PIC}"/>` : "") + `</g>`;
+        }
     }
     /* ── the base image stack ────────────────────────────────────────────── */
     /* One instance of #glitchLook IS the split base stack. This used to be three
@@ -231,9 +273,10 @@ export function buildSVG(opts) {
        the ones that paint their own copies of the source — are re-emitted now
        that #glitchLook exists. The rest reuse what the first pass produced. */
     for (const { layer, out: first } of emissions) {
-        const reEmit = layer.crtAware === true || layer.samplesTreated === true;
+        const reEmit = layer.crtAware === true || layer.samplesTreated === true
+            || layer.readsLook === true;
         const out = reEmit
-            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, laneLook, mainFilter, additive, src }))
+            ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, laneLook, mainFilter, additive, src, srcFull }))
             : first;
         if (out.defs)
             defs += out.defs;

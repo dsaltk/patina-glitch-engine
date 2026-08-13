@@ -53,13 +53,30 @@ const liquidFlow = {
         const sat = 1.2 + irid * 2.2;
         const mix = irid * 0.55; // rainbow sheen over the image colours
         const mistOp = mist * 0.3;
-        /* The shared edge extraction, verbatim in both filters: the film shows the
-           light at rest, the wisps displace the same light in flight. */
-        const edge = `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgRaw"/>` +
-            `<feColorMatrix in="edgRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 -0.10" result="hA"/>` +
-            `<feComponentTransfer in="hA" result="hMask"><feFuncA type="linear" slope="${fx(lnSlope)}" intercept="0"/></feComponentTransfer>` +
-            `<feComposite in="SourceGraphic" in2="hMask" operator="in" result="edgC0"/>` +
-            `<feComponentTransfer in="edgC0" result="edgC">` +
+        /* The shared edge extraction, verbatim in all four filters: the film shows
+           the light at rest, the wisps displace the same light in flight.
+    
+           Every primitive is pinned to the PICTURE's bounds rather than the filter
+           region. These filters run at 120% x 120% so the wisps have room to drift
+           into, but the edge extraction has nothing to say out there: SourceGraphic
+           is transparent beyond the artwork, so a convolution over that margin
+           computes zeros at 44% of the total fill. Clipping it is exact, not a
+           trade — the displacement downstream keeps the full region and can still
+           carry light out into it.
+    
+           This is the layer's hot spot by a wide margin. Ablated on the built
+           markup, neutering the four feConvolveMatrix calls took liquidFlow from
+           10.1s to 1.8s; morphology was 15%, blur 49%, and all five turbulences
+           together measured nothing at all. An earlier reading blamed morphology,
+           but replacing it with a flood orphaned the edge chain feeding it, so
+           Blink culled the convolve and the saving was booked to the wrong
+           primitive. Ablate by clipping cost, not by cutting the graph. */
+        const EDGE_BOX = ` x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"`;
+        const edge = `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0"${EDGE_BOX} result="edgRaw"/>` +
+            `<feColorMatrix in="edgRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 -0.10"${EDGE_BOX} result="hA"/>` +
+            `<feComponentTransfer in="hA"${EDGE_BOX} result="hMask"><feFuncA type="linear" slope="${fx(lnSlope)}" intercept="0"/></feComponentTransfer>` +
+            `<feComposite in="SourceGraphic" in2="hMask" operator="in"${EDGE_BOX} result="edgC0"/>` +
+            `<feComponentTransfer in="edgC0"${EDGE_BOX} result="edgC">` +
             `<feFuncR type="linear" slope="1.05"/><feFuncG type="linear" slope="1.05"/><feFuncB type="linear" slope="1.05"/>` +
             `</feComponentTransfer>`;
         /* The film: edge light plus the iridescent sheen, at a hue fixed from the
@@ -94,6 +111,11 @@ const liquidFlow = {
            rainbow that used to rotate in time steps across the states instead. */
         /* [spread × D, brightness] — birth, mid-flight, dissolve; the amplitudes
            are the old fade curve sampled at those three points. */
+        /* Eight directions, picked by seed. Integer-only — no trig, so Solidity
+           reaches the same two numbers. Water mostly runs down, so the table is
+           weighted that way rather than being a full compass. */
+        const DIRS = [[0, 1], [1, 1], [-1, 1], [1, 1], [0, 1], [-1, 1], [1, 0], [-1, 0]];
+        const dir = DIRS[fseed % 8];
         const SPREADS = [[0.3, 0.95], [1.05, 0.85], [1.9, 0.5]];
         const wispDefs = SPREADS.map(([s, amp], i) => `<filter id="liqW${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
             edge +
@@ -153,9 +175,29 @@ const liquidFlow = {
             overlay: `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity" opacity="${fx(ctx.additive)}">` +
                 `<animate attributeName="opacity" values="${fx(ctx.additive)};${fx(ctx.additive * 0.55)};${fx(ctx.additive)}" dur="${fx(T)}s" repeatCount="indefinite"/>` +
                 `<use href="${SRC}" filter="url(#liqFilm)"/></g>` +
-                SPREADS.map((_, i) => `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity" opacity="${fx(ctx.additive)}">` +
-                    wispPulse(i) +
-                    `<use href="${SRC}" filter="url(#liqW${i})"/></g>`).join(""),
+                SPREADS.map(([s], i) => {
+                    /* The wisps TRAVEL, they do not only crossfade.
+                     *
+                     * The flight was three static spread-states dissolving into one
+                     * another, on the theory that dissolve-advance would read as drift
+                     * under the blur. It does not — it reads as a pulse, and the water
+                     * looked frozen. Each state now also translates along a seeded flow
+                     * direction over its own lifecycle, further the wider it has already
+                     * spread, so the light is visibly leaving the contour it was born on.
+                     *
+                     * The transform is on the GROUP, outside the filter: the state's
+                     * raster is cached and the compositor moves it, which is the same
+                     * trick the melt family uses. Animating inside the filter would
+                     * re-evaluate the whole graph every tick — the exact cost this
+                     * layer was restructured to escape. */
+                    const travel = Math.round(D * (0.35 + s * 0.45));
+                    return `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity,transform" opacity="${fx(ctx.additive)}">` +
+                        wispPulse(i) +
+                        `<animateTransform attributeName="transform" type="translate" ` +
+                        `values="0,0;${ix(dir[0] * travel)},${ix(dir[1] * travel)}" ` +
+                        `dur="${fx(Tb)}s" begin="${fx(-(Tb * i) / 3, 2)}s" repeatCount="indefinite"/>` +
+                        `<use href="${SRC}" filter="url(#liqW${i})"/></g>`;
+                }).join(""),
         };
     },
 };

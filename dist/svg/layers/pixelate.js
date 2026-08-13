@@ -36,7 +36,7 @@
  */
 import { fx, ix } from "../fmt.js";
 import { lehmer } from "../build.js";
-import { SRC } from "../context.js";
+import { SRC, HALFTONE_KEEPOUT, FREQ_TINT } from "../context.js";
 /** Rec.601 luminance into RGB, alpha passed through. */
 const LUMA = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
 /* Cell size at the artwork's own resolution. The original settled on 8 after
@@ -71,7 +71,12 @@ const BAND_X = 30;
 const BAND_Y = 18;
 const pixelate = {
     key: "pixelate",
-    order: 12,
+    /* Above Liquid Glow (13) and Glow / Bloom (15): the mosaic is a redraw of
+       the frame, so anything painted after it survives a treatment meant to
+       cover everything. The colour layers belong underneath. */
+    order: 16,
+    /* Reads ctx.srcFull, so it must be re-emitted once the gate is nameable. */
+    samplesTreated: true,
     emit(ctx) {
         const { sw, sh, scale } = ctx;
         const coverage = ctx.n("pixelate", "coverage", 35);
@@ -79,6 +84,33 @@ const pixelate = {
         const zone = ctx.s("pixelate", "zone", "anywhere");
         const seed = ctx.n("pixelate", "seed", 7) || 7;
         const rand = lehmer(seed * 733 + 11);
+        /* Tinted to whatever Frequency Mod picked.
+         *
+         * A mosaic in the picture's own colours sitting on a frame Frequency Mod
+         * has rebuilt in cyan reads as two unrelated effects stacked, which is what
+         * it looked like. Luminance times the tint is a duotone: the blocks keep
+         * every tonal step the picture had and land in one colour family, which is
+         * "tones of cyan" exactly.
+         *
+         * Only when Frequency Mod is actually on AND picked a colour — its `image`
+         * option keeps the picture's own colours, so there is nothing to match and
+         * the mosaic stays untinted. Integer slopes out of 255, so Solidity reaches
+         * the same string. */
+        const fm = ctx.effects.freqMod;
+        const tint = fm?.enabled ? FREQ_TINT[String(fm.params.color ?? "cyan")] ?? null : null;
+        const tintPrims = tint
+            ? `<feColorMatrix in="pxMos" type="matrix" values="${LUMA}" result="pxLum"/>` +
+                `<feComponentTransfer in="pxLum">` +
+                /* Thousandths, FLOORED — Solidity divides integers and truncates, and
+                   `fx` rounds. 57/255 is 0.2235, which rounds to 0.224 here and
+                   truncates to 0.223 there: the two implementations would tint green
+                   and blue differently, and nothing would catch it because the
+                   differential test compares parameters and draw counts, not markup. */
+                `<feFuncR type="linear" slope="${fx(Math.floor((tint[0] * 1000) / 255) / 1000, 3)}"/>` +
+                `<feFuncG type="linear" slope="${fx(Math.floor((tint[1] * 1000) / 255) / 1000, 3)}"/>` +
+                `<feFuncB type="linear" slope="${fx(Math.floor((tint[2] * 1000) / 255) / 1000, 3)}"/>` +
+                `</feComponentTransfer>`
+            : "";
         const block = Math.max(4, Math.floor((CELL * scale * 10 + 5) / 10));
         /* A 2px dot in the middle of each cell, grown until it fills it. */
         const dot = Math.floor((block - 2) / 2);
@@ -122,7 +154,8 @@ const pixelate = {
             `width="${ix(block)}" height="${ix(block)}" result="d2"/>` +
             `<feTile in="d2" result="grid"/>` +
             `<feComposite in="SourceGraphic" in2="grid" operator="in" result="dots"/>` +
-            `<feMorphology in="dots" operator="dilate" radius="${ix(grow)}"/>` +
+            `<feMorphology in="dots" operator="dilate" radius="${ix(grow)}"${tintPrims ? ' result="pxMos"' : ""}/>` +
+            `${tintPrims}` +
             `</filter>` +
             /* Detail. Blur the luminance and take the distance back to it: flat
                regions sit on their own average and cancel, edges and texture do not.
@@ -170,8 +203,17 @@ const pixelate = {
             clips = `<clipPath id="pxZ">${rects}</clipPath>`;
             zoneAttr = ` clip-path="url(#pxZ)"`;
         }
-        let overlay = `\n  <g data-l="pixelate" style="image-rendering:pixelated"${zoneAttr}>` +
-            `<g mask="url(#pxDM)" ${FLICKER_LAYER}><use href="${SRC}" filter="url(#pxM)"/></g>`;
+        /* Stay off Halftone's screened patches.
+           Halftone inks the picture in place and leaves the gaps, which is why it
+           survives being composited under later layers. Pixelate does not
+           composite — it REDRAWS its region — so wherever the two met the screen
+           was simply erased. Halftone publishes the union of its patches as a
+           keep-out mask; honouring it costs one attribute and nothing when
+           Halftone is off. */
+        const keepOut = ctx.effects.halftoneRegions?.enabled
+            ? ` mask="url(${HALFTONE_KEEPOUT})"` : "";
+        let overlay = `\n  <g data-l="pixelate" style="image-rendering:pixelated"${zoneAttr}${keepOut}>` +
+            `<g mask="url(#pxDM)" ${FLICKER_LAYER}><use href="${ctx.srcFull}" filter="url(#pxM)"/></g>`;
         /* Blocks that snap between lighter and darker than their neighbours, each
            on its own phase, inside the same gate as the mosaic so they never fire
            over untouched picture. calcMode="discrete" is what makes them snap

@@ -15,17 +15,17 @@ CRT Static,crtStatic,Glow,glow,0,100,65,40,60,50,70,60,80,65,95,yes,
 CRT Static,crtStatic,RGB Shift,shift,0,100,30,10,25,20,40,30,55,40,75,yes,
 CRT Static,crtStatic,Static,static,0,8,4,1,3,2,4,3,6,4,8,yes,
 CRT Static,crtStatic,Flicker,flicker,0,100,30,10,25,20,40,30,55,40,75,yes,
-Data Mosh,dataMosh,Block Size,blockSize,2,60,16,2,15,10,35,20,50,6,24,yes,"Slight was rr(45,65) — clamped to slider max 60"
-Data Mosh,dataMosh,Shift,shift,5,120,40,5,15,5,20,10,30,50,120,yes,Slight/Medium presets went below slider min 5 — raised
-Data Mosh,dataMosh,Corruption,corruption,10,100,50,10,10,10,18,15,30,60,100,yes,Slight/Medium presets went below slider min 10 — raised
-Pixel Distortion,pixelDistortion,Intensity,intensity,1,100,20,4,10,6,14,10,22,8,25,yes,
-Pixel Distortion,pixelDistortion,Frequency,frequency,1,50,10,3,7,4,9,5,12,5,15,yes,
+Data Mosh,dataMosh,Block Size,blockSize,2,60,16,8,18,18,30,30,45,45,60,yes,"Slight was rr(45,65) — clamped to slider max 60"
+Data Mosh,dataMosh,Shift,shift,5,120,40,10,20,20,35,35,60,60,120,yes,Slight/Medium presets went below slider min 5 — raised
+Data Mosh,dataMosh,Corruption,corruption,10,100,50,12,20,20,35,35,60,60,100,yes,Slight/Medium presets went below slider min 10 — raised
+Pixel Distortion,pixelDistortion,Intensity,intensity,1,100,20,4,10,6,14,35,70,70,100,yes,
+Pixel Distortion,pixelDistortion,Frequency,frequency,1,50,10,3,7,4,9,20,35,35,50,yes,
 Channel Corruption,colorChannel,Red,redBoost,-100,100,0,-5,9,-7,11,-25,40,-45,70,yes,Hard steps well clear of Medium so the two levels never read alike
 Channel Corruption,colorChannel,Green,greenBoost,-100,100,0,-9,5,-11,7,-35,25,-60,40,yes,Hard steps well clear of Medium so the two levels never read alike
 Channel Corruption,colorChannel,Blue,blueBoost,-100,100,0,-7,7,-9,9,-30,30,-55,55,yes,Hard steps well clear of Medium so the two levels never read alike
-Block Corrupt,blockCorrupt,Density,density,5,150,40,5,7,5,12,12,25,60,120,yes,Slight preset dipped below slider min 5 — raised
-Block Corrupt,blockCorrupt,Max Size,maxSize,4,80,30,4,7,5,12,12,22,35,70,yes,Slight preset dipped below slider min 4 — raised
-Block Corrupt,blockCorrupt,Spread,spread,5,200,60,5,12,8,20,18,40,80,180,yes,
+Block Corrupt,blockCorrupt,Density,density,5,150,40,8,15,15,28,28,55,55,120,yes,Slight preset dipped below slider min 5 — raised
+Block Corrupt,blockCorrupt,Max Size,maxSize,4,80,30,6,12,12,20,20,35,35,70,yes,Slight preset dipped below slider min 4 — raised
+Block Corrupt,blockCorrupt,Spread,spread,5,200,60,12,22,22,40,40,80,80,180,yes,
 Block Corrupt,blockCorrupt,Seed,seed,1,99,17,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
 Mirror,mirror,Position,position,10,90,50,30,70,30,70,30,70,30,70,yes,Level-independent today
 VHS Tracking,vhsTracking,Intensity,intensity,1,100,40,12,24,15,30,25,50,60,100,yes,
@@ -34,7 +34,7 @@ VHS Tracking,vhsTracking,Color Bleed,bleed,0,100,50,12,26,15,30,25,50,60,100,yes
 Halftone Regions,halftoneRegions,Regions,regionCount,1,20,5,1,2,2,5,4,9,7,15,yes,
 Halftone Regions,halftoneRegions,Dot Size,dotSize,3,80,10,4,8,6,14,12,28,30,70,yes,
 Halftone Regions,halftoneRegions,Coverage,coverage,5,100,40,10,20,20,35,35,60,60,100,yes,
-Byte Bend,byteBend,Intensity,intensity,1,100,40,8,18,10,30,30,50,70,100,yes,Low (10-30) at Medium so it sits under Oil Slick; stronger from Hard up
+Byte Bend,byteBend,Intensity,intensity,1,100,40,8,18,10,30,30,50,70,100,yes,Low (10-30) at Medium; stronger from Hard up
 Byte Bend,byteBend,Chunk Size,chunkSize,1,50,15,3,8,5,12,10,20,25,50,yes,
 Byte Bend,byteBend,Diagonal,diagonal,0,100,50,15,30,20,40,35,60,60,100,yes,
 Melt / Drip,meltDrip,Intensity,intensity,1,100,50,15,30,25,45,45,70,50,85,yes,
@@ -64,9 +64,9 @@ Liquid Flow,liquidFlow,Density,holo,0,100,65,35,55,45,70,55,80,65,100,yes,
 Liquid Flow,liquidFlow,Mist,haze,0,100,45,15,35,25,45,35,60,45,80,yes,High values read as fog
 Liquid Flow,liquidFlow,Speed,speed,1,100,50,35,65,35,65,35,65,35,65,yes,Level-independent today
 Liquid Flow,liquidFlow,Seed,seed,1,99,7,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
-Staircase,staircase,Block Size,blockSize,8,50,28,,,10,25,,,8,20,yes,Medium capped at 25
-Staircase,staircase,Density,density,1,100,45,,,20,55,,,60,100,yes,Medium capped at 55
-Pixelate,pixelate,Coverage,coverage,10,45,35,,,12,22,20,32,40,45,yes,Small at Medium — it is banded to the edges there
+Staircase,staircase,Block Size,blockSize,8,50,28,8,15,15,22,22,35,35,50,yes,
+Staircase,staircase,Density,density,1,100,45,20,35,35,50,50,75,75,100,yes,
+Pixelate,pixelate,Coverage,coverage,10,45,35,,,12,20,20,30,30,40,yes,Small at Medium — it is banded to the edges there
 Pixelate,pixelate,Threshold,threshold,5,60,28,,,,,,,,,yes,No range set — keeps this default when the effect turns on
 Pixelate,pixelate,Seed,seed,1,99,7,,,1,99,1,99,1,99,yes,Pure randomiser
 Displacement Map,displacementMap,Intensity,intensity,1,100,30,5,12,8,16,18,32,40,80,yes,"Kept gentle — it appears often now, so it reads as a nudge not a warp"
@@ -81,7 +81,7 @@ Liquid Glow,liquidGlow,Speed,speed,10,100,50,,,,,,,,,yes,No range set — keeps 
 ASCII Art,dotScreen,Density,density,1,100,60,35,55,40,60,45,70,55,85,yes,
 ASCII Art,dotScreen,Letter Size,dotSize,0.5,2,2,1,2,1,2,2,2,2,2,yes,Slider max is 2 (step 0.5); Hard/Extreme presets asked for 3 — clamped
 ASCII Art,dotScreen,Contrast,contrast,1,100,40,30,50,35,55,40,65,45,75,yes,
-ASCII Art,dotScreen,Color Range,coverage,1,40,20,8,18,12,24,18,32,24,40,yes,Colour-match radius
+ASCII Art,dotScreen,Color Range,coverage,1,40,20,8,18,12,22,16,26,18,30,yes,Colour-match radius
 ASCII Art,dotScreen,Flicker,flicker,0,100,50,60,85,65,90,70,95,75,100,yes,
 ASCII Art,dotScreen,Color Pick,seed,1,99,7,1,99,1,99,1,99,1,99,yes,Pure randomiser — picks which dominant colour
 Noise Mask,noiseMask,Threshold,threshold,5,95,45,80,95,65,85,50,70,35,55,yes,"Strongest at Slight, eased down each level"

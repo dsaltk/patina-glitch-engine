@@ -32,9 +32,13 @@ const noiseMask = {
     /* Order 7: above the CRT layer, on request. Its grain is a copy of the image,
        so over the tube it reads undotted — deliberate. To put it back inside the
        phosphor render, return `crtInner` instead of `overlay` when ctx.crtOn. */
-    order: 7,
+    /* Order 17 — LAST of everything. It sat at order 7, which painted it
+       BEFORE Scan Lines, Liquid Flow, ASCII, Liquid Glow, Map Collage,
+       Glow / Bloom and Pixelate — so the wash and the grain covered a
+       seven-layer-old version of the frame rather than the one on screen. */
+    order: 17,
     emit(ctx) {
-        const { sw, sh, src } = ctx;
+        const { sw, sh, src, srcFull } = ctx;
         const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
         const amount = ctx.n("noiseMask", "amount", 70) / 100;
         const freq = 0.35 + (ctx.n("noiseMask", "grain", 50) / 100) * 1.05;
@@ -59,9 +63,14 @@ const noiseMask = {
             `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
             `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>` +
             `<feComposite in="boosted" in2="spk" operator="in"/></filter>`;
-        const overlay = `\n  <g mask="url(#nmMask)">` +
+        const overlay = `\n  <g data-l="noiseMask" mask="url(#nmMask)">` +
             `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="#08080c" opacity="${fx(darkOp)}"/>` +
-            `<use href="${src}" filter="url(#nmGrain)"/></g>`;
+            /* srcFull, not src: the grain is coloured FROM the picture, and this
+                 paints last — over everything beneath, including Block Corrupt, Data Mosh and Halftone. Reading
+                 the lean gate meant it laid a grainy copy of the plain picture over all
+                 of them, which read as the image being restored rather than corrupted
+                 further. */
+            `<use href="${srcFull}" filter="url(#nmGrain)"/></g>`;
         return { defs, overlay };
     },
 };

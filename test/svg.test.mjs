@@ -245,17 +245,29 @@ test("halftone radius comes from the picture, not from a parameter", () => {
   const out = halftone();
   assert.match(out, /<filter id="htT"[\s\S]*?slope="-40"/, "no threshold turning the sum into ink");
   const mask = out.match(/<mask id="htM\d"[\s\S]*?<\/mask>/)[0];
-  assert.match(mask, /filter="url\(#htQ\d\)"/, "the screen never reads the picture's brightness");
+  assert.match(mask, /filter="url\(#htF\d\)"/, "the screen never reads the picture's brightness");
   assert.match(mask, /fill="url\(#htS\d\)" opacity="0.5"/, "the spot ramp is not averaged with it");
 
-  /* And that brightness is the CELL's, not the pixel's: htQ has to tile and
-     dilate before it takes luminance. Thresholding raw luminance makes the ink
-     follow the picture's contours, and the screen comes out as irregular blobs
-     rather than dots — visible only under magnification. */
-  const q = out.match(/<filter id="htQ\d"[\s\S]*?<\/filter>/)[0];
-  assert.match(q, /<feTile/, "htQ takes luminance per pixel, not per cell");
-  assert.ok(q.indexOf("feMorphology") < q.indexOf("feColorMatrix"),
-    "htQ takes luminance before flattening the cell, which defeats the point");
+  /* And that brightness is the CELL's, not the pixel's: the mosaic has to tile
+     and dilate before luminance is taken. Thresholding raw luminance makes the
+     ink follow the picture's contours, and the screen comes out as irregular
+     blobs rather than dots — visible only under magnification.
+     The ordering now spans two filters: htF flattens the cell, htT takes the
+     luminance. */
+  const f = out.match(/<filter id="htF\d"[\s\S]*?<\/filter>/)[0];
+  assert.match(f, /<feTile/, "the mosaic never tiles, so brightness is per pixel");
+  assert.match(f, /<feMorphology/, "the mosaic never fills the cell");
+  const t = out.match(/<filter id="htT"[\s\S]*?<\/filter>/)[0];
+  assert.ok(t.indexOf("feColorMatrix") < t.indexOf("feComponentTransfer"),
+    "htT thresholds before taking luminance, which thresholds colour not brightness");
+
+  /* One mosaic per ruling, not two. htF and a near-identical htQ used to be
+     built per bucket, and a mosaic ends in feMorphology — the most expensive
+     primitive in the spec, running full-frame with no subregion. Three buckets
+     meant six dilates where three do. Folding the luminance into htT is exact
+     (luma is linear, and the ramp it averages with is already greyscale), so
+     nothing about the ink changed; only the cost did. */
+  assert.doesNotMatch(out, /id="htQ/, "the duplicated mosaic is back — six dilates where three do");
 
   /* Coverage moves patch size only; it must not reach the dots. Comparing the
      two renders' radii directly would compare different things — the seed
@@ -296,8 +308,12 @@ test("halftone keeps colour in the gaps", () => {
   const eff = core.initEffects();
   eff.halftoneRegions.enabled = true;
   const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
-  const layer = out.match(/<g data-l="halftone">([\s\S]*?)<\/g><\/g>/);
-  assert.ok(layer, "halftone layer not found");
+  /* The body lives in defs as #htPic now, referenced where it paints and again
+     inside the fuller gate so Edge Glow and Liquid Glow can see the dots. */
+  const layer = out.match(/<g id="htPic">([\s\S]*?)<\/g><\/g>/);
+  assert.ok(layer, "halftone body not found");
+  assert.match(out, /<g data-l="halftone"><use href="#htPic"\/><\/g>/,
+    "halftone no longer paints through its referenceable body");
   const opaque = /fill="#0a0a0f"(?![^>]*opacity)/.test(layer[1]);
   assert.ok(!opaque, "halftone paints an opaque backdrop, erasing the colour beneath");
 });
@@ -352,21 +368,37 @@ test("image-gated layers sample the picture as displayed", () => {
 
   assert.match(out, /<g id="srcT"><use href="#srcImg" filter="url\(#glitch(Main|Look)\)"\/><\/g>/,
     "no treated source defined while a base chain is running");
-  for (const [name, re] of [
-    ["ascii region gate", /<mask id="asRM"[^>]*><use href="([^"]+)"/],
-    ["ascii band gate", /<mask id="asB0"[^>]*><use href="([^"]+)"/],
-    ["ascii glyphs", /<g mask="url\(#asM\)"[^>]*><use href="([^"]+)"/],
-    ["noise mask", /<mask id="nmMask"[^>]*><use href="([^"]+)"/],
-    ["noise grain", /<use href="([^"]+)" filter="url\(#nmGrain\)"/],
-    ["edge glow", /<g data-l="edgeGlow"[^>]*><use href="([^"]+)"/],
-    ["liquid glow", /<g data-l="liquidGlow"[^>]*><use href="([^"]+)"/],
-    ["blue screen", /<mask id="bsMask"[^>]*><use href="([^"]+)"/],
-    ["glow bloom", /<use href="([^"]+)"[^>]*filter="url\(#glowFilter\)"/],
-    ["glow bloom sharp", /<use href="([^"]+)"[^>]*filter="url\(#glowFilterSharp\)"/],
+  /* Two gates, by what the layer is asking. A MASK wants geometry — where is
+     the picture — and takes the lean `#srcT`. A layer that REDRAWS the frame,
+     or DERIVES light from it, wants substance — what is actually on screen —
+     and takes `#srcTF`, which also carries the order-2 bodies (Block Corrupt,
+     Data Mosh, Halftone).
+
+     The glows are the derive case: painting after Halftone only decides where
+     their light LANDS, and sampling #srcT meant they traced the plain picture
+     and screened that over the dots instead of responding to them.
+     Sampling #srcImg is the bug either way: the mask lands on geometry the
+     chain already moved. Keeping masks off #srcTF is not fussiness — it is
+     four fewer renders of those bodies on a heavy frame. */
+  for (const [name, re, want] of [
+    ["ascii region gate", /<mask id="asRM"[^>]*><use href="([^"]+)"/, "#srcT"],
+    ["ascii band gate", /<mask id="asB0"[^>]*><use href="([^"]+)"/, "#srcT"],
+    ["ascii glyphs", /<g mask="url\(#asM\)"[^>]*><use href="([^"]+)"/, "#srcTF"],
+    /* The mask wants geometry, so it keeps the lean gate; the GRAIN is
+       coloured from the picture and paints at order 7 over Block Corrupt, Data
+       Mosh and Halftone, so it takes the fuller one — reading #srcT laid a
+       grainy copy of the plain picture over all of them. */
+    ["noise mask", /<mask id="nmMask"[^>]*><use href="([^"]+)"/, "#srcT"],
+    ["noise grain", /<use href="([^"]+)" filter="url\(#nmGrain\)"/, "#srcTF"],
+    ["edge glow", /<g data-l="edgeGlow"[^>]*><use href="([^"]+)"/, "#srcTF"],
+    ["liquid glow", /<g data-l="liquidGlow"[^>]*><use href="([^"]+)"/, "#srcTF"],
+    ["blue screen", /<mask id="bsMask"[^>]*><use href="([^"]+)"/, "#srcT"],
+    ["glow bloom", /<use href="([^"]+)"[^>]*filter="url\(#glowFilter\)"/, "#srcT"],
+    ["glow bloom sharp", /<use href="([^"]+)"[^>]*filter="url\(#glowFilterSharp\)"/, "#srcT"],
   ]) {
     const m = out.match(re);
     assert.ok(m, `${name} did not paint`);
-    assert.equal(m[1], "#srcT", `${name} samples the untreated picture`);
+    assert.equal(m[1], want, `${name} samples ${m[1]}, expected ${want}`);
   }
 
   /* And nothing is defined when nothing reads it. */
@@ -460,11 +492,24 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
   assert.match(out, /<g filter="url\(#crtBoost\)"><use href="#srcImg" filter="url\(#glitchMain\)"\/>/,
     "the phosphor redraws the untreated artwork");
 
-  /* And every overlay at those orders is inside it — twice, because the
-     phosphor markup is written for the main pass and again for the bloom. */
+  /* And every overlay at those orders is inside it — ONCE. The phosphor used
+     to be written twice, for the main pass and again for the bloom, which
+     doubled the most expensive content in the document: the treatment chain
+     plus everything re-parented into the tube. #crtTube now derives the bloom
+     from the same raster inside one filter graph, so the slot is emitted once.
+
+     Which means a count alone no longer proves anything — one occurrence is
+     also what a layer painting on TOP of the tube would give. Assert position:
+     the slot sits between the phosphor's boost and the dot mask that closes
+     it, so anything re-parented must land in that window. */
+  const boost = out.indexOf('filter="url(#crtBoost)"');
+  const triad = out.indexOf('fill="url(#crtTriad)"');
+  assert.ok(boost !== -1 && triad > boost, "the phosphor is not built as expected");
   for (const tag of ["mirror", "edgeGlow", "blockCorrupt",
     "dataMosh", "vhs", "halftone", "freqMod"]) {
-    assert.equal((out.match(new RegExp(`data-l="${tag}"`, "g")) ?? []).length, 2,
+    const hits = [...out.matchAll(new RegExp(`data-l="${tag}"`, "g"))].map((m) => m.index);
+    assert.equal(hits.length, 1, `${tag} is emitted ${hits.length} times, expected once`);
+    assert.ok(hits[0] > boost && hits[0] < triad,
       `${tag} is not rendering inside the tube`);
   }
 
@@ -569,16 +614,29 @@ test("frequency mod paints last of its order, over the picture copies", () => {
 });
 
 test("ascii twinkle stays under the frame-cost knee", () => {
-  /* Cost is flat to 64 animated glyphs and linear after: 64 costs 36 ms a frame
-     at 719x949, 128 costs 62 and 256 costs 93. Re-parenting the animations into
-     shared phase groups was tried and changed nothing, so nothing but the count
-     brings this back. */
+  /* Re-measured at 719x949 after the layer changed; the old table (flat to 64,
+     then 62 ms at 128 and 93 at 256) no longer holds:
+
+         cap 64 -> 60 glyphs,  78 ms      cap 192 -> 182 glyphs, 121 ms
+         cap 128 -> 121 glyphs, 85 ms     cap 256 -> 243 glyphs, 117 ms
+
+     What costs is the painted area of animated content, not the element count —
+     which is why making each glyph flicker faster and harder was free, and only
+     the count is not. The budget is a ceiling on unbounded growth, not on the
+     current value: nothing but the count brings the frame cost back. */
   const eff = core.initEffects();
   eff.dotScreen.enabled = true;
   eff.dotScreen.params.flicker = 100;
   const out = svg.buildSVG({ image: PNG_2x2, width: 719, height: 949, effects: eff });
   const n = (out.match(/<animate /g) ?? []).length;
-  assert.ok(n <= 64, `ascii emits ${n} animated glyphs, budget is 64`);
+  assert.ok(n <= 192, `ascii emits ${n} animated glyphs, budget is 192`);
+
+  /* And they must actually flicker rather than pulse: stepped, not
+     interpolated, and fast enough to turn over inside a second. */
+  assert.match(out, /calcMode="discrete"/, "twinkle interpolates — that is a glow, not a flicker");
+  const durs = [...out.matchAll(/<animate [^>]*dur="([\d.]+)s"/g)].map((m) => Number(m[1]));
+  assert.ok(durs.length > 0 && Math.max(...durs) <= 0.8,
+    `slowest twinkle is ${Math.max(...durs)}s; over ~0.8s reads as steady`);
 });
 
 test("ascii colour target selects on hue, not luminance", () => {

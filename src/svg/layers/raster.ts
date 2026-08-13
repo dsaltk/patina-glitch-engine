@@ -18,6 +18,7 @@ import { fx, ix, clamp, rgb } from "../fmt.js";
 import { lehmer } from "../build.js";
 import {
   SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE,
+  BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_KEEPOUT, HALFTONE_PIC, FREQ_TINT,
   type Layer, type LayerContext, type Emission,
 } from "../context.js";
 
@@ -641,7 +642,7 @@ const edgeGlow: Layer = {
         `<feComposite in="egC" in2="egM" operator="in" result="egL"/>` +
         `<feGaussianBlur in="egL" stdDeviation="${fx(blur)}" result="egB"/>` +
         `<feMerge><feMergeNode in="egB"/><feMergeNode in="egL"/></feMerge></filter>`,
-      overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${ctx.src}" filter="url(#egF)"/></g>`,
+      overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
     };
   },
 };
@@ -781,7 +782,10 @@ function blockCorruptBlocks(ctx: LayerContext): Emission {
   const huge = Math.floor((Math.min(sw, sh) * 15) / 100);
 
   let defs = "";
-  let overlay = `\n  <g data-l="blockCorrupt">`;
+/* Body defined once, referenced where it paints AND inside the redraw
+     gate. It ADDS to the picture, so a layer that redraws the frame must
+     reproduce it rather than paint over it. */
+  let body = `<g id="${BLOCK_PIC.slice(1)}">`;
   let used = 0;
 
   for (let i = 0; i < n; i++) {
@@ -830,7 +834,7 @@ function blockCorruptBlocks(ctx: LayerContext): Emission {
         if (x + ox >= sw || y + oy >= sh) break;
         defs += `<clipPath id="${id}_${k}"><rect x="${ix(x + ox)}" y="${ix(y + oy)}" ` +
           `width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-        overlay += `<g clip-path="url(#${id}_${k})"><use href="${SRC}" ` +
+        body += `<g clip-path="url(#${id}_${k})"><use href="${SRC}" ` +
           `transform="translate(${ix(ox)},${ix(oy)})"/></g>`;
         used++;
       }
@@ -845,7 +849,7 @@ function blockCorruptBlocks(ctx: LayerContext): Emission {
       const dx = Math.floor((ra * sp * 2) / 1000) - sp;
       const dy = Math.floor((rbb * sp3 * 2) / 1000) - sp3;
       defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-      overlay += `<g clip-path="url(#${id})"><use href="${SRC}" transform="translate(${ix(dx)},${ix(dy)})"/></g>`;
+      body += `<g clip-path="url(#${id})"><use href="${SRC}" transform="translate(${ix(dx)},${ix(dy)})"/></g>`;
       used++;
     } else if (rm < 820) {
       /* Column stretch: one pixel column smeared across the block. A 1px-wide
@@ -855,7 +859,7 @@ function blockCorruptBlocks(ctx: LayerContext): Emission {
       const col = x + Math.floor((ra * w) / 1000);
       defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${ix(col)}" y="${ix(y)}" ` +
         `width="1" height="${ix(h)}"><use href="${SRC}" transform="translate(${ix(-col)},${ix(-y)})"/></pattern>`;
-      overlay += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
+      body += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
       used++;
     } else if (rm < 920) {
       /* Grid tile: a small patch repeated across the block. Same construction,
@@ -864,18 +868,19 @@ function blockCorruptBlocks(ctx: LayerContext): Emission {
       const th = Math.max(2, Math.floor(h / (2 + Math.floor((rbb * 3) / 1000))));
       defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${ix(x)}" y="${ix(y)}" ` +
         `width="${ix(tw)}" height="${ix(th)}"><use href="${SRC}" transform="translate(${ix(-x)},${ix(-y)})"/></pattern>`;
-      overlay += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
+      body += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
       used++;
     } else {
       /* Mirror about the block's own centre. */
       defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-      overlay += `<g clip-path="url(#${id})"><use href="${SRC}" ` +
+      body += `<g clip-path="url(#${id})"><use href="${SRC}" ` +
         `transform="translate(${ix(2 * x + w)},0) scale(-1,1)"/></g>`;
       used++;
     }
   }
-  overlay += `</g>`;
-  return { defs, overlay };
+  body += `</g>`;
+  return { defs: defs + body,
+           overlay: `\n  <g data-l="blockCorrupt"><use href="${BLOCK_PIC}"/></g>` };
 }
 
 const blockCorrupt: Layer = {
@@ -1123,10 +1128,10 @@ const freqMod: Layer = {
     const dots = ctx.n("freqMod", "dots", 45);
     const focus = ctx.n("freqMod", "focus", 55);
     const colour = ctx.s("freqMod", "color", "cyan");
-    const TINT: Record<string, string> = {
-      cyan: "#00e5ff", white: "#ffffff", green: "#39ff88", blue: "#3a6bff", image: "",
-    };
-    const tint = TINT[colour] ?? "";
+    /* From the shared palette — Pixelate tints itself to the same pick, and two
+       copies of a palette is how they drift. */
+    const tintRGB = FREQ_TINT[colour] ?? null;
+    const tint = tintRGB ? rgb(tintRGB[0], tintRGB[1], tintRGB[2]) : "";
 
     /* The worker's resolution scale, so a line is the same weight at any size. */
     const rs = Math.max(1, Math.floor((Math.max(sw, sh) + 450) / 900) * Math.max(1, Math.floor(scale)));
@@ -1205,7 +1210,9 @@ const freqMod: Layer = {
       `</feComponentTransfer></filter>`;
 
     return {
-      defs,
+      defs: defs + `<g id="${FREQ_PIC.slice(1)}">` +
+        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>` +
+        `<g mask="url(#fmFocM)"><use href="${SRC}" filter="url(#fmF)"/></g></g>`,
       /* The picture is REBUILT from the lines, not overlaid on. An opaque
          backdrop goes down first and hides everything beneath, so the frame is
          black except where a line falls — which is what the effect is: the
@@ -1213,9 +1220,7 @@ const freqMod: Layer = {
          The backdrop sits OUTSIDE the focus mask on purpose. Masked with the
          lines it would fade at the rim and let the photograph back in exactly
          where Focus is meant to be darkest. */
-      overlay: `\n  <g data-l="freqMod">` +
-        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>` +
-        `<g mask="url(#fmFocM)"><use href="${SRC}" filter="url(#fmF)"/></g></g>`,
+      overlay: `\n  <g data-l="freqMod"><use href="${FREQ_PIC}"/></g>`,
     };
   },
 };
@@ -1324,7 +1329,13 @@ const halftoneRegions: Layer = {
        The slope is negative because ink belongs where the sum is LOW — a dark
        cell floods most of its cell, a bright one keeps only the centre. */
     let defs =
-      `<filter id="htT" color-interpolation-filters="sRGB"><feComponentTransfer>` +
+      /* Luminance runs HERE rather than in a second mosaic. Each mosaic ends in
+         feMorphology — the most expensive primitive in the spec, running
+         full-frame with no subregion — so three rulings meant six dilates where
+         three do. Exact, not an approximation: luminance is linear and the ramp
+         it is averaged with is already its own luminance. */
+      `<filter id="htT" color-interpolation-filters="sRGB">` +
+      `<feColorMatrix type="matrix" values="${LUMA_ROWS}"/><feComponentTransfer>` +
       `<feFuncR type="linear" slope="-40" intercept="20"/>` +
       `<feFuncG type="linear" slope="-40" intercept="20"/>` +
       `<feFuncB type="linear" slope="-40" intercept="20"/>` +
@@ -1332,7 +1343,14 @@ const halftoneRegions: Layer = {
       `<radialGradient id="htG"><stop offset="0" stop-color="#000"/>` +
       `<stop offset="1" stop-color="#fff"/></radialGradient>`;
 
-    let overlay = `\n  <g data-l="halftone">`;
+    let body = `<g id="${HALFTONE_PIC.slice(1)}">`;
+    /* The union of the screened patches, published as a keep-out mask.
+       Halftone inks the picture in place and leaves the gaps, which is why it
+       survives being composited under later layers — but a layer that REDRAWS
+       its region erases it outright. Pixelate honours this; Frequency Mod
+       deliberately does not, because Halftone paints UNDER it and is meant to
+       be covered. */
+    let keepOut = "";
     for (let k = 0; k < HT_RULINGS; k++) {
       if (!rects[k]!.length) continue;
       const ds = pitch[k]!;
@@ -1346,7 +1364,8 @@ const halftoneRegions: Layer = {
         /* (B + S)/2 by drawing the ramp over the luminance at half opacity,
            then thresholded — one pass, whatever the dot count. */
         `<mask id="htM${k}" maskContentUnits="userSpaceOnUse"><g filter="url(#htT)">` +
-        `<use href="${SRC}" filter="url(#htQ${k})"/>` +
+        /* The SAME mosaic the ink is coloured from — htT carries the luma. */
+        `<use href="${SRC}" filter="url(#htF${k})"/>` +
         `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#htS${k})" opacity="0.5"/>` +
         `</g></mask>` +
         /* Flat colour per cell, at this bucket's ruling — and the same chain
@@ -1361,19 +1380,24 @@ const halftoneRegions: Layer = {
            original's per-cell average did, and the ink region collapses back to
            a circle of radius ds/2 * (1 - B). */
         `<filter id="htF${k}" ${MOSAIC_ATTRS}>${mosaic(ds, half)}</filter>` +
-        `<filter id="htQ${k}" ${MOSAIC_ATTRS}>${mosaic(ds, half)}` +
-        `<feColorMatrix type="matrix" values="${LUMA_ROWS}"/></filter>` +
+
         `<clipPath id="htC${k}">` +
         rects[k]!.map((a) => `<rect ${a}/>`).join("") +
         `</clipPath>`;
 
-      overlay +=
+      body +=
         `<g clip-path="url(#htC${k})"><g mask="url(#htM${k})">` +
         `<use href="${SRC}" filter="url(#htF${k})"/></g></g>`;
+      keepOut += rects[k]!.map((a) => `<rect ${a} fill="#000"/>`).join("");
     }
-    overlay += `</g>`;
+    body += `</g>`;
+    if (keepOut) {
+      defs += `<mask id="${HALFTONE_KEEPOUT.slice(1)}" maskContentUnits="userSpaceOnUse">` +
+        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#fff"/>${keepOut}</mask>`;
+    }
 
-    return { defs, overlay };
+    return { defs: defs + body,
+             overlay: `\n  <g data-l="halftone"><use href="${HALFTONE_PIC}"/></g>` };
   },
 };
 
@@ -1391,7 +1415,8 @@ const dataMosh: Layer = {
     const n = Math.min(90, Math.max(2, Math.round((corruption / 100) * 60)));
 
     let defs = "";
-    let overlay = `\n  <g data-l="dataMosh">`;
+    /* Defined once and referenced twice, like Block Corrupt. */
+    let body = `<g id="${MOSH_PIC.slice(1)}">`;
     for (let i = 0; i < n; i++) {
       const w = Math.round(blockSize * (1 + rand() * 3));
       const h = Math.round(blockSize * (1 + rand() * 1.5));
@@ -1402,14 +1427,15 @@ const dataMosh: Layer = {
       defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
       /* Three decaying copies, each further along the tear, so the block reads
          as smeared rather than merely displaced. */
-      overlay += `<g clip-path="url(#${id})">`;
+      body += `<g clip-path="url(#${id})">`;
       for (let k = 1; k <= 3; k++) {
-        overlay += `<use href="${SRC}" transform="translate(${fx((dx * k) / 3, 1)},0)" opacity="${fx(1 / k, 2)}"/>`;
+        body += `<use href="${SRC}" transform="translate(${fx((dx * k) / 3, 1)},0)" opacity="${fx(1 / k, 2)}"/>`;
       }
-      overlay += `</g>`;
+      body += `</g>`;
     }
-    overlay += `</g>`;
-    return { defs, overlay };
+    body += `</g>`;
+    return { defs: defs + body,
+             overlay: `\n  <g data-l="dataMosh"><use href="${MOSH_PIC}"/></g>` };
   },
 };
 
@@ -1436,6 +1462,16 @@ const dataMosh: Layer = {
 export default [
   mirror,
   displacementMap, pixelDistortion, byteBend, slitScan,
-  edgeGlow, blockCorrupt, dataMosh, vhsTracking, halftoneRegions,
+  blockCorrupt, dataMosh, vhsTracking, halftoneRegions,
+  /* Edge Glow AFTER Halftone, so its light lands on the screened dots rather
+     than under them. It is screen-blended light over the picture, and Halftone
+     inks the picture — glowing first meant the dots were laid on top of the
+     glow and the two never met. Still BEFORE Frequency Mod, which has to stay
+     last of its order: it lays an opaque backdrop and rebuilds the frame, so
+     anything painted after it survives a replacement meant to be total.
+     This ordering lives in three places — here, LayersA2's call order, and the
+     group list in Deploy.sol — and it has drifted for this exact layer before;
+     the differential test compares parameters and draw counts, not sequence. */
+  edgeGlow,
   freqMod,
 ];

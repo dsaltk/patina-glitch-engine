@@ -17,8 +17,10 @@ const CS = "abcdefghikmnoprstuvw0123456789";
 const mapCollage = {
     key: "mapCollage",
     order: 14,
+    /* Its motion tiles paint their own copies of the source. */
+    readsLook: true,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
+        const { sw, sh, scale, laneLook } = ctx;
         const mf = ctx.n("mapCollage", "marks", 60) / 100;
         const motion = ctx.n("mapCollage", "motion", 35) / 100;
         const seed = ctx.n("mapCollage", "seed", 23) || 23;
@@ -67,7 +69,16 @@ const mapCollage = {
                 parts +=
                     `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g>` +
                         `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
-                        `<use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/>` +
+                        /* laneLook, not a bare SRC. These tiles paint their own copies of
+                           the picture, so without the look they lay an UNTREATED photograph
+                           over a treated one — with a colour grade on, 17 tiles of the clean
+                           original scrolled across the frame in the wrong colours, which
+                           reads as the effect glitching rather than flowing. laneLook and not
+                           layerLook for the same reason the melt family takes it: up to 26
+                           tiles x 2 copies is 52 instances, and the full chain does not fit
+                           that budget. Inside a scrolling tile the chain's geometry is not
+                           distinguishable; the colour is. */
+                        `<g${laneLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g>` +
                         `</g></g></g>`;
                 if (mrand() < 0.6) {
                     parts += `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>`;

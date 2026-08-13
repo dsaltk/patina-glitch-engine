@@ -75,23 +75,26 @@ const TILE = [
 ];
 /* How many individually-flickering glyphs ride on top.
  *
- * Measured, not guessed. At the artwork's own 719x949, everything else in this
- * layer is free — with flicker at 0 the whole thing costs the same 17.5 ms a
- * frame as the bare image, because the bands, the masks and the neon filter
- * rasterise once and are cached. The twinkle is the entire cost, and it does
- * not scale the way you would expect:
+ * Measured, not guessed — and re-measured after the layer changed, because the
+ * old table was taken before the region gate was floored and no longer held.
+ * At the artwork's own 719x949, with the rest of the layer cached:
  *
- *     0 glyphs  17.8 ms      64 glyphs   36.5 ms
- *     4 glyphs  34.1 ms     128 glyphs   61.7 ms
- *    16 glyphs  33.5 ms     256 glyphs   92.8 ms
+ *     cap   glyphs   frame     px changing per 120ms
+ *      64      60     78 ms          0.08%
+ *     128     121     85 ms          0.13%
+ *     192     182    121 ms          0.25%
+ *     256     243    117 ms          0.33%
  *
- * A fixed ~16 ms for animating at all, then flat to 64 and linear after. Moving
- * the animations up to 4-32 shared phase groups was tried and changed nothing,
- * so what costs is the painted area of animated content, not the element count.
+ * The knee the old comment described has moved: 64 -> 128 now costs 7 ms, and
+ * the step to 192 buys three times the visible flicker for 43. What costs is
+ * the painted area of animated content, not the element count, which is why
+ * making each glyph flicker FASTER was free and only the count is not.
  *
- * 64 is where the curve turns. The spec asks for 800, which would be ~300 ms a
- * frame. */
-const TWINKLE_MAX = 64;
+ * 192 is the pick: sixty glyphs on a four-thousand-cell grid read as the
+ * occasional twinkle rather than a field that flickers. Past 192 the curve
+ * flattens but the extra glyphs start to crowd the still ones the effect is
+ * meant to be mostly made of. */
+const TWINKLE_MAX = 192;
 /** Luminance row of a colour matrix, repeated into RGB with alpha passed
  *  through. Rec.601 because the ramp was tuned against it. */
 const LUMA = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
@@ -121,7 +124,7 @@ const dotScreen = {
        as displayed — see ctx.src. */
     samplesTreated: true,
     emit(ctx) {
-        const { sw, sh, scale, src } = ctx;
+        const { sw, sh, scale, src, srcFull } = ctx;
         const density = ctx.n("dotScreen", "density", 60);
         const dotSize = ctx.n("dotScreen", "dotSize", 2);
         const contrast = ctx.n("dotScreen", "contrast", 40);
@@ -192,7 +195,19 @@ const dotScreen = {
                zero and near-greys pass too, which is the greyscale fallback the
                original needed a separate code path for. */
             const hue = (seed * 149) % 360;
-            const tau = Math.max(0, 280 - coverage * 7);
+            /* Floored, so the gate can never pass the entire frame.
+             *
+             * This was max(0, ...), and coverage tops out at 40: 280 - 40*7 is
+             * exactly 0, which lets every redness through and turns a regional
+             * treatment into a full-frame one. 5 of 192 Extreme tokens with ASCII on
+             * landed there outright and another 54 sat under 60, which is
+             * indistinguishable from total on most images. ASCII is meant to pick a
+             * colour family out of the picture — if it selects everything it is no
+             * longer selecting, and it costs the most of any layer while doing it.
+             *
+             * 90 keeps the greyscale-fallback behaviour the wide end is for (near-
+             * greys still pass) while leaving the picture something to sit against. */
+            const tau = Math.max(90, 280 - coverage * 7);
             const t = bandTable(tau, 1001);
             region =
                 `<feColorMatrix type="hueRotate" values="${ix(-hue)}"/>` +
@@ -281,7 +296,19 @@ const dotScreen = {
            legibility; a stroke would need a second full pass over the glyph field,
            and a light veil buys the same contrast for one flat rect. */
         let overlay = `\n  <g data-l="ascii" mask="url(#asRM)">` +
-            `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}" opacity="0.55"/>` +
+            /* The veil is for the LUMINANCE targets only.
+             *
+             * It knocks the region back so glyphs read against it, and for
+             * `target=dark` it is load-bearing — that mode selects exactly the region
+             * where unlifted glyphs are invisible. But colour mode selects by HUE, so
+             * the region follows a colour family wherever it falls, bright areas
+             * included, and a 55% wash across all of it darkened the picture in every
+             * gap between glyphs. That reads as ASCII dimming the artwork rather than
+             * writing on it. In colour mode the glyphs already contrast, because the
+             * family they sit on is the one the gate picked out. */
+            (target === "dark" || target === "bright"
+                ? `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}" opacity="0.55"/>`
+                : "") +
             /* Promoted to its own compositing layer, so the twinkle repaints against
                a cached raster instead of re-running the gates. It matters far more
                here than it looks: with a base chain in play, `src` is the treated
@@ -289,7 +316,7 @@ const dotScreen = {
                graph. Measured at 719x949 with Slit Scan on, this is 181 ms a frame
                without the hint and 34 ms with it. */
             `<g mask="url(#asM)" style="will-change:transform;transform:translateZ(0)">` +
-            `<use href="${src}" filter="url(#asN)"/></g>`;
+            `<use href="${srcFull}" filter="url(#asN)"/></g>`;
         /* Twinkle. Individual glyphs, each with its own duration and a negative
            begin, so they are already mid-cycle at load and never blink together.
            Pattern glyphs cannot animate independently — the tile is one element —
@@ -315,15 +342,28 @@ const dotScreen = {
             for (let i = 0; i < count; i++) {
                 const at = (i * step + Math.floor(rand() * step)) % cells;
                 const u = Math.floor(rand() * 1000);
-                const dur = 60 + Math.floor(rand() * 161); // hundredths: 0.60s - 2.20s
+                /* Hundredths: 0.18s - 0.70s. Was 0.60-2.20, which is a pulse rather
+                   than a flicker — a glyph lit for over a second reads as steady, and
+                   the slowest were taking two before they turned over. Speed is free
+                   here: the measured cost is the painted area of animated content, not
+                   how often it changes, so the whole range moved down rather than the
+                   count going up. */
+                const dur = 18 + Math.floor(rand() * 53);
                 const begin = Math.floor(rand() * dur);
                 const t = clampT(250 + Math.floor((u * 600) / 1000));
                 const g = glyph(Math.floor(((1000 - t) * LAST) / 1000));
                 const x = (at % cols) * cellW;
                 const y = Math.floor(at / cols) * cellH + baseY;
                 overlay +=
+                    /* Stepped, not interpolated, and three strikes a cycle instead of two.
+                       calcMode="discrete" holds each value until the next keyTime, so the
+                       glyph snaps on and off the way the rest of this piece steps — scan
+                       lines and the map marks already flicker this way. Interpolated, most
+                       of every cycle was spent part-lit, which is a glow. Both changes are
+                       markup shape only: same element count, same draw count. */
                     `<text x="${ix(x)}" y="${ix(y)}" opacity="0">${g}` +
-                        `<animate attributeName="opacity" values="0;1;0;1;0" keyTimes="0;0.18;0.4;0.62;1" ` +
+                        `<animate attributeName="opacity" values="0;1;0;1;0;1;0" ` +
+                        `keyTimes="0;0.08;0.22;0.38;0.55;0.72;1" calcMode="discrete" ` +
                         `dur="${fx(dur / 100, 2)}s" begin="-${fx(begin / 100, 2)}s" repeatCount="indefinite"/></text>`;
             }
             overlay += `</g>`;

@@ -78,7 +78,7 @@ const liquidGlow: Layer = {
 
     return {
       defs,
-      overlay: `\n  <g data-l="liquidGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${ctx.src}" filter="url(#liquidGlow)"/></g>`,
+      overlay: `\n  <g data-l="liquidGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${ctx.srcFull}" filter="url(#liquidGlow)"/></g>`,
     };
   },
 };
