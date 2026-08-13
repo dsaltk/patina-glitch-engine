@@ -361,7 +361,30 @@ const dotScreen: Layer = {
     if (count > 0) {
       const step = Math.max(1, Math.floor(cells / count));
       overlay +=
-        `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#e8f4ff">`;
+        /* A halo, set ONCE on the parent and inherited by all 512 — four stroke
+         * attributes repeated per glyph would be ~35 KB of markup, and this
+         * nests inside base64 on chain.
+         *
+         * paint-order:stroke is the whole trick. SVG centres a stroke on the
+         * path by default, so half of a 16% width would eat INTO the letter and
+         * the glyphs would read fat and muddy. Drawing the stroke first and the
+         * fill over it leaves only the outer half showing. It is set twice, as
+         * an attribute and in style, because renderers differ on which they
+         * honour.
+         *
+         * The colour is the backdrop, not black: the halo reads as the letter
+         * being cut out of the background rather than as an outline drawn round
+         * it. Against a bright region it separates the glyph from the picture;
+         * against a dark one it disappears.
+         *
+         * Only the twinklers get this. The FIELD glyphs are a <pattern> used as
+         * a mask — the picture paints through them — so a stroke there would not
+         * lay down ink, it would block the mask and erode the letterform. A halo
+         * on the field would need a dilated copy of the glyph mask filled dark,
+         * which is a full-frame feMorphology on a layer already at 212 ms. */
+        `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#e8f4ff"` +
+        ` stroke="${BACKDROP}" stroke-opacity="0.4" stroke-width="${fx((fontPx * 16) / 100, 2)}"` +
+        ` paint-order="stroke" style="paint-order:stroke">`;
       for (let i = 0; i < count; i++) {
         const at = (i * step + Math.floor(rand() * step)) % cells;
         const u = Math.floor(rand() * 1000);
