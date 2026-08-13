@@ -630,7 +630,13 @@ const edgeGlow: Layer = {
     };
     const tint = TINT[colour] ?? TINT.cyan!;
     const slope = 2 + (strength / 100) * 10;
-    const blur = thickness * 0.45 * ctx.scale;
+    /* 0.30, down from 0.45. Thickness is a blur radius on the edge light, and
+       at 0.45 the top of the range put a 3.6px halo on a 1px contour — the glow
+       stopped tracing edges and became a wash sitting over the picture. The
+       coefficient thins every level at once; the ranges below it were also
+       re-ramped, because Hard's strength used to sit BELOW Medium's and its
+       thickness ceiling matched Medium's, so the two levels read the same. */
+    const blur = thickness * 0.30 * ctx.scale;
 
     return {
       defs:

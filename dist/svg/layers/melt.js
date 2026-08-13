@@ -33,7 +33,15 @@ import { lehmer } from "../build.js";
 import { SRC } from "../context.js";
 const meltDrip = {
     key: "meltDrip",
-    order: 4,
+    /* Order 1 — BEHIND Frequency Mod, which is order 2 and must stay there: the
+       CRT re-parent rule is `order <= 2`, so moving Frequency Mod later would
+       paint it over the tube instead of inside it. Melt moves down instead.
+  
+       This also puts the drips under the rest of order 2 — Block Corrupt, Data
+       Mosh, VHS, Halftone, Edge Glow — which is the wider consequence of the
+       move. It only applies with the tube OFF; with CRT on these return crtInner
+       and are stitched into the phosphor regardless of order. */
+    order: 1,
     crtAware: true,
     emit(ctx) {
         const { sw, sh, crtOn, laneLook } = ctx;
@@ -107,7 +115,8 @@ const meltDrip = {
 };
 const meltStreams = {
     key: "meltStreams",
-    order: 5,
+    /* Order 1, with Melt / Drip — see there. */
+    order: 1,
     crtAware: true,
     emit(ctx) {
         const { sw, sh, crtOn, laneLook } = ctx;

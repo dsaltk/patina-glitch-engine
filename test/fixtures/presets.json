@@ -86,7 +86,7 @@
      "coverage": 20
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 13,
      "thickness": 1,
      "color": "cyan"
     },
@@ -184,7 +184,7 @@
    "draws": 42,
    "effects": {
     "edgeGlow": {
-     "strength": 22,
+     "strength": 17,
      "thickness": 1,
      "color": "white"
     },
@@ -246,8 +246,8 @@
      "seed": 80
     },
     "edgeGlow": {
-     "strength": 19,
-     "thickness": 3,
+     "strength": 15,
+     "thickness": 2,
      "color": "white"
     },
     "noiseMask": {
@@ -346,7 +346,7 @@
      "corruption": 17
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 14,
      "thickness": 1,
      "color": "cyan"
     }
@@ -649,8 +649,8 @@
      "corruption": 16
     },
     "edgeGlow": {
-     "strength": 43,
-     "thickness": 3,
+     "strength": 29,
+     "thickness": 2,
      "color": "magenta"
     }
    }
@@ -668,7 +668,7 @@
      "seed": 79
     },
     "edgeGlow": {
-     "strength": 16,
+     "strength": 13,
      "thickness": 1,
      "color": "green"
     },
@@ -852,7 +852,7 @@
      "scale": 2
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 20,
      "thickness": 1,
      "color": "magenta"
     }
@@ -968,8 +968,8 @@
      "blueY": -3
     },
     "edgeGlow": {
-     "strength": 43,
-     "thickness": 3,
+     "strength": 29,
+     "thickness": 2,
      "color": "cyan"
     },
     "noiseMask": {
@@ -992,8 +992,8 @@
      "blueY": -3
     },
     "edgeGlow": {
-     "strength": 15,
-     "thickness": 2,
+     "strength": 12,
+     "thickness": 1,
      "color": "white"
     },
     "glowBloom": {
@@ -1021,7 +1021,7 @@
      "scale": 3
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 13,
      "thickness": 2,
      "color": "magenta"
     }
@@ -1498,8 +1498,8 @@
      "seed": 66
     },
     "edgeGlow": {
-     "strength": 18,
-     "thickness": 3,
+     "strength": 14,
+     "thickness": 2,
      "color": "white"
     }
    }
@@ -2580,8 +2580,8 @@
      "blueY": -3
     },
     "edgeGlow": {
-     "strength": 34,
-     "thickness": 3,
+     "strength": 24,
+     "thickness": 2,
      "color": "cyan"
     },
     "glowBloom": {
@@ -2856,8 +2856,8 @@
      "thickness": 1
     },
     "edgeGlow": {
-     "strength": 25,
-     "thickness": 3,
+     "strength": 18,
+     "thickness": 2,
      "color": "green"
     },
     "glowBloom": {
@@ -3294,8 +3294,8 @@
      "bleed": 15
     },
     "edgeGlow": {
-     "strength": 35,
-     "thickness": 3,
+     "strength": 24,
+     "thickness": 2,
      "color": "magenta"
     }
    }
@@ -3639,7 +3639,7 @@
    "effects": {
     "edgeGlow": {
      "strength": 11,
-     "thickness": 3,
+     "thickness": 2,
      "color": "white"
     },
     "dotScreen": {
@@ -4364,8 +4364,8 @@
      "flicker": 19
     },
     "edgeGlow": {
-     "strength": 39,
-     "thickness": 3,
+     "strength": 27,
+     "thickness": 2,
      "color": "cyan"
     },
     "glowBloom": {
@@ -4653,8 +4653,8 @@
      "blueY": -5
     },
     "edgeGlow": {
-     "strength": 37,
-     "thickness": 3,
+     "strength": 25,
+     "thickness": 2,
      "color": "green"
     },
     "noiseMask": {
@@ -4754,8 +4754,8 @@
      "blueY": 4
     },
     "edgeGlow": {
-     "strength": 14,
-     "thickness": 2,
+     "strength": 12,
+     "thickness": 1,
      "color": "magenta"
     },
     "noiseMask": {
@@ -4868,7 +4868,7 @@
      "corruption": 18
     },
     "edgeGlow": {
-     "strength": 25,
+     "strength": 19,
      "thickness": 2,
      "color": "cyan"
     }
@@ -4895,7 +4895,7 @@
      "seed": 20
     },
     "edgeGlow": {
-     "strength": 14,
+     "strength": 12,
      "thickness": 1,
      "color": "white"
     }
@@ -4921,8 +4921,8 @@
      "seed": 80
     },
     "edgeGlow": {
-     "strength": 35,
-     "thickness": 2,
+     "strength": 25,
+     "thickness": 1,
      "color": "cyan"
     }
    }
@@ -4993,7 +4993,7 @@
      "blueY": -3
     },
     "edgeGlow": {
-     "strength": 22,
+     "strength": 17,
      "thickness": 1,
      "color": "green"
     },
@@ -5175,8 +5175,8 @@
      "blueY": -2
     },
     "edgeGlow": {
-     "strength": 13,
-     "thickness": 3,
+     "strength": 12,
+     "thickness": 2,
      "color": "magenta"
     },
     "dotScreen": {
@@ -5201,7 +5201,7 @@
      "coverage": 13
     },
     "edgeGlow": {
-     "strength": 16,
+     "strength": 13,
      "thickness": 1,
      "color": "white"
     },
@@ -5371,8 +5371,8 @@
      "blueY": 3
     },
     "edgeGlow": {
-     "strength": 45,
-     "thickness": 2,
+     "strength": 30,
+     "thickness": 1,
      "color": "magenta"
     },
     "dotScreen": {
@@ -5447,7 +5447,7 @@
      "scale": 4
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 13,
      "thickness": 2,
      "color": "white"
     }
@@ -5638,7 +5638,7 @@
      "direction": "horizontal"
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 20,
      "thickness": 1,
      "color": "white"
     },
@@ -5766,7 +5766,7 @@
      "flicker": 15
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 14,
      "thickness": 2,
      "color": "white"
     },
@@ -6385,8 +6385,8 @@
      "scale": 6
     },
     "edgeGlow": {
-     "strength": 27,
-     "thickness": 4,
+     "strength": 26,
+     "thickness": 3,
      "color": "cyan"
     }
    }
@@ -6570,7 +6570,7 @@
      "bleed": 26
     },
     "edgeGlow": {
-     "strength": 51,
+     "strength": 38,
      "thickness": 2,
      "color": "cyan"
     },
@@ -6649,8 +6649,8 @@
      "bleed": 18
     },
     "edgeGlow": {
-     "strength": 29,
-     "thickness": 3,
+     "strength": 27,
+     "thickness": 2,
      "color": "magenta"
     },
     "dotScreen": {
@@ -6713,8 +6713,8 @@
      "position": 38
     },
     "edgeGlow": {
-     "strength": 47,
-     "thickness": 6,
+     "strength": 36,
+     "thickness": 3,
      "color": "magenta"
     },
     "dotScreen": {
@@ -7235,7 +7235,7 @@
      "seed": 44
     },
     "edgeGlow": {
-     "strength": 74,
+     "strength": 50,
      "thickness": 2,
      "color": "magenta"
     }
@@ -7269,7 +7269,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 6,
+     "pitch": 4,
      "amp": 41,
      "dots": 43,
      "focus": 10,
@@ -7303,7 +7303,7 @@
     },
     "freqMod": {
      "mode": "scan",
-     "pitch": 4,
+     "pitch": 2,
      "amp": 17,
      "dots": 41,
      "focus": 11,
@@ -7345,8 +7345,8 @@
      "seed": 9
     },
     "edgeGlow": {
-     "strength": 55,
-     "thickness": 6,
+     "strength": 40,
+     "thickness": 3,
      "color": "magenta"
     },
     "glowBloom": {
@@ -7523,7 +7523,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 7,
+     "pitch": 5,
      "amp": 25,
      "dots": 39,
      "focus": 33,
@@ -7775,8 +7775,8 @@
      "seed": 17
     },
     "edgeGlow": {
-     "strength": 73,
-     "thickness": 5,
+     "strength": 49,
+     "thickness": 3,
      "color": "white"
     },
     "blueScreen": {
@@ -7809,7 +7809,7 @@
      "scale": 4
     },
     "edgeGlow": {
-     "strength": 67,
+     "strength": 46,
      "thickness": 2,
      "color": "cyan"
     },
@@ -7885,7 +7885,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 4,
+     "pitch": 2,
      "amp": 46,
      "dots": 43,
      "focus": 35,
@@ -7918,8 +7918,8 @@
      "flicker": 39
     },
     "edgeGlow": {
-     "strength": 38,
-     "thickness": 1,
+     "strength": 31,
+     "thickness": 2,
      "color": "green"
     },
     "noiseMask": {
@@ -7962,8 +7962,8 @@
      "seed": 69
     },
     "edgeGlow": {
-     "strength": 40,
-     "thickness": 3,
+     "strength": 32,
+     "thickness": 2,
      "color": "white"
     }
    }
@@ -8035,7 +8035,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 6,
+     "pitch": 4,
      "amp": 45,
      "dots": 58,
      "focus": 32,
@@ -8075,8 +8075,8 @@
      "coverage": 24
     },
     "edgeGlow": {
-     "strength": 64,
-     "thickness": 6,
+     "strength": 45,
+     "thickness": 3,
      "color": "magenta"
     }
    }
@@ -8262,8 +8262,8 @@
      "seed": 62
     },
     "edgeGlow": {
-     "strength": 56,
-     "thickness": 3,
+     "strength": 40,
+     "thickness": 2,
      "color": "magenta"
     }
    }
@@ -8367,7 +8367,7 @@
     },
     "edgeGlow": {
      "strength": 25,
-     "thickness": 6,
+     "thickness": 3,
      "color": "magenta"
     },
     "noiseMask": {
@@ -8471,8 +8471,8 @@
      "scale": 4
     },
     "edgeGlow": {
-     "strength": 52,
-     "thickness": 3,
+     "strength": 39,
+     "thickness": 2,
      "color": "cyan"
     },
     "noiseMask": {
@@ -8860,8 +8860,8 @@
      "coverage": 28
     },
     "edgeGlow": {
-     "strength": 74,
-     "thickness": 5,
+     "strength": 50,
+     "thickness": 3,
      "color": "magenta"
     },
     "noiseMask": {
@@ -9565,8 +9565,8 @@
      "seed": 9
     },
     "edgeGlow": {
-     "strength": 36,
-     "thickness": 6,
+     "strength": 30,
+     "thickness": 3,
      "color": "white"
     }
    }
@@ -9604,8 +9604,8 @@
      "seed": 48
     },
     "edgeGlow": {
-     "strength": 54,
-     "thickness": 4,
+     "strength": 40,
+     "thickness": 3,
      "color": "green"
     }
    }
@@ -9633,8 +9633,8 @@
      "thickness": 1
     },
     "edgeGlow": {
-     "strength": 57,
-     "thickness": 1,
+     "strength": 41,
+     "thickness": 2,
      "color": "white"
     },
     "noiseMask": {
@@ -9809,8 +9809,8 @@
      "seed": 84
     },
     "edgeGlow": {
-     "strength": 70,
-     "thickness": 4,
+     "strength": 48,
+     "thickness": 3,
      "color": "cyan"
     },
     "glowBloom": {
@@ -9878,7 +9878,7 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 36,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -10139,7 +10139,7 @@
      "position": 31
     },
     "edgeGlow": {
-     "strength": 60,
+     "strength": 43,
      "thickness": 2,
      "color": "white"
     },
@@ -10327,7 +10327,7 @@
      "blueBoost": 8
     },
     "edgeGlow": {
-     "strength": 30,
+     "strength": 27,
      "thickness": 2,
      "color": "cyan"
     },
@@ -10586,7 +10586,7 @@
      "seed": 47
     },
     "edgeGlow": {
-     "strength": 59,
+     "strength": 42,
      "thickness": 2,
      "color": "green"
     },
@@ -10835,8 +10835,8 @@
      "bleed": 22
     },
     "edgeGlow": {
-     "strength": 69,
-     "thickness": 1,
+     "strength": 47,
+     "thickness": 2,
      "color": "cyan"
     },
     "dotScreen": {
@@ -10917,8 +10917,8 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 39,
-     "thickness": 6,
+     "strength": 32,
+     "thickness": 3,
      "color": "white"
     }
    }
@@ -11161,8 +11161,8 @@
      "coverage": 35
     },
     "edgeGlow": {
-     "strength": 65,
-     "thickness": 3,
+     "strength": 45,
+     "thickness": 2,
      "color": "green"
     },
     "noiseMask": {
@@ -11310,8 +11310,8 @@
      "seed": 85
     },
     "edgeGlow": {
-     "strength": 68,
-     "thickness": 5,
+     "strength": 47,
+     "thickness": 3,
      "color": "green"
     },
     "glowBloom": {
@@ -11414,8 +11414,8 @@
      "seed": 15
     },
     "edgeGlow": {
-     "strength": 54,
-     "thickness": 4,
+     "strength": 39,
+     "thickness": 3,
      "color": "white"
     },
     "noiseMask": {
@@ -11510,8 +11510,8 @@
      "bleed": 22
     },
     "edgeGlow": {
-     "strength": 66,
-     "thickness": 1,
+     "strength": 46,
+     "thickness": 2,
      "color": "magenta"
     },
     "noiseMask": {
@@ -11632,7 +11632,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 4,
+     "pitch": 2,
      "amp": 49,
      "dots": 48,
      "focus": 40,
@@ -11814,8 +11814,8 @@
      "seed": 62
     },
     "edgeGlow": {
-     "strength": 53,
-     "thickness": 6,
+     "strength": 39,
+     "thickness": 3,
      "color": "cyan"
     },
     "noiseMask": {
@@ -11857,8 +11857,8 @@
      "seed": 70
     },
     "edgeGlow": {
-     "strength": 29,
-     "thickness": 4,
+     "strength": 27,
+     "thickness": 3,
      "color": "white"
     }
    }
@@ -11888,8 +11888,8 @@
      "seed": 69
     },
     "edgeGlow": {
-     "strength": 60,
-     "thickness": 3,
+     "strength": 42,
+     "thickness": 2,
      "color": "green"
     },
     "blueScreen": {
@@ -11952,8 +11952,8 @@
      "blueBoost": 3
     },
     "edgeGlow": {
-     "strength": 62,
-     "thickness": 4,
+     "strength": 44,
+     "thickness": 3,
      "color": "white"
     },
     "dotScreen": {
@@ -12138,8 +12138,8 @@
      "coverage": 22
     },
     "edgeGlow": {
-     "strength": 59,
-     "thickness": 4,
+     "strength": 42,
+     "thickness": 3,
      "color": "magenta"
     },
     "noiseMask": {
@@ -12205,7 +12205,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 6,
+     "pitch": 4,
      "amp": 9,
      "dots": 39,
      "focus": 1,
@@ -12311,8 +12311,8 @@
      "seed": 1
     },
     "edgeGlow": {
-     "strength": 65,
-     "thickness": 6,
+     "strength": 45,
+     "thickness": 3,
      "color": "cyan"
     },
     "noiseMask": {
@@ -12395,8 +12395,8 @@
      "scale": 3
     },
     "edgeGlow": {
-     "strength": 59,
-     "thickness": 4,
+     "strength": 42,
+     "thickness": 3,
      "color": "green"
     }
    }
@@ -12569,7 +12569,7 @@
      "seed": 45
     },
     "edgeGlow": {
-     "strength": 43,
+     "strength": 34,
      "thickness": 2,
      "color": "magenta"
     }
@@ -12707,7 +12707,7 @@
     },
     "freqMod": {
      "mode": "scan",
-     "pitch": 7,
+     "pitch": 5,
      "amp": 46,
      "dots": 57,
      "focus": 20,
@@ -12823,8 +12823,8 @@
      "seed": 91
     },
     "edgeGlow": {
-     "strength": 67,
-     "thickness": 3,
+     "strength": 46,
+     "thickness": 2,
      "color": "magenta"
     },
     "dotScreen": {
@@ -12856,8 +12856,8 @@
      "seed": 29
     },
     "edgeGlow": {
-     "strength": 36,
-     "thickness": 5,
+     "strength": 30,
+     "thickness": 3,
      "color": "white"
     },
     "noiseMask": {
@@ -13011,7 +13011,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 4,
+     "pitch": 2,
      "amp": 23,
      "dots": 38,
      "focus": 12,
@@ -13093,8 +13093,8 @@
      "seed": 47
     },
     "edgeGlow": {
-     "strength": 55,
-     "thickness": 6,
+     "strength": 40,
+     "thickness": 3,
      "color": "magenta"
     }
    }
@@ -13483,8 +13483,8 @@
      "seed": 27
     },
     "edgeGlow": {
-     "strength": 54,
-     "thickness": 5,
+     "strength": 40,
+     "thickness": 3,
      "color": "magenta"
     },
     "noiseMask": {
@@ -13762,8 +13762,8 @@
      "bleed": 21
     },
     "edgeGlow": {
-     "strength": 65,
-     "thickness": 1,
+     "strength": 45,
+     "thickness": 2,
      "color": "green"
     },
     "glowBloom": {
@@ -13798,7 +13798,7 @@
      "corruption": 33
     },
     "edgeGlow": {
-     "strength": 44,
+     "strength": 35,
      "thickness": 2,
      "color": "white"
     },
@@ -13869,7 +13869,7 @@
      "seed": 84
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 26,
      "thickness": 2,
      "color": "white"
     },
@@ -13935,7 +13935,7 @@
     },
     "freqMod": {
      "mode": "waves",
-     "pitch": 6,
+     "pitch": 4,
      "amp": 11,
      "dots": 43,
      "focus": 3,
@@ -13979,8 +13979,8 @@
      "seed": 36
     },
     "edgeGlow": {
-     "strength": 46,
-     "thickness": 6,
+     "strength": 35,
+     "thickness": 3,
      "color": "cyan"
     },
     "glowBloom": {
@@ -14183,7 +14183,7 @@
     },
     "freqMod": {
      "mode": "scan",
-     "pitch": 4,
+     "pitch": 2,
      "amp": 37,
      "dots": 50,
      "focus": 29,
@@ -14289,7 +14289,7 @@
      "bleed": 25
     },
     "edgeGlow": {
-     "strength": 35,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -14591,8 +14591,8 @@
      "seed": 18
     },
     "edgeGlow": {
-     "strength": 46,
-     "thickness": 6,
+     "strength": 35,
+     "thickness": 3,
      "color": "white"
     },
     "glowBloom": {
@@ -14649,7 +14649,7 @@
      "seed": 42
     },
     "edgeGlow": {
-     "strength": 32,
+     "strength": 29,
      "thickness": 2,
      "color": "white"
     },
@@ -15165,7 +15165,7 @@
     },
     "freqMod": {
      "mode": "scan",
-     "pitch": 4,
+     "pitch": 2,
      "amp": 6,
      "dots": 44,
      "focus": 7,
@@ -15196,8 +15196,8 @@
      "seed": 92
     },
     "edgeGlow": {
-     "strength": 57,
-     "thickness": 5,
+     "strength": 41,
+     "thickness": 3,
      "color": "green"
     },
     "noiseMask": {
@@ -15581,8 +15581,8 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 19,
-     "thickness": 6,
+     "strength": 47,
+     "thickness": 5,
      "color": "green"
     },
     "dotScreen": {
@@ -15807,7 +15807,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 30,
+     "strength": 70,
      "thickness": 5,
      "color": "magenta"
     },
@@ -15877,7 +15877,7 @@
      "seed": 93
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -16066,7 +16066,7 @@
      "seed": 30
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -16142,7 +16142,7 @@
      "seed": 73
     },
     "edgeGlow": {
-     "strength": 16,
+     "strength": 43,
      "thickness": 5,
      "color": "green"
     },
@@ -16344,7 +16344,7 @@
      "seed": 65
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -16514,7 +16514,7 @@
      "coverage": 58
     },
     "edgeGlow": {
-     "strength": 20,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -16581,7 +16581,7 @@
      "seed": 7
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 44,
      "thickness": 3,
      "color": "green"
     },
@@ -16706,8 +16706,8 @@
      "seed": 98
     },
     "edgeGlow": {
-     "strength": 20,
-     "thickness": 2,
+     "strength": 50,
+     "thickness": 3,
      "color": "white"
     },
     "dotScreen": {
@@ -16980,7 +16980,7 @@
      "seed": 79
     },
     "edgeGlow": {
-     "strength": 21,
+     "strength": 52,
      "thickness": 5,
      "color": "magenta"
     }
@@ -17155,7 +17155,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -17332,7 +17332,7 @@
      "seed": 82
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 41,
      "thickness": 3,
      "color": "cyan"
     },
@@ -17582,7 +17582,7 @@
      "seed": 45
     },
     "edgeGlow": {
-     "strength": 26,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -17652,8 +17652,8 @@
      "seed": 61
     },
     "edgeGlow": {
-     "strength": 16,
-     "thickness": 3,
+     "strength": 41,
+     "thickness": 4,
      "color": "white"
     },
     "dotScreen": {
@@ -17755,7 +17755,7 @@
      "color": "green"
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -17926,8 +17926,8 @@
      "seed": 37
     },
     "edgeGlow": {
-     "strength": 29,
-     "thickness": 3,
+     "strength": 67,
+     "thickness": 4,
      "color": "white"
     },
     "dotScreen": {
@@ -18382,7 +18382,7 @@
      "coverage": 55
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 66,
      "thickness": 4,
      "color": "cyan"
     }
@@ -18560,7 +18560,7 @@
      "seed": 90
     },
     "edgeGlow": {
-     "strength": 20,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -18631,8 +18631,8 @@
      "seed": 67
     },
     "edgeGlow": {
-     "strength": 18,
-     "thickness": 2,
+     "strength": 46,
+     "thickness": 3,
      "color": "white"
     },
     "dotScreen": {
@@ -18700,7 +18700,7 @@
      "seed": 31
     },
     "edgeGlow": {
-     "strength": 20,
+     "strength": 49,
      "thickness": 4,
      "color": "cyan"
     },
@@ -18832,7 +18832,7 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 68,
      "thickness": 4,
      "color": "white"
     },
@@ -18880,7 +18880,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -19223,7 +19223,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 25,
+     "strength": 59,
      "thickness": 4,
      "color": "green"
     },
@@ -19339,7 +19339,7 @@
      "seed": 49
     },
     "edgeGlow": {
-     "strength": 26,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -19647,8 +19647,8 @@
      "seed": 60
     },
     "edgeGlow": {
-     "strength": 24,
-     "thickness": 3,
+     "strength": 57,
+     "thickness": 4,
      "color": "magenta"
     },
     "dotScreen": {
@@ -19760,7 +19760,7 @@
      "seed": 16
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 45,
      "thickness": 5,
      "color": "green"
     },
@@ -19923,7 +19923,7 @@
      "scale": 9
     },
     "edgeGlow": {
-     "strength": 21,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -19986,7 +19986,7 @@
      "seed": 14
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -20045,7 +20045,7 @@
      "seed": 71
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -20096,7 +20096,7 @@
      "seed": 93
     },
     "edgeGlow": {
-     "strength": 23,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -20212,7 +20212,7 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -20276,8 +20276,8 @@
      "scale": 6
     },
     "edgeGlow": {
-     "strength": 27,
-     "thickness": 2,
+     "strength": 63,
+     "thickness": 3,
      "color": "white"
     },
     "noiseMask": {
@@ -20396,7 +20396,7 @@
      "seed": 49
     },
     "edgeGlow": {
-     "strength": 18,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -20582,7 +20582,7 @@
      "seed": 80
     },
     "edgeGlow": {
-     "strength": 22,
+     "strength": 54,
      "thickness": 3,
      "color": "white"
     },
@@ -20641,7 +20641,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -20768,7 +20768,7 @@
      "coverage": 41
     },
     "edgeGlow": {
-     "strength": 16,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -20840,8 +20840,8 @@
      "direction": "diagonal-down"
     },
     "edgeGlow": {
-     "strength": 19,
-     "thickness": 3,
+     "strength": 49,
+     "thickness": 4,
      "color": "white"
     }
    }
@@ -20894,8 +20894,8 @@
      "seed": 77
     },
     "edgeGlow": {
-     "strength": 17,
-     "thickness": 3,
+     "strength": 45,
+     "thickness": 4,
      "color": "magenta"
     },
     "dotScreen": {
@@ -20955,7 +20955,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 16,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -21101,7 +21101,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -21206,7 +21206,7 @@
      "seed": 60
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -21447,8 +21447,8 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 22,
-     "thickness": 6,
+     "strength": 54,
+     "thickness": 5,
      "color": "cyan"
     },
     "noiseMask": {
@@ -21496,7 +21496,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 24,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -21567,7 +21567,7 @@
      "color": "image"
     },
     "edgeGlow": {
-     "strength": 25,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -21639,7 +21639,7 @@
      "seed": 93
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -22004,7 +22004,7 @@
      "bleed": 28
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -22183,7 +22183,7 @@
      "seed": 70
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -22250,7 +22250,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -22295,7 +22295,7 @@
      "seed": 48
     },
     "edgeGlow": {
-     "strength": 16,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -22494,7 +22494,7 @@
      "seed": 57
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 66,
      "thickness": 4,
      "color": "white"
     },
@@ -22542,7 +22542,7 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -22881,8 +22881,8 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 15,
-     "thickness": 6,
+     "strength": 40,
+     "thickness": 5,
      "color": "green"
     },
     "dotScreen": {
@@ -23012,7 +23012,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 20,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -23125,7 +23125,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 64,
      "thickness": 3,
      "color": "magenta"
     },
@@ -23196,8 +23196,8 @@
      "seed": 36
     },
     "edgeGlow": {
-     "strength": 17,
-     "thickness": 6,
+     "strength": 44,
+     "thickness": 5,
      "color": "magenta"
     }
    }
@@ -23372,7 +23372,7 @@
      "scale": 6
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 66,
      "thickness": 4,
      "color": "green"
     },
@@ -23884,7 +23884,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -24114,7 +24114,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -24244,7 +24244,7 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 18,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -24303,7 +24303,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 25,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -24466,8 +24466,8 @@
      "scale": 9
     },
     "edgeGlow": {
-     "strength": 20,
-     "thickness": 2,
+     "strength": 50,
+     "thickness": 3,
      "color": "white"
     },
     "dotScreen": {
@@ -24892,8 +24892,8 @@
      "seed": 29
     },
     "edgeGlow": {
-     "strength": 23,
-     "thickness": 2,
+     "strength": 56,
+     "thickness": 3,
      "color": "magenta"
     },
     "dotScreen": {
@@ -24971,7 +24971,7 @@
      "seed": 74
     },
     "edgeGlow": {
-     "strength": 23,
+     "strength": 56,
      "thickness": 4,
      "color": "white"
     },
@@ -25211,8 +25211,8 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 15,
-     "thickness": 3,
+     "strength": 41,
+     "thickness": 4,
      "color": "magenta"
     },
     "noiseMask": {
@@ -25436,7 +25436,7 @@
      "seed": 59
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -25561,7 +25561,7 @@
      "seed": 42
     },
     "edgeGlow": {
-     "strength": 26,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -25618,7 +25618,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -25753,8 +25753,8 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 17,
-     "thickness": 6,
+     "strength": 44,
+     "thickness": 5,
      "color": "green"
     }
    }
@@ -25849,8 +25849,8 @@
      "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 30,
-     "thickness": 5,
+     "strength": 70,
+     "thickness": 4,
      "color": "white"
     },
     "noiseMask": {
@@ -26125,7 +26125,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 21,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -26325,7 +26325,7 @@
      "bleed": 47
     },
     "edgeGlow": {
-     "strength": 18,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -26397,8 +26397,8 @@
      "seed": 95
     },
     "edgeGlow": {
-     "strength": 28,
-     "thickness": 2,
+     "strength": 66,
+     "thickness": 3,
      "color": "green"
     },
     "dotScreen": {
@@ -26782,7 +26782,7 @@
      "seed": 59
     },
     "edgeGlow": {
-     "strength": 25,
+     "strength": 59,
      "thickness": 4,
      "color": "green"
     },
@@ -26842,8 +26842,8 @@
      "scale": 6
     },
     "edgeGlow": {
-     "strength": 22,
-     "thickness": 2,
+     "strength": 53,
+     "thickness": 3,
      "color": "white"
     },
     "dotScreen": {
@@ -27057,8 +27057,8 @@
      "seed": 47
     },
     "edgeGlow": {
-     "strength": 23,
-     "thickness": 2,
+     "strength": 56,
+     "thickness": 3,
      "color": "white"
     },
     "noiseMask": {
@@ -27180,8 +27180,8 @@
      "seed": 30
     },
     "edgeGlow": {
-     "strength": 20,
-     "thickness": 2,
+     "strength": 50,
+     "thickness": 3,
      "color": "green"
     },
     "noiseMask": {
@@ -27230,7 +27230,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 22,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -27716,7 +27716,7 @@
      "scale": 9
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -28094,7 +28094,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 20,
+     "strength": 51,
      "thickness": 4,
      "color": "magenta"
     },
@@ -28165,7 +28165,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -28457,7 +28457,7 @@
      "seed": 72
     },
     "edgeGlow": {
-     "strength": 28,
+     "strength": 30,
      "thickness": 2,
      "color": "white"
     },
@@ -28629,7 +28629,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 17,
+     "strength": 45,
      "thickness": 4,
      "color": "cyan"
     },
@@ -28747,7 +28747,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 29,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -28866,7 +28866,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 19,
+     "strength": 49,
      "thickness": 5,
      "color": "white"
     },
@@ -28926,7 +28926,7 @@
      "seed": 5
     },
     "edgeGlow": {
-     "strength": 15,
+     "strength": 40,
      "thickness": 5,
      "color": "cyan"
     },
@@ -28993,7 +28993,7 @@
      "seed": 22
     },
     "edgeGlow": {
-     "strength": 18,
+     "strength": 30,
      "thickness": 2,
      "color": "green"
     },
@@ -29058,7 +29058,7 @@
      "scale": 9
     },
     "edgeGlow": {
-     "strength": 26,
+     "strength": 30,
      "thickness": 2,
      "color": "magenta"
     },
@@ -29213,7 +29213,7 @@
      "scale": 8
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 30,
      "thickness": 2,
      "color": "cyan"
     },
@@ -29376,7 +29376,7 @@
      "scale": 7
     },
     "edgeGlow": {
-     "strength": 24,
+     "strength": 59,
      "thickness": 4,
      "color": "white"
     }
@@ -30054,7 +30054,7 @@
     },
     "edgeGlow": {
      "strength": 99,
-     "thickness": 4,
+     "thickness": 5,
      "color": "white"
     },
     "liquidGlow": {
@@ -30291,7 +30291,7 @@
     },
     "edgeGlow": {
      "strength": 68,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     },
     "liquidGlow": {
@@ -30605,7 +30605,7 @@
     },
     "edgeGlow": {
      "strength": 67,
-     "thickness": 4,
+     "thickness": 5,
      "color": "magenta"
     },
     "dotScreen": {
@@ -30950,7 +30950,7 @@
     },
     "edgeGlow": {
      "strength": 65,
-     "thickness": 8,
+     "thickness": 7,
      "color": "white"
     },
     "dotScreen": {
@@ -31584,7 +31584,7 @@
     },
     "edgeGlow": {
      "strength": 81,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "blueScreen": {
@@ -31698,7 +31698,7 @@
     },
     "edgeGlow": {
      "strength": 100,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "dotScreen": {
@@ -31916,7 +31916,7 @@
     },
     "edgeGlow": {
      "strength": 89,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "blueScreen": {
@@ -32145,7 +32145,7 @@
     },
     "edgeGlow": {
      "strength": 86,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "liquidGlow": {
@@ -32510,7 +32510,7 @@
     },
     "edgeGlow": {
      "strength": 100,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "noiseMask": {
@@ -32720,7 +32720,7 @@
     },
     "edgeGlow": {
      "strength": 95,
-     "thickness": 3,
+     "thickness": 4,
      "color": "cyan"
     },
     "liquidGlow": {
@@ -33631,7 +33631,7 @@
     },
     "edgeGlow": {
      "strength": 97,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     }
    }
@@ -33842,7 +33842,7 @@
     },
     "edgeGlow": {
      "strength": 69,
-     "thickness": 4,
+     "thickness": 5,
      "color": "white"
     },
     "dotScreen": {
@@ -34246,7 +34246,7 @@
     },
     "edgeGlow": {
      "strength": 80,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -34464,7 +34464,7 @@
     },
     "edgeGlow": {
      "strength": 99,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     },
     "dotScreen": {
@@ -35284,7 +35284,7 @@
     },
     "edgeGlow": {
      "strength": 72,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "liquidGlow": {
@@ -35476,7 +35476,7 @@
     },
     "edgeGlow": {
      "strength": 99,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     },
     "noiseMask": {
@@ -35575,7 +35575,7 @@
     },
     "edgeGlow": {
      "strength": 99,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "dotScreen": {
@@ -36292,7 +36292,7 @@
     },
     "edgeGlow": {
      "strength": 97,
-     "thickness": 7,
+     "thickness": 6,
      "color": "magenta"
     },
     "dotScreen": {
@@ -36490,7 +36490,7 @@
     },
     "edgeGlow": {
      "strength": 71,
-     "thickness": 4,
+     "thickness": 5,
      "color": "white"
     },
     "liquidGlow": {
@@ -36837,7 +36837,7 @@
     },
     "edgeGlow": {
      "strength": 100,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "liquidGlow": {
@@ -36940,7 +36940,7 @@
     },
     "edgeGlow": {
      "strength": 67,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     },
     "dotScreen": {
@@ -37158,7 +37158,7 @@
     },
     "edgeGlow": {
      "strength": 90,
-     "thickness": 4,
+     "thickness": 5,
      "color": "cyan"
     },
     "liquidGlow": {
@@ -37372,7 +37372,7 @@
     },
     "edgeGlow": {
      "strength": 78,
-     "thickness": 8,
+     "thickness": 7,
      "color": "white"
     },
     "glowBloom": {
@@ -37898,7 +37898,7 @@
     },
     "edgeGlow": {
      "strength": 96,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "liquidGlow": {
@@ -38137,7 +38137,7 @@
     },
     "edgeGlow": {
      "strength": 83,
-     "thickness": 7,
+     "thickness": 6,
      "color": "cyan"
     },
     "dotScreen": {
@@ -38233,7 +38233,7 @@
     },
     "edgeGlow": {
      "strength": 62,
-     "thickness": 7,
+     "thickness": 6,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -38889,7 +38889,7 @@
     },
     "edgeGlow": {
      "strength": 70,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "dotScreen": {
@@ -39016,7 +39016,7 @@
     },
     "edgeGlow": {
      "strength": 78,
-     "thickness": 3,
+     "thickness": 4,
      "color": "cyan"
     },
     "dotScreen": {
@@ -39213,7 +39213,7 @@
     },
     "edgeGlow": {
      "strength": 61,
-     "thickness": 7,
+     "thickness": 6,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -39329,7 +39329,7 @@
     },
     "edgeGlow": {
      "strength": 92,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "dotScreen": {
@@ -39546,7 +39546,7 @@
     },
     "edgeGlow": {
      "strength": 75,
-     "thickness": 4,
+     "thickness": 5,
      "color": "green"
     },
     "dotScreen": {
@@ -39666,7 +39666,7 @@
     },
     "edgeGlow": {
      "strength": 69,
-     "thickness": 8,
+     "thickness": 7,
      "color": "white"
     },
     "blueScreen": {
@@ -40187,7 +40187,7 @@
     },
     "edgeGlow": {
      "strength": 74,
-     "thickness": 4,
+     "thickness": 5,
      "color": "white"
     },
     "liquidGlow": {
@@ -40516,7 +40516,7 @@
     },
     "edgeGlow": {
      "strength": 68,
-     "thickness": 3,
+     "thickness": 4,
      "color": "green"
     },
     "liquidGlow": {
@@ -40839,7 +40839,7 @@
     },
     "edgeGlow": {
      "strength": 66,
-     "thickness": 8,
+     "thickness": 7,
      "color": "white"
     },
     "liquidGlow": {
@@ -41431,7 +41431,7 @@
     },
     "edgeGlow": {
      "strength": 62,
-     "thickness": 7,
+     "thickness": 6,
      "color": "white"
     },
     "liquidGlow": {
@@ -41622,7 +41622,7 @@
     },
     "edgeGlow": {
      "strength": 76,
-     "thickness": 8,
+     "thickness": 7,
      "color": "white"
     },
     "liquidGlow": {
@@ -41840,7 +41840,7 @@
     },
     "edgeGlow": {
      "strength": 69,
-     "thickness": 3,
+     "thickness": 4,
      "color": "green"
     },
     "noiseMask": {
@@ -42034,7 +42034,7 @@
     },
     "edgeGlow": {
      "strength": 64,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -42223,7 +42223,7 @@
     },
     "edgeGlow": {
      "strength": 81,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "dotScreen": {
@@ -42427,7 +42427,7 @@
     },
     "edgeGlow": {
      "strength": 56,
-     "thickness": 3,
+     "thickness": 4,
      "color": "green"
     },
     "dotScreen": {
@@ -42563,7 +42563,7 @@
     },
     "edgeGlow": {
      "strength": 82,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     },
     "dotScreen": {
@@ -42682,7 +42682,7 @@
     },
     "edgeGlow": {
      "strength": 63,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "blueScreen": {
@@ -42879,7 +42879,7 @@
     },
     "edgeGlow": {
      "strength": 75,
-     "thickness": 7,
+     "thickness": 6,
      "color": "green"
     },
     "noiseMask": {
@@ -42982,7 +42982,7 @@
     },
     "edgeGlow": {
      "strength": 70,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "dotScreen": {
@@ -43217,7 +43217,7 @@
     },
     "edgeGlow": {
      "strength": 58,
-     "thickness": 7,
+     "thickness": 6,
      "color": "cyan"
     },
     "dotScreen": {
@@ -43338,7 +43338,7 @@
     },
     "edgeGlow": {
      "strength": 90,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -43994,7 +43994,7 @@
     },
     "edgeGlow": {
      "strength": 71,
-     "thickness": 7,
+     "thickness": 6,
      "color": "cyan"
     },
     "liquidGlow": {
@@ -44114,7 +44114,7 @@
     },
     "edgeGlow": {
      "strength": 76,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     }
    }
@@ -44205,7 +44205,7 @@
     },
     "edgeGlow": {
      "strength": 80,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "blueScreen": {
@@ -45438,7 +45438,7 @@
     },
     "edgeGlow": {
      "strength": 64,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     },
     "dotScreen": {
@@ -45643,7 +45643,7 @@
     },
     "edgeGlow": {
      "strength": 66,
-     "thickness": 7,
+     "thickness": 6,
      "color": "magenta"
     },
     "blueScreen": {
@@ -45755,7 +45755,7 @@
     },
     "edgeGlow": {
      "strength": 76,
-     "thickness": 3,
+     "thickness": 4,
      "color": "green"
     },
     "dotScreen": {
@@ -46144,7 +46144,7 @@
     },
     "edgeGlow": {
      "strength": 89,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "dotScreen": {
@@ -47100,7 +47100,7 @@
     },
     "edgeGlow": {
      "strength": 60,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "glowBloom": {
@@ -47186,7 +47186,7 @@
     },
     "edgeGlow": {
      "strength": 65,
-     "thickness": 3,
+     "thickness": 4,
      "color": "cyan"
     },
     "liquidGlow": {
@@ -47419,7 +47419,7 @@
     },
     "edgeGlow": {
      "strength": 90,
-     "thickness": 3,
+     "thickness": 4,
      "color": "cyan"
     },
     "noiseMask": {
@@ -47812,7 +47812,7 @@
     },
     "edgeGlow": {
      "strength": 89,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "dotScreen": {
@@ -48199,7 +48199,7 @@
     },
     "edgeGlow": {
      "strength": 90,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -48478,7 +48478,7 @@
     },
     "edgeGlow": {
      "strength": 81,
-     "thickness": 7,
+     "thickness": 6,
      "color": "green"
     },
     "liquidGlow": {
@@ -48589,7 +48589,7 @@
     },
     "edgeGlow": {
      "strength": 68,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "liquidGlow": {
@@ -48905,7 +48905,7 @@
     },
     "edgeGlow": {
      "strength": 56,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "liquidGlow": {
@@ -49781,7 +49781,7 @@
     },
     "edgeGlow": {
      "strength": 100,
-     "thickness": 4,
+     "thickness": 5,
      "color": "white"
     },
     "liquidGlow": {
@@ -50409,7 +50409,7 @@
     },
     "edgeGlow": {
      "strength": 66,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "noiseMask": {
@@ -50914,7 +50914,7 @@
     },
     "edgeGlow": {
      "strength": 65,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "noiseMask": {
@@ -51543,7 +51543,7 @@
     },
     "edgeGlow": {
      "strength": 70,
-     "thickness": 3,
+     "thickness": 4,
      "color": "green"
     },
     "dotScreen": {
@@ -51841,7 +51841,7 @@
     },
     "edgeGlow": {
      "strength": 71,
-     "thickness": 3,
+     "thickness": 4,
      "color": "cyan"
     },
     "blueScreen": {
@@ -52074,7 +52074,7 @@
     },
     "edgeGlow": {
      "strength": 65,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "liquidGlow": {
@@ -52174,7 +52174,7 @@
     },
     "edgeGlow": {
      "strength": 65,
-     "thickness": 4,
+     "thickness": 5,
      "color": "green"
     },
     "noiseMask": {
@@ -52660,7 +52660,7 @@
     },
     "edgeGlow": {
      "strength": 89,
-     "thickness": 4,
+     "thickness": 5,
      "color": "green"
     },
     "dotScreen": {
@@ -52790,7 +52790,7 @@
     },
     "edgeGlow": {
      "strength": 74,
-     "thickness": 8,
+     "thickness": 7,
      "color": "cyan"
     },
     "noiseMask": {
@@ -53013,7 +53013,7 @@
     },
     "edgeGlow": {
      "strength": 79,
-     "thickness": 3,
+     "thickness": 4,
      "color": "cyan"
     },
     "glowBloom": {
@@ -53416,7 +53416,7 @@
     },
     "edgeGlow": {
      "strength": 55,
-     "thickness": 4,
+     "thickness": 5,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -53517,7 +53517,7 @@
     },
     "edgeGlow": {
      "strength": 73,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "glowBloom": {
@@ -53619,7 +53619,7 @@
     },
     "edgeGlow": {
      "strength": 77,
-     "thickness": 8,
+     "thickness": 7,
      "color": "magenta"
     },
     "noiseMask": {
@@ -53826,7 +53826,7 @@
     },
     "edgeGlow": {
      "strength": 73,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "liquidGlow": {
@@ -54155,7 +54155,7 @@
     },
     "edgeGlow": {
      "strength": 75,
-     "thickness": 8,
+     "thickness": 7,
      "color": "green"
     }
    }
@@ -54714,7 +54714,7 @@
     },
     "edgeGlow": {
      "strength": 60,
-     "thickness": 3,
+     "thickness": 4,
      "color": "magenta"
     },
     "dotScreen": {
@@ -54814,7 +54814,7 @@
     },
     "edgeGlow": {
      "strength": 91,
-     "thickness": 4,
+     "thickness": 5,
      "color": "white"
     },
     "dotScreen": {
@@ -54943,7 +54943,7 @@
     },
     "edgeGlow": {
      "strength": 68,
-     "thickness": 3,
+     "thickness": 4,
      "color": "white"
     },
     "liquidGlow": {
@@ -55864,7 +55864,7 @@
     },
     "edgeGlow": {
      "strength": 100,
-     "thickness": 3,
+     "thickness": 4,
      "color": "green"
     },
     "blueScreen": {
@@ -55965,7 +55965,7 @@
     },
     "edgeGlow": {
      "strength": 94,
-     "thickness": 7,
+     "thickness": 6,
      "color": "magenta"
     },
     "blueScreen": {
