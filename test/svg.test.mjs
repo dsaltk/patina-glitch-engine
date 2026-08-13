@@ -617,8 +617,13 @@ test("ascii twinkle stays under the frame-cost knee", () => {
   /* Re-measured at 719x949 after the layer changed; the old table (flat to 64,
      then 62 ms at 128 and 93 at 256) no longer holds:
 
-         cap 64 -> 60 glyphs,  78 ms      cap 192 -> 182 glyphs, 121 ms
-         cap 128 -> 121 glyphs, 85 ms     cap 256 -> 243 glyphs, 117 ms
+         cap 64 -> 60 glyphs,  78 ms      cap 256 -> 243 glyphs, 117 ms
+         cap 128 -> 121 glyphs, 85 ms     cap 512 -> 512 glyphs, 212 ms
+         cap 192 -> 182 glyphs, 121 ms
+
+     The other ceiling is BYTES, not time: each twinkler is 174 bytes of markup
+     and the worst render is 330 KB against the 400 KB assertion above. 512 is
+     what fits with room; 800 would leave ~20 KB.
 
      What costs is the painted area of animated content, not the element count —
      which is why making each glyph flicker faster and harder was free, and only
@@ -629,7 +634,7 @@ test("ascii twinkle stays under the frame-cost knee", () => {
   eff.dotScreen.params.flicker = 100;
   const out = svg.buildSVG({ image: PNG_2x2, width: 719, height: 949, effects: eff });
   const n = (out.match(/<animate /g) ?? []).length;
-  assert.ok(n <= 192, `ascii emits ${n} animated glyphs, budget is 192`);
+  assert.ok(n <= 512, `ascii emits ${n} animated glyphs, budget is 512`);
 
   /* And it must be a BREATH, not a strobe. This is the one animation in the
      piece that is deliberately interpolated: Pixelate and CRT Static step

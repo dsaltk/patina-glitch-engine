@@ -75,26 +75,31 @@ const TILE = [
 ];
 /* How many individually-flickering glyphs ride on top.
  *
- * Measured, not guessed — and re-measured after the layer changed, because the
- * old table was taken before the region gate was floored and no longer held.
- * At the artwork's own 719x949, with the rest of the layer cached:
+ * Measured, and re-measured whenever the layer changes. At 719x949, with the
+ * rest of the layer cached:
  *
- *     cap   glyphs   frame     px changing per 120ms
- *      64      60     78 ms          0.08%
- *     128     121     85 ms          0.13%
- *     192     182    121 ms          0.25%
- *     256     243    117 ms          0.33%
+ *     cap   glyphs   frame     SVG
+ *      64      60     78 ms
+ *     128     121     85 ms
+ *     192     182    121 ms
+ *     512     512    212 ms    330 KB worst markup
  *
- * The knee the old comment described has moved: 64 -> 128 now costs 7 ms, and
- * the step to 192 buys three times the visible flicker for 43. What costs is
- * the painted area of animated content, not the element count, which is why
- * making each glyph flicker FASTER was free and only the count is not.
+ * TWO ceilings, and the second is the binding one. Frame time is mild — 512
+ * costs 62 ms more than 192 for nearly three times the flicker. But each
+ * twinkler is 174 bytes of markup, this goes on chain inside
+ * base64(json ⊃ base64(svg ⊃ base64(png))), and the size test asserts the worst
+ * render stays under 400 KB. At 512 the worst is 330; 800 would leave ~20 KB of
+ * headroom, which is not headroom.
  *
- * 192 is the pick: sixty glyphs on a four-thousand-cell grid read as the
- * occasional twinkle rather than a field that flickers. Past 192 the curve
- * flattens but the extra glyphs start to crowd the still ones the effect is
- * meant to be mostly made of. */
-const TWINKLE_MAX = 192;
+ * The count is ALSO capped at cells/8 below, so a small canvas is not carpeted:
+ * at this size that is 745, so the slider binds first and scales the whole way
+ * rather than saturating partway up.
+ *
+ * Why these are separate elements at all: the field itself is a tiled
+ * <pattern>, and a tile is one element, so pattern glyphs cannot animate
+ * independently. The twinklers are additive letters laid over it — which is
+ * also why they fade to 0 rather than to a 0.05 floor. */
+const TWINKLE_MAX = 512;
 /** Luminance row of a colour matrix, repeated into RGB with alpha passed
  *  through. Rec.601 because the ramp was tuned against it. */
 const LUMA = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
