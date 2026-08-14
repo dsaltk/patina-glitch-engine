@@ -50,8 +50,6 @@ const noiseMask: Layer = {
        `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
        here at grain 60 — so the two were emitting visibly different grain. */
     const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
-    /* The churn range. See the animation below. */
-    const freqHi = Math.floor((freqT * 118) / 100);
     const darkOp = Math.min(1, 0.6 + amount * 0.4);
     const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
 
@@ -65,21 +63,28 @@ const noiseMask: Layer = {
       `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
       `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
       `</feComponentTransfer></filter>` +
+      /* The lean gate, deliberately: this mask asks WHERE the picture is, and
+         geometry is what #srcT carries. Moving it to #srcTF was tried and is
+         wrong twice over — the two-gate split exists so masks do not re-render
+         the order-2 bodies, and on a heavy frame that is four extra renders of
+         Block Corrupt, Data Mosh and Halftone. test/svg.test.mjs asserts it. */
       `<mask id="nmMask" maskContentUnits="userSpaceOnUse"><use href="${src}" filter="url(#nmShape)"/></mask>` +
       `<filter id="nmGrain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-      `<feTurbulence type="fractalNoise" baseFrequency="${fx(freqT / 1000, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n">` +
-      /* This stepped eight uncorrelated seeds across 0.63s — a wholly new
-         full-frame speckle field every 79 ms, 12.7 times a second, painted last
-         over everything. Measured, that is a hard 3.7% of the frame switching
-         at once with nothing in between, and 3.7% of BRIGHT speckle (the grain
-         is the picture at slope 2) strobing at 12.7 Hz is what reads as
-         flashing. Film grain gets away with re-rolling per frame because it is
-         low contrast and at 24 fps; this is neither.
-         Frequency is continuous where a seed is not, so the field crawls and
-         re-forms instead of switching: a steady ~2.8% per 30 ms. Three values
-         so it eases back rather than snapping at the loop point. */
-      `<animate attributeName="baseFrequency" values="${fx(freqT / 1000, 3)};${fx(freqHi / 1000, 3)};${fx(freqT / 1000, 3)}" dur="1.9s" calcMode="linear" repeatCount="indefinite"/>` +
-      `</feTurbulence>` +
+      /* The grain does not animate, and neither way of animating it worked.
+       *
+       * `spk` below is a slope-14 transfer, which is a hard threshold: a speckle
+       * is fully on or fully off, and it carries the picture at slope 2, so it
+       * is BRIGHT. Any change to the noise field pops speckles rather than
+       * fading them. Stepping eight seeds across 0.63s popped 3.7% of the frame
+       * at once, 12.7 times a second. Sweeping baseFrequency instead ZOOMS the
+       * field, so the speckles pop on every frame — smoother by the numbers
+       * (a steady 2.9% per 30 ms against 3.7/0/0) and far worse to look at,
+       * which is what comes of judging a filter by a measurement instead of
+       * rendering it.
+       *
+       * A static field cannot pop. Film grain re-rolls every frame and gets
+       * away with it because it is low contrast at 24 fps; this is neither. */
+      `<feTurbulence type="fractalNoise" baseFrequency="${fx(freqT / 1000, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n"/>` +
       `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="na"/>` +
       `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aInt)}"/></feComponentTransfer>` +
       `<feComponentTransfer in="SourceGraphic" result="boosted">` +
