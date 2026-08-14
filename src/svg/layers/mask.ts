@@ -53,9 +53,22 @@ const noiseMask: Layer = {
     const darkOp = Math.min(1, 0.6 + amount * 0.4);
     const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
 
-    /* Speckle coverage tracks amount: a lower centre lets more noise through. */
-    const centre = 0.6 - amount * 0.3;
-    const aInt = -14 * centre;
+    /* Speckle coverage tracks amount: a lower centre lets more noise through.
+     *
+     * Hundredths, and the division is taken on the POSITIVE numerator before
+     * negating. The float form emitted two decimals here while the contract
+     * emitted one off a truncating negative divide — "-4.62" against "-4.6" —
+     * which is exactly the negative-division trap the notes warn about. */
+    const amt = ctx.n("noiseMask", "amount", 70);
+    const aIntH = -Math.floor((8400 - 42 * amt) / 10);
+    /* The wink. A small shift of the CUT, not of the field: the noise stays put
+       and only speckles sitting within 0.3/14 of the threshold cross it, so a
+       thin margin of them comes and goes while the grain itself holds still.
+       That is the difference from both earlier attempts — they moved the field,
+       which repositions every speckle at once. Measured trough to peak: 1.1% of
+       the frame, against 3.7% popping 12.7 times a second before.
+       Continuous, because a step would pop them the same way. */
+    const aIntLo = aIntH - 30;
 
     const defs =
       `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
@@ -86,7 +99,9 @@ const noiseMask: Layer = {
        * away with it because it is low contrast at 24 fps; this is neither. */
       `<feTurbulence type="fractalNoise" baseFrequency="${fx(freqT / 1000, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n"/>` +
       `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="na"/>` +
-      `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aInt)}"/></feComponentTransfer>` +
+      `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aIntH / 100, 2)}">` +
+      `<animate attributeName="intercept" values="${fx(aIntH / 100, 2)};${fx(aIntLo / 100, 2)};${fx(aIntH / 100, 2)}" dur="1.7s" calcMode="linear" repeatCount="indefinite"/>` +
+      `</feFuncA></feComponentTransfer>` +
       `<feComponentTransfer in="SourceGraphic" result="boosted">` +
       `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
       `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>` +

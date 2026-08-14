@@ -165,7 +165,11 @@ const pixelate = {
                the difference image comes out fully transparent, and a mask built from
                it passes nothing at all — the mosaic silently disappeared. difference
                gives the same magnitude in one primitive and leaves alpha alone. */
-            `<filter id="pxD" color-interpolation-filters="sRGB">` +
+            /* x/y/width/height pinned, so this filter's tile grid starts where the
+               mosaic's does. Without it the region defaults to -10%/120% of the box
+               and the two grids sit half a cell apart. */
+            `<filter id="pxD" x="0" y="0" width="100%" height="100%" ` +
+            `primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
             `<feColorMatrix type="matrix" values="${LUMA}" result="l"/>` +
             `<feGaussianBlur in="l" stdDeviation="${fx(radius / 10, 1)}" result="lb"/>` +
             `<feBlend in="l" in2="lb" mode="difference" result="e"/>` +
@@ -176,6 +180,27 @@ const pixelate = {
                edge here" into "is busy around here", which is the distinction the
                flood-fill was drawing between subject and background. */
             `<feGaussianBlur in="e" stdDeviation="${fx(spread, 1)}" result="d"/>` +
+            /* Flatten the density onto the mosaic's own grid before cutting it.
+             *
+             * The gate was cut from `d` directly, and `d` is a Gaussian — smooth
+             * everywhere — so the mosaic faded in across a soft gradient and the edge
+             * of the treatment was a brush stroke rather than a boundary between
+             * pixels. Sampling one point per cell and growing it over that cell makes
+             * the density CONSTANT within a cell, so the cut can only fall on a cell
+             * boundary and the mosaic ends where a block ends.
+             *
+             * Same construction as the mosaic above, for the same reason, and it is
+             * the rule Halftone already follows: a per-pixel gate makes the pattern
+             * chase the picture's contours instead of sitting on its own grid. */
+            `<feFlood x="${ix(dot)}" y="${ix(dot)}" width="2" height="2" flood-color="#fff" result="d1"/>` +
+            `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" ` +
+            `width="${ix(block)}" height="${ix(block)}" result="d2"/>` +
+            `<feTile in="d2" result="grid"/>` +
+            `<feComposite in="d" in2="grid" operator="in" result="dpt"/>` +
+            `<feMorphology in="dpt" operator="dilate" radius="${ix(grow)}" result="dfl"/>` +
+            /* Steeper than the old gain now that the input is flat per cell: within a
+               cell the value is constant, so a hard slope drives each cell to fully
+               on or fully off instead of leaving a field of half-lit blocks. */
             `<feComponentTransfer>` +
             `<feFuncR type="linear" slope="${ix(DETAIL_GAIN)}" intercept="-${fx(cut / 100, 2)}"/>` +
             `<feFuncG type="linear" slope="${ix(DETAIL_GAIN)}" intercept="-${fx(cut / 100, 2)}"/>` +

@@ -649,11 +649,28 @@ const edgeGlow: Layer = {
        0.056-0.015 was still weak. 0.028-0.0075, with the tint carrying more
        opacity behind it. Half again below this the outlines start closing back
        into a fill, so this is about as far as the threshold goes. */
-    const icept = -(170 - Math.floor(strength * 5 / 4));
+    /* Thickness raises the cut as well as widening the line, and it has to.
+       Dilating every contour on artwork that is line work end to end merges
+       them into a fill — measured, radius 1 alone took the lit area from 38% of
+       the frame to 80%, which is the wash the threshold exists to prevent. A
+       thick outline therefore traces FEWER edges: the two terms trade against
+       each other and the lit area stays bounded while the strokes visibly
+       widen. */
+    const icept = -(170 - Math.floor(strength * 5 / 4) + thickness * 26);
     const floodA = 600 + strength * 4;
-    /* 0.30, down from 0.45. Only meaningful now that the threshold has made
-       this a line rather than a fill; at 0.45 the top of the range put a 3.6px
-       halo on a 1px contour. */
+    /* Thickness had no visible effect because it only ever set the glow blur,
+       and the merge at the end put the SHARP line back on top at full opacity —
+       so the line's width never changed and all thickness could do was add a
+       faint halo. Two things fix it: grow the mask, and stop re-merging the
+       sharp copy over the grown one.
+       feMorphology is the obvious way to grow a mask and is wrong here. It
+       widens in whole pixels, and on artwork that is line work end to end a
+       radius of 1 merges neighbouring contours into a fill — measured, it took
+       the lit area from 38% of the frame to 80%, which is the wash the
+       threshold exists to prevent, and no amount of extra cut bought it back.
+       Blurring the mask and re-thresholding grows it continuously instead, so
+       the width follows the slider without the merge. */
+    const grow = thickness * 0.30 * ctx.scale;
     const blur = thickness * 0.30 * ctx.scale;
 
     return {
@@ -664,10 +681,19 @@ const edgeGlow: Layer = {
         /* thousandths, divided back only so fx can rescale it — the value is an
            exact integer either side of the round trip, so the two ports agree */
         `<feComponentTransfer in="egA" result="egM"><feFuncA type="linear" slope="6" intercept="${fx(icept / 1000, 3)}"/></feComponentTransfer>` +
+        /* Grow: blur the mask, then re-cut it. The re-cut is what makes this a
+           widening rather than a fade — without it the mask just gets dimmer at
+           the edges and the line looks blurred instead of thicker. */
+        `<feGaussianBlur in="egM" stdDeviation="${fx(grow, 2)}" result="egMB"/>` +
+        `<feComponentTransfer in="egMB" result="egMW"><feFuncA type="linear" slope="3" intercept="-0.55"/></feComponentTransfer>` +
         `<feFlood flood-color="${tint}" flood-opacity="${fx(floodA / 1000, 3)}" result="egC"/>` +
-        `<feComposite in="egC" in2="egM" operator="in" result="egL"/>` +
+        `<feComposite in="egC" in2="egMW" operator="in" result="egL"/>` +
         `<feGaussianBlur in="egL" stdDeviation="${fx(blur)}" result="egB"/>` +
-        `<feMerge><feMergeNode in="egB"/><feMergeNode in="egL"/></feMerge></filter>`,
+        /* egB alone. Merging the sharp `egL` back over its own blur is what hid
+           thickness in the first place: the crisp line always painted on top at
+           full opacity, so widening anything underneath it changed nothing you
+           could see. */
+        `<feMerge><feMergeNode in="egB"/></feMerge></filter>`,
       overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
     };
   },
