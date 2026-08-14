@@ -169,10 +169,22 @@ const crtStatic: Layer = {
        *
        * The group no longer animates, so it rasterises once and the compositor
        * only re-composites this rect — cheaper than the hint it replaces. */
+      /* 1.5s, not 0.13s. The note above was right about the band and did not go
+         far enough: a 0.13s pattern repeats at 7.7 Hz, which is not near the
+         region where full-field luminance flicker is visible, it is the PEAK of
+         it — the eye is most sensitive to brightness modulation around 8-10 Hz.
+         At fl=58 that is a ~7% full-frame swing sitting exactly there, and no
+         aggregate metric catches it: mean luminance moves by 2 of 255, so every
+         measurement said the frame was calm while the tube visibly strobed.
+         Perceived flicker follows the pattern's REPEAT rate, so the fix is to
+         move that rate out of the band. Below it rather than above: fusing
+         instead would need ~30 Hz, which beats against a 60 Hz display and
+         looks worse than the strobe. At 0.67 Hz the same dip reads as a tube
+         breathing, which is what it was always meant to be. */
       const dip = fl * 0.12;
       crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000" opacity="0" style="will-change:opacity">` +
         `<animate attributeName="opacity" values="0;${fx(dip, 3)};0;${fx(dip * 0.45, 3)};0" ` +
-        `dur="0.13s" repeatCount="indefinite"/></rect>`;
+        `dur="1.5s" repeatCount="indefinite"/></rect>`;
     }
     crt += `</g>`;
 
@@ -218,14 +230,25 @@ const scanLines: Layer = {
       /* Opacity flicker on its own compositing layer, so the tick composites
          a cached raster instead of invalidating the document beneath. */
       `\n  <rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" filter="url(#scanNoise)" style="will-change:opacity">` +
-      `<animate attributeName="opacity" values="${fx(op)};${fx(lo)};${fx(hi)};${fx(lo)};${fx(op)};${fx(hi)};${fx(lo)};${fx(op)}" dur="0.4s" repeatCount="indefinite"/></rect>` +
+      /* 2.4s, not 0.4s. Eight values is seven transitions, so 0.4s put a
+         full-frame overlay through ~17 oscillations a second at a 0.20 opacity
+         swing — 43% of its own value, inside the band where the eye detects
+         full-field flicker down to 1-2% modulation. Same values and the same
+         shape, six times slower, so it reads as the tube's brightness wandering
+         rather than as the light flashing. See the tube's dip rect above for
+         the same correction and the reasoning. */
+      `<animate attributeName="opacity" values="${fx(op)};${fx(lo)};${fx(hi)};${fx(lo)};${fx(op)};${fx(hi)};${fx(lo)};${fx(op)}" dur="2.4s" repeatCount="indefinite"/></rect>` +
       /* The jitter is a transform, not the y attribute: animating geometry
          forces layout and repaints the whole document every 80ms tick, where a
          transform on a will-change-promoted rect leaves everything beneath it
          cached. Same one-scanline wobble either way. */
       `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#scanPat)" opacity="0" style="will-change:transform">` +
       `<animateTransform attributeName="transform" type="translate" values="0,0;0,${fx(sp)}" dur="0.08s" repeatCount="indefinite"/>` +
-      `<animate attributeName="opacity" values="0.03;0.06;0.03" dur="0.15s" repeatCount="indefinite"/></rect>` +
+      /* The TRANSFORM above stays fast — a rolling scanline is motion, and a
+         wobble at 12 Hz is the artefact this is for. The opacity pulse is
+         luminance, full-frame, and 0.15s put it at 6.7 Hz, peak flicker
+         sensitivity again. Slowed; the wobble is untouched. */
+      `<animate attributeName="opacity" values="0.03;0.06;0.03" dur="1.9s" repeatCount="indefinite"/></rect>` +
       `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#grainNoise)" style="mix-blend-mode:overlay" opacity="${fx(grainOp)}"/>`;
 
     return { defs, overlay };
