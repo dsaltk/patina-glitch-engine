@@ -20,7 +20,7 @@ const mapCollage = {
     /* Its motion tiles paint their own copies of the source. */
     readsLook: true,
     emit(ctx) {
-        const { sw, sh, scale, laneLook } = ctx;
+        const { sw, sh, scale, layerLook } = ctx;
         const mf = ctx.n("mapCollage", "marks", 60) / 100;
         const motion = ctx.n("mapCollage", "motion", 35) / 100;
         const seed = ctx.n("mapCollage", "seed", 23) || 23;
@@ -35,7 +35,16 @@ const mapCollage = {
             const cell = Math.max(6, Math.round(ctx.n("mapCollage", "blockSize", 40) * srcDim / 600)) * scale;
             const cols = Math.max(1, Math.floor(sw / cell));
             const rows = Math.max(1, Math.floor(sh / cell));
-            const count = Math.min(26, Math.max(2, Math.round(cols * rows * motion * 0.15)));
+            /* 12, down from 26, and the tiles carry the full look instead of the
+               lane one — the two go together and cost the same frame.
+               At 26 with only the colour look, a tile scrolls a geometrically
+               UNTREATED fragment: with Slit Scan or Displacement running, that is a
+               sharp-edged rectangle of the clean photograph punched through a warped
+               picture, twenty-six times over, which reads as the effect breaking
+               rather than flowing. Measured at six pieces on a page: 26 clean tiles
+               and 12 treated ones are both 33.3 ms a frame, while 26 treated ones are
+               66.6. So the count buys the correctness. */
+            const count = Math.min(12, Math.max(2, Math.round(cols * rows * motion * 0.15)));
             for (let i = 0; i < count; i++) {
                 const horiz = mrand() < 0.75; // mostly row streaks
                 const span = 1 + Math.floor(mrand() * 3);
@@ -77,16 +86,18 @@ const mapCollage = {
                        the cost is this attribute's absence. */
                     `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
                         `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
-                        /* laneLook, not a bare SRC. These tiles paint their own copies of
-                           the picture, so without the look they lay an UNTREATED photograph
-                           over a treated one — with a colour grade on, 17 tiles of the clean
-                           original scrolled across the frame in the wrong colours, which
-                           reads as the effect glitching rather than flowing. laneLook and not
-                           layerLook for the same reason the melt family takes it: up to 26
-                           tiles x 2 copies is 52 instances, and the full chain does not fit
-                           that budget. Inside a scrolling tile the chain's geometry is not
-                           distinguishable; the colour is. */
-                        `<g${laneLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g>` +
+                        /* layerLook, the FULL look, not the lane one. These tiles paint
+                           their own copies of the picture, and the lane look carries only
+                           colour — so with Slit Scan or Displacement running each tile
+                           scrolled a geometrically untreated fragment, a sharp rectangle of
+                           the clean photograph punched through a warped frame. "The chain's
+                           geometry is not distinguishable inside a scrolling tile" was the
+                           old justification here and it is simply not true at Extreme, where
+                           the chain is heaviest and the clean patches are the most obvious
+                           thing on screen.
+                           It fits because the count came down with it: 26 lane-look tiles and
+                           12 full-look tiles are the same 33.3 ms a frame. */
+                        `<g${layerLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g>` +
                         `</g></g></g>`;
                 if (mrand() < 0.6) {
                     parts += `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>`;
