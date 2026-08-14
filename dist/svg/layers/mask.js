@@ -41,7 +41,14 @@ const noiseMask = {
         const { sw, sh, src, srcFull } = ctx;
         const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
         const amount = ctx.n("noiseMask", "amount", 70) / 100;
-        const freq = 0.35 + (ctx.n("noiseMask", "grain", 50) / 100) * 1.05;
+        /* Thousandths, and floored, because this reaches the output: the float form
+           (0.35 + grain/100 * 1.05) rounds to a different third decimal than an
+           integer port does on odd grain values. The contract also had it as
+           `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
+           here at grain 60 — so the two were emitting visibly different grain. */
+        const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
+        /* The churn range. See the animation below. */
+        const freqHi = Math.floor((freqT * 118) / 100);
         const darkOp = Math.min(1, 0.6 + amount * 0.4);
         const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
         /* Speckle coverage tracks amount: a lower centre lets more noise through. */
@@ -54,8 +61,18 @@ const noiseMask = {
             `</feComponentTransfer></filter>` +
             `<mask id="nmMask" maskContentUnits="userSpaceOnUse"><use href="${src}" filter="url(#nmShape)"/></mask>` +
             `<filter id="nmGrain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-            `<feTurbulence type="fractalNoise" baseFrequency="${fx(freq, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n">` +
-            `<animate attributeName="seed" values="1;3;5;7;9;11;13;15" dur="0.63s" calcMode="discrete" repeatCount="indefinite"/>` +
+            `<feTurbulence type="fractalNoise" baseFrequency="${fx(freqT / 1000, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n">` +
+            /* This stepped eight uncorrelated seeds across 0.63s — a wholly new
+               full-frame speckle field every 79 ms, 12.7 times a second, painted last
+               over everything. Measured, that is a hard 3.7% of the frame switching
+               at once with nothing in between, and 3.7% of BRIGHT speckle (the grain
+               is the picture at slope 2) strobing at 12.7 Hz is what reads as
+               flashing. Film grain gets away with re-rolling per frame because it is
+               low contrast and at 24 fps; this is neither.
+               Frequency is continuous where a seed is not, so the field crawls and
+               re-forms instead of switching: a steady ~2.8% per 30 ms. Three values
+               so it eases back rather than snapping at the loop point. */
+            `<animate attributeName="baseFrequency" values="${fx(freqT / 1000, 3)};${fx(freqHi / 1000, 3)};${fx(freqT / 1000, 3)}" dur="1.9s" calcMode="linear" repeatCount="indefinite"/>` +
             `</feTurbulence>` +
             `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="na"/>` +
             `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aInt)}"/></feComponentTransfer>` +

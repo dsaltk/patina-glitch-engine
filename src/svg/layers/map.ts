@@ -184,14 +184,13 @@ const mapCollage: Layer = {
         g += `<path d="${d}" stroke="#e01030" stroke-width="${fx(wdt, 1)}" stroke-dasharray="${fx(wdt * 1.6, 1)} ${fx(wdt * 2, 1)}" fill="none">${anim}</path>`;
       }
 
-      /* White "loading tile" flashes. */
-      const nT = 2 + Math.round(mf * 2);
-      for (let i = 0; i < nT; i++) {
-        const tw = sw * (0.05 + rand() * 0.1), th = sh * (0.035 + rand() * 0.07);
-        const x = rand() * (sw - tw), y = rand() * (sh - th);
-        g += `<rect x="${fx(x, 1)}" y="${fx(y, 1)}" width="${fx(tw, 1)}" height="${fx(th, 1)}" fill="#f4f4f0" opacity="0">` +
-          `<animate attributeName="opacity" values="0;0;0.92;0;0" keyTimes="0;0.46;0.5;0.56;1" calcMode="discrete" dur="${fx(2.5 + rand() * 4, 1)}s" begin="${fx(-rand() * 4, 1)}s" repeatCount="indefinite"/></rect>`;
-      }
+      /* The white "loading tile" flashes are gone, by request — they read as
+         weird rather than as a map redrawing itself. They cost nothing (8.3 ms
+         a frame either way at six pieces), so this is a look decision, not a
+         performance one.
+         Nothing downstream rolls from `rand`, so dropping the loop does not
+         shift the marks layout; and the contract never emitted them, so this
+         narrows the drift rather than widening it. */
 
       defs += `<filter id="mcGrain" x="0" y="0" width="100%" height="100%">` +
         `<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" stitchTiles="stitch" result="n">` +
