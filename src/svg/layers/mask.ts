@@ -50,7 +50,10 @@ const noiseMask: Layer = {
        `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
        here at grain 60 — so the two were emitting visibly different grain. */
     const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
-    const darkOp = Math.min(1, 0.6 + amount * 0.4);
+    /* Opaque, by request. This was 0.6 + amount*0.4, so at low amounts the
+       picture showed through the wash and the layer read as a tint rather than
+       a replacement. Noise Mask REPLACES the region it selects. */
+    const darkOp = 1;
     const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
 
     /* Speckle coverage tracks amount: a lower centre lets more noise through.
@@ -60,19 +63,7 @@ const noiseMask: Layer = {
      * emitted one off a truncating negative divide — "-4.62" against "-4.6" —
      * which is exactly the negative-division trap the notes warn about. */
     const amt = ctx.n("noiseMask", "amount", 70);
-    const cutM = Math.floor((8400 - 42 * amt) / 10);   // magnitude, hundredths
-    const aIntH = -cutM;
-    /* The wink. A small shift of the CUT, not of the field: the noise stays put
-       and only speckles sitting near the threshold cross it, so a margin of
-       them comes and goes while the grain itself holds still.
-       Proportional to the cut, not a flat 0.3: the cut moves with `amount`
-       (8.40 down to 4.20), so a fixed shift was 3.6% of it at low amounts and
-       barely visible — which is why it read as not flickering at all.
-       That is the difference from both earlier attempts — they moved the field,
-       which repositions every speckle at once. Measured trough to peak: 1.1% of
-       the frame, against 3.7% popping 12.7 times a second before.
-       Continuous, because a step would pop them the same way. */
-    const aIntLo = -(cutM + Math.floor(cutM / 12));
+    const aIntH = -Math.floor((8400 - 42 * amt) / 10);
 
     const defs =
       `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
@@ -87,25 +78,22 @@ const noiseMask: Layer = {
          Block Corrupt, Data Mosh and Halftone. test/svg.test.mjs asserts it. */
       `<mask id="nmMask" maskContentUnits="userSpaceOnUse"><use href="${src}" filter="url(#nmShape)"/></mask>` +
       `<filter id="nmGrain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-      /* The grain does not animate, and neither way of animating it worked.
+      /* The seed steps, and that IS the effect — not a bug.
        *
-       * `spk` below is a slope-14 transfer, which is a hard threshold: a speckle
-       * is fully on or fully off, and it carries the picture at slope 2, so it
-       * is BRIGHT. Any change to the noise field pops speckles rather than
-       * fading them. Stepping eight seeds across 0.63s popped 3.7% of the frame
-       * at once, 12.7 times a second. Sweeping baseFrequency instead ZOOMS the
-       * field, so the speckles pop on every frame — smoother by the numbers
-       * (a steady 2.9% per 30 ms against 3.7/0/0) and far worse to look at,
-       * which is what comes of judging a filter by a measurement instead of
-       * rendering it.
+       * I read this as a strobe and took it out twice: once for a static field,
+       * once for a baseFrequency sweep. Both killed the grain. Re-rolling the
+       * noise field every frame is exactly what film grain and TV snow do; a
+       * field that holds still is a texture, not noise. The "3.7% of the frame
+       * changing 12.7 times a second" I measured against it was the effect
+       * working.
        *
-       * A static field cannot pop. Film grain re-rolls every frame and gets
-       * away with it because it is low contrast at 24 fps; this is neither. */
-      `<feTurbulence type="fractalNoise" baseFrequency="${fx(freqT / 1000, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n"/>` +
+       * Restored as it was. If it ever needs calming, the lever is the
+       * amplitude of what the speckles carry, not the re-roll. */
+      `<feTurbulence type="fractalNoise" baseFrequency="${fx(freqT / 1000, 3)}" numOctaves="2" seed="1" stitchTiles="stitch" result="n">` +
+      `<animate attributeName="seed" values="1;3;5;7;9;11;13;15" dur="0.63s" calcMode="discrete" repeatCount="indefinite"/>` +
+      `</feTurbulence>` +
       `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="na"/>` +
-      `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aIntH / 100, 2)}">` +
-      `<animate attributeName="intercept" values="${fx(aIntH / 100, 2)};${fx(aIntLo / 100, 2)};${fx(aIntH / 100, 2)}" dur="1.7s" calcMode="linear" repeatCount="indefinite"/>` +
-      `</feFuncA></feComponentTransfer>` +
+      `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aIntH / 100, 2)}"/></feComponentTransfer>` +
       `<feComponentTransfer in="SourceGraphic" result="boosted">` +
       `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
       `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>` +
