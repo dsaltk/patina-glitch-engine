@@ -605,13 +605,13 @@ const edgeGlow = {
            that cut — it buys more edges rather than more saturation — and rides the
            flood's opacity for brightness.
     
-           The cut is half what it first was. Threshold 0.11-0.03 answered the wash
-           but overshot: at the top of the range it kept only the few hardest
-           contours and the glow read as barely there. 0.056-0.015 is the middle
-           ground — the picture still comes through, and an Extreme edge is a line
-           you can see. */
-        const icept = -(337 - Math.floor(strength * 5 / 2));
-        const floodA = 450 + strength * 5;
+           The cut has come down twice from the 0.11-0.03 that first answered the
+           wash: that kept only the hardest contours and read as barely there, and
+           0.056-0.015 was still weak. 0.028-0.0075, with the tint carrying more
+           opacity behind it. Half again below this the outlines start closing back
+           into a fill, so this is about as far as the threshold goes. */
+        const icept = -(170 - Math.floor(strength * 5 / 4));
+        const floodA = 600 + strength * 4;
         /* 0.30, down from 0.45. Only meaningful now that the threshold has made
            this a line rather than a fill; at 0.45 the top of the range put a 3.6px
            halo on a 1px contour. */

@@ -70,8 +70,17 @@ const liquidGlow: Layer = {
       `<feComposite in="tint" in2="edgeMask" operator="in" result="lines"/>` +
       `<feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="1" seed="9" result="disStat"/>` +
       `<feDisplacementMap in="lines" in2="disStat" scale="${fx(dispFlow, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesBase"/>` +
+      /* baseFrequency, not seed. A turbulence seed is an integer that selects a
+         whole uncorrelated noise field, so "interpolating" it does nothing
+         between crossings and then swaps the field entirely: stepped through
+         real frames this held perfectly still and then teleported ~40% of the
+         picture, twelve times a second. That is what read as glitching.
+         Frequency IS continuous, so the field churns smoothly — the same boil
+         the seed sweep was reaching for, at a steady ~4% of pixels per frame.
+         Three values rather than two so it eases back rather than snapping at
+         the loop point. */
       `<feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="1" seed="1" result="disAnim">` +
-      `<animate attributeName="seed" values="1;60" dur="${fx(dDis, 1)}s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
+      `<animate attributeName="baseFrequency" values="0.014 0.02;0.0165 0.0235;0.014 0.02" dur="${fx(dDis, 1)}s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
       `<feDisplacementMap in="linesBase" in2="disAnim" scale="${fx(dispWig, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesWarp"/>` +
       `<feGaussianBlur in="linesWarp" stdDeviation="${fx(blur)}" result="linesBlur"/>` +
       `<feMerge><feMergeNode in="linesBlur"/><feMergeNode in="linesWarp"/></feMerge></filter>`;
