@@ -590,20 +590,40 @@ const edgeGlow = {
             cyan: "#00e5ff", magenta: "#ff2ebd", green: "#39ff88", white: "#ffffff",
         };
         const tint = TINT[colour] ?? TINT.cyan;
-        const slope = 2 + (strength / 100) * 10;
-        /* 0.30, down from 0.45. Thickness is a blur radius on the edge light, and
-           at 0.45 the top of the range put a 3.6px halo on a 1px contour — the glow
-           stopped tracing edges and became a wash sitting over the picture. The
-           coefficient thins every level at once; the ranges below it were also
-           re-ramped, because Hard's strength used to sit BELOW Medium's and its
-           thickness ceiling matched Medium's, so the two levels read the same. */
+        /* Strength moved off the alpha gain and onto a THRESHOLD, which is what
+           actually decides how heavy this reads. The gain was 2 + strength/10, up
+           to 12, applied to an alpha of R+G+B — so a mild edge summing to 0.1 per
+           channel arrived as 0.3 and saturated at any strength over 10. On artwork
+           that is line work end to end, every hatch, brick and wire cleared that
+           bar, the screen blend laid near-solid cyan over the whole frame, and the
+           picture underneath disappeared. Thinning the blur did nothing to it: the
+           wash was full-strength coverage, not a wide halo.
+    
+           So: weight the response by luminance rather than summing it (a grey edge
+           of magnitude m now arrives as m, not 3m), hold the gain at a constant 6,
+           and cut everything below -intercept/slope to nothing. Strength slides
+           that cut — it buys more edges rather than more saturation — and rides the
+           flood's opacity for brightness.
+    
+           The cut is half what it first was. Threshold 0.11-0.03 answered the wash
+           but overshot: at the top of the range it kept only the few hardest
+           contours and the glow read as barely there. 0.056-0.015 is the middle
+           ground — the picture still comes through, and an Extreme edge is a line
+           you can see. */
+        const icept = -(337 - Math.floor(strength * 5 / 2));
+        const floodA = 450 + strength * 5;
+        /* 0.30, down from 0.45. Only meaningful now that the threshold has made
+           this a line rather than a fill; at 0.45 the top of the range put a 3.6px
+           halo on a 1px contour. */
         const blur = thickness * 0.30 * ctx.scale;
         return {
             defs: `<filter id="egF" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
                 `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="egRaw"/>` +
-                `<feColorMatrix in="egRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="egA"/>` +
-                `<feComponentTransfer in="egA" result="egM"><feFuncA type="linear" slope="${fx(slope)}" intercept="0"/></feComponentTransfer>` +
-                `<feFlood flood-color="${tint}" result="egC"/>` +
+                `<feColorMatrix in="egRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.2126 0.7152 0.0722 0 0" result="egA"/>` +
+                /* thousandths, divided back only so fx can rescale it — the value is an
+                   exact integer either side of the round trip, so the two ports agree */
+                `<feComponentTransfer in="egA" result="egM"><feFuncA type="linear" slope="6" intercept="${fx(icept / 1000, 3)}"/></feComponentTransfer>` +
+                `<feFlood flood-color="${tint}" flood-opacity="${fx(floodA / 1000, 3)}" result="egC"/>` +
                 `<feComposite in="egC" in2="egM" operator="in" result="egL"/>` +
                 `<feGaussianBlur in="egL" stdDeviation="${fx(blur)}" result="egB"/>` +
                 `<feMerge><feMergeNode in="egB"/><feMergeNode in="egL"/></feMerge></filter>`,
