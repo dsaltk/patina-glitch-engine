@@ -1172,6 +1172,9 @@ const freqMod: Layer = {
   /* NOT additive. This replaces the picture rather than screening light over
      it, so it takes no share of the additive budget — and the layers that do
      screen get their share back. */
+  /* It rebuilds the frame, so it has to rebuild from the FULLER gate — see the
+     `use` below. */
+  samplesTreated: true,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, scale } = ctx;
     const mode = ctx.s("freqMod", "mode", "waves");
@@ -1264,7 +1267,15 @@ const freqMod: Layer = {
     return {
       defs: defs + `<g id="${FREQ_PIC.slice(1)}">` +
         `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>` +
-        `<g mask="url(#fmFocM)"><use href="${SRC}" filter="url(#fmF)"/></g></g>`,
+        /* ctx.srcFull, not the raw SRC. The backdrop above hides everything
+           beneath it, so whatever this rebuilds FROM is the only picture that
+           survives — and rebuilding from the untouched artwork erased Block
+           Corrupt and Data Mosh (order-2 bodies painted before this one) along
+           with the entire base chain, Byte Bend included. Switching Frequency
+           Mod on wiped three other effects off the frame.
+           #srcTF is the gate that carries exactly those: the treatment chain
+           plus the order-2 bodies. */
+        `<g mask="url(#fmFocM)"><use href="${ctx.srcFull}" filter="url(#fmF)"/></g></g>`,
       /* The picture is REBUILT from the lines, not overlaid on. An opaque
          backdrop goes down first and hides everything beneath, so the frame is
          black except where a line falls — which is what the effect is: the
