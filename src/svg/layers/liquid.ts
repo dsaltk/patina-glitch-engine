@@ -149,10 +149,24 @@ const liquidFlow: Layer = {
        generations. Opacity on a promoted group is compositor work — the
        cached state rasters are never re-evaluated. */
     const wispPulse = (i: number): string =>
-      `<animate attributeName="opacity" ` +
-      `values="${[0, 1, 2].map((k) => fx(((3 + k - i) % 3 === 0 ? 1 : (3 + k - i) % 3 === 1 ? 0.15 : 0.55) * ctx.additive)).join(";")};` +
-      `${fx((i === 0 ? 1 : i === 1 ? 0.15 : 0.55) * ctx.additive)}" ` +
-      `dur="${fx(Tb)}s" repeatCount="indefinite"/>`;
+      /* Born at zero, dies at zero, and staggered by `begin` — the same offset
+       * the travel below uses.
+       *
+       * This used to hold its opacity through the loop point: the values were a
+       * rotation of (1, 0.15, 0.55) with no `begin`, so state 0 sat at FULL
+       * opacity at t=0 and t=Tb, which is exactly when its travel snaps from
+       * the far end back to the contour. The drift therefore ran, stopped dead
+       * and restarted from where it began, once per cycle — measured as a 50%
+       * frame change against a 28% mean, one spike every 5.2s.
+       *
+       * A state that is invisible at its own boundary cannot show the reset.
+       * The stagger then has to come from `begin` rather than from rotating the
+       * values, so that the fade and the travel share a phase; rotating the
+       * values moved the pulse but not the transform, which is how the two came
+       * apart. Three triangles a third of a cycle apart still sum to roughly
+       * constant light, which is the crossfade this layer is built on. */
+      `<animate attributeName="opacity" values="0;${fx(ctx.additive)};0" ` +
+      `dur="${fx(Tb)}s" begin="${fx(-(Tb * i) / 3, 2)}s" repeatCount="indefinite"/>`;
 
     /* The region gate, as elements in a mask rather than primitives in the
        filters: a native radialGradient (which feImage could only reach through
