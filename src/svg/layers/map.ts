@@ -74,7 +74,15 @@ const mapCollage: Layer = {
         const clipId = ctx.id("m", i);
         defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}"/></clipPath>`;
         parts +=
-          `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g>` +
+          /* will-change, as the melt family carries. Without it these tiles are
+             not promoted, and Blink re-rasters them on the main thread every
+             frame: six pieces on a gallery page ran at 30 fps with Map Collage
+             alone and 120 with Map Collage AND Melt Streams — MORE work and 72
+             filtered instances against 26, because melt's promoted lanes moved
+             the whole document onto the composited path and carried map along.
+             That inversion is what makes the pair look like the culprit when
+             the cost is this attribute's absence. */
+          `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
           `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
           /* laneLook, not a bare SRC. These tiles paint their own copies of
              the picture, so without the look they lay an UNTREATED photograph
