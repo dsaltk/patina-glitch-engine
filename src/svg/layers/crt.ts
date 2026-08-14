@@ -101,11 +101,19 @@ const crtStatic: Layer = {
 
     if (stat > 0) {
       defs += `<filter id="crtNoise" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-        `<feTurbulence type="fractalNoise" baseFrequency="0.012 0.55" numOctaves="2" seed="2" stitchTiles="stitch" result="cn">` +
-        `<animate attributeName="seed" values="2;5;8;11;14;17;20;23" dur="0.55s" calcMode="discrete" repeatCount="indefinite"/>` +
-        `</feTurbulence>` +
+        /* Static field, winking cut — the same shape as Noise Mask, and for the
+           same reason. `cnd` below is a slope-9 transfer, so a speckle is fully
+           on or fully off; stepping eight uncorrelated seeds across 0.55s threw
+           the entire snow pattern away and drew a new one 14.5 times a second.
+           Shifting the CUT instead leaves the field in place and only crosses
+           the speckles sitting near the threshold, which is snow that moves
+           rather than a frame that changes. Quicker than the grain's 1.7s,
+           because this is a tube and it should fizz. */
+        `<feTurbulence type="fractalNoise" baseFrequency="0.012 0.55" numOctaves="2" seed="2" stitchTiles="stitch" result="cn"/>` +
         `<feColorMatrix in="cn" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="cna"/>` +
-        `<feComponentTransfer in="cna" result="cnd"><feFuncA type="linear" slope="9" intercept="-5.22"/></feComponentTransfer>` +
+        `<feComponentTransfer in="cna" result="cnd"><feFuncA type="linear" slope="9" intercept="-5.22">` +
+        `<animate attributeName="intercept" values="-5.22;-5.52;-5.22" dur="0.9s" calcMode="linear" repeatCount="indefinite"/>` +
+        `</feFuncA></feComponentTransfer>` +
         `<feFlood flood-color="#e8ecff" result="cw"/>` +
         `<feComposite in="cw" in2="cnd" operator="in"/></filter>`;
     }
