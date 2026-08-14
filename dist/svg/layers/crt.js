@@ -172,7 +172,12 @@ const crtStatic = {
                instead would need ~30 Hz, which beats against a 60 Hz display and
                looks worse than the strobe. At 0.67 Hz the same dip reads as a tube
                breathing, which is what it was always meant to be. */
-            const dip = fl * 0.12;
+            /* 0.04, down from 0.12. Slowing this alone made it WORSE, and that is
+               the lesson: a 7% swing at 7.7 Hz reads as shimmer, the same 7% swing at
+               0.67 Hz reads as the whole picture breathing bright and dark, which is
+               far more obviously wrong. Frequency decides whether you notice it;
+               AMPLITUDE decides how bad it looks once you do. Both had to come down. */
+            const dip = fl * 0.04;
             crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000" opacity="0" style="will-change:opacity">` +
                 `<animate attributeName="opacity" values="0;${fx(dip, 3)};0;${fx(dip * 0.45, 3)};0" ` +
                 `dur="1.5s" repeatCount="indefinite"/></rect>`;
@@ -192,8 +197,12 @@ const scanLines = {
         const sp = ctx.n("scanLines", "spacing", 4) * scale;
         const th = Math.max(1, ctx.n("scanLines", "thickness", 1) * scale * 0.4);
         const op = ctx.n("scanLines", "opacity", 40) / 100;
-        const lo = Math.max(0, op - 0.15);
-        const hi = Math.min(1, op + 0.05);
+        /* +-0.05/0.02, down from -0.15/+0.05. This was a 0.20 swing on a
+           full-frame overlay — 43% of its own value. Slowing it moved it out of the
+           band the eye is most sensitive to but left the swing, which just turned a
+           fast shimmer into a slow, obvious pulse. */
+        const lo = Math.max(0, op - 0.05);
+        const hi = Math.min(1, op + 0.02);
         const grainOp = Math.min(0.12, op * 0.18);
         const defs = `<pattern id="scanPat" patternUnits="userSpaceOnUse" width="1" height="${fx(sp)}">` +
             `<rect width="1" height="${fx(th)}" fill="#000"/></pattern>` +
@@ -234,7 +243,7 @@ const scanLines = {
                wobble at 12 Hz is the artefact this is for. The opacity pulse is
                luminance, full-frame, and 0.15s put it at 6.7 Hz, peak flicker
                sensitivity again. Slowed; the wobble is untouched. */
-            `<animate attributeName="opacity" values="0.03;0.06;0.03" dur="1.9s" repeatCount="indefinite"/></rect>` +
+            `<animate attributeName="opacity" values="0.03;0.042;0.03" dur="1.9s" repeatCount="indefinite"/></rect>` +
             `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#grainNoise)" style="mix-blend-mode:overlay" opacity="${fx(grainOp)}"/>`;
         return { defs, overlay };
     },

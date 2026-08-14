@@ -56,15 +56,19 @@ const noiseMask = {
          * emitted one off a truncating negative divide — "-4.62" against "-4.6" —
          * which is exactly the negative-division trap the notes warn about. */
         const amt = ctx.n("noiseMask", "amount", 70);
-        const aIntH = -Math.floor((8400 - 42 * amt) / 10);
+        const cutM = Math.floor((8400 - 42 * amt) / 10); // magnitude, hundredths
+        const aIntH = -cutM;
         /* The wink. A small shift of the CUT, not of the field: the noise stays put
-           and only speckles sitting within 0.3/14 of the threshold cross it, so a
-           thin margin of them comes and goes while the grain itself holds still.
+           and only speckles sitting near the threshold cross it, so a margin of
+           them comes and goes while the grain itself holds still.
+           Proportional to the cut, not a flat 0.3: the cut moves with `amount`
+           (8.40 down to 4.20), so a fixed shift was 3.6% of it at low amounts and
+           barely visible — which is why it read as not flickering at all.
            That is the difference from both earlier attempts — they moved the field,
            which repositions every speckle at once. Measured trough to peak: 1.1% of
            the frame, against 3.7% popping 12.7 times a second before.
            Continuous, because a step would pop them the same way. */
-        const aIntLo = aIntH - 30;
+        const aIntLo = -(cutM + Math.floor(cutM / 12));
         const defs = `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
             `<feFuncR type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
             `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
