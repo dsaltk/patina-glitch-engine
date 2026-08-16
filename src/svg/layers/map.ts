@@ -23,7 +23,7 @@ const mapCollage: Layer = {
   /* Its motion tiles paint their own copies of the source. */
   readsLook: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh, scale, layerLook } = ctx;
+    const { sw, sh, scale, laneLook } = ctx;
     const mf = ctx.n("mapCollage", "marks", 60) / 100;
     const motion = ctx.n("mapCollage", "motion", 35) / 100;
     const seed = ctx.n("mapCollage", "seed", 23) || 23;
@@ -40,15 +40,11 @@ const mapCollage: Layer = {
       const cell = Math.max(6, Math.round(ctx.n("mapCollage", "blockSize", 40) * srcDim / 600)) * scale;
       const cols = Math.max(1, Math.floor(sw / cell));
       const rows = Math.max(1, Math.floor(sh / cell));
-      /* 12, down from 26, and the tiles carry the full look instead of the
-         lane one — the two go together and cost the same frame.
-         At 26 with only the colour look, a tile scrolls a geometrically
-         UNTREATED fragment: with Slit Scan or Displacement running, that is a
-         sharp-edged rectangle of the clean photograph punched through a warped
-         picture, twenty-six times over, which reads as the effect breaking
-         rather than flowing. Measured at six pieces on a page: 26 clean tiles
-         and 12 treated ones are both 33.3 ms a frame, while 26 treated ones are
-         66.6. So the count buys the correctness. */
+      /* 12, down from 26. Each tile scrolls its own copy of the picture, and a
+         copy evaluates its filter over the whole frame, so the count is a
+         direct multiplier on this layer's cost. Halving it also halves how many
+         untreated rectangles show through against Slit Scan — see the look
+         below for why they stay untreated. */
       const count = Math.min(12, Math.max(2, Math.round(cols * rows * motion * 0.15)));
 
       for (let i = 0; i < count; i++) {
@@ -93,18 +89,32 @@ const mapCollage: Layer = {
              the cost is this attribute's absence. */
           `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
           `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
-          /* layerLook, the FULL look, not the lane one. These tiles paint
-             their own copies of the picture, and the lane look carries only
-             colour — so with Slit Scan or Displacement running each tile
-             scrolled a geometrically untreated fragment, a sharp rectangle of
-             the clean photograph punched through a warped frame. "The chain's
-             geometry is not distinguishable inside a scrolling tile" was the
-             old justification here and it is simply not true at Extreme, where
-             the chain is heaviest and the clean patches are the most obvious
-             thing on screen.
-             It fits because the count came down with it: 26 lane-look tiles and
-             12 full-look tiles are the same 33.3 ms a frame. */
-          `<g${layerLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g>` +
+          /* laneLook — the COLOUR look, 4 primitives. Not layerLook.
+           *
+           * These tiles paint their own copies of the picture, so the lane look
+           * is what keeps them in the frame's colour rather than laying the
+           * clean original over it. They do not get the treatment chain, and
+           * that is a deliberate trade rather than an oversight: `layerLook`
+           * resolves to the full chain — #glitchMain with CRT on, #glitchLook
+           * without — which is 419 primitives, and a tile evaluates its filter
+           * over the WHOLE frame because that is the bounding box of the copy it
+           * carries. Twelve tiles on the full look is ~5,000 full-frame
+           * primitive evaluations a frame against 48 on the lane look, and that
+           * is the difference between an Extreme frame that loads and one that
+           * does not.
+           *
+           * They were on the full look briefly, to stop untreated rectangles
+           * showing through against Slit Scan. The measurement that justified it
+           * was wrong: at six pieces both cases came back at exactly 33.3 ms,
+           * which is four vsync intervals — the quantisation hid a 100x
+           * difference in filter work behind an identical number. Read a timing
+           * that lands exactly on a multiple of the frame interval as "at least
+           * this", never as "equal".
+           *
+           * The tile COUNT stays at 12 rather than going back to 26, so there
+           * are half as many untreated patches as there ever were, at half the
+           * filter cost of the original. */
+          `<g${laneLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g>` +
           `</g></g></g>`;
         if (mrand() < 0.6) {
           parts += `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>`;
