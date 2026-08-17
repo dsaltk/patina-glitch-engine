@@ -22,8 +22,19 @@ export const CAP = [3, 5, 10, 0];
  *  can stay generous. */
 export const SHAPE_CAP = [1, 2, 3, 0];
 
-/** Fewest shape-breakers a level must show. 0 = none forced. */
-export const SHAPE_MIN = [0, 0, 1, 0];
+/** Fewest shape-breakers a level must show. 0 = none forced.
+ *
+ *  Medium forces one. Without it 22% of Medium pieces drew five effects that
+ *  were all colour — Channel Shift, Scan Lines, Halftone, Glow — leaving the
+ *  subject's shape completely intact, which is Slight's territory. Those pieces
+ *  were the worst of the overlap between the two bands: the only thing telling
+ *  them apart was two extra colour effects, and colour is the axis where the
+ *  two already differ least.
+ *
+ *  This raises Medium's FLOOR rather than its average. No piece becomes more
+ *  damaged than Medium already permitted; the weak tail is what goes. Slight is
+ *  untouched. */
+export const SHAPE_MIN = [0, 1, 1, 0];
 
 /** With the shape quota full, how far up their ranges the breakers may go,
  *  as a percentage. 0 = no damping. Three breakers at Hard should read as
@@ -34,7 +45,16 @@ export const SHAPE_DAMP = [0, 0, 55, 0];
  *  One entry per effect per level scope, so a level can keep wider company
  *  than another. */
 export const COMPANIONS = [
-  { key: "liquidGlow", levels: "SM", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom"] },
+  /* Split from a shared "SM" rule. Slight keeps the calm company — nothing on
+     this list moves the picture, which is the point of the effect there.
+     Medium admits three breakers, because its own SHAPE_MIN is 1 and this rule
+     was the only thing that could make that unsatisfiable: with Liquid Glow on,
+     every candidate was filtered out and 11% of Medium pieces came back with no
+     structural damage at all. Hard already widens the same way; this is the
+     same step, one level earlier and smaller. Staircase stays out — it conflicts
+     with Liquid Glow at S and M outright. */
+  { key: "liquidGlow", levels: "S", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom"] },
+  { key: "liquidGlow", levels: "M", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "meltDrip", "byteBend"] },
   { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "byteBend", "staircase", "meltDrip", "meltStreams", "pixelDistortion"] },
   { key: "mapCollage", levels: "SMH", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "pixelDistortion"] },
   { key: "pixelDistortion", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage"] },

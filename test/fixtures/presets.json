@@ -6289,50 +6289,50 @@
   {
    "level": 1,
    "seed": 1323026454,
-   "draws": 52,
+   "draws": 48,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": -4,
-     "blueX": -9,
-     "blueY": 6
-    },
     "colorChannel": {
-     "redBoost": 9,
+     "redBoost": 1,
      "greenBoost": -7,
-     "blueBoost": 0
+     "blueBoost": 6
     },
     "blockCorrupt": {
-     "density": 24,
-     "maxSize": 13,
-     "spread": 40,
-     "seed": 66
+     "density": 27,
+     "maxSize": 14,
+     "spread": 31,
+     "seed": 69
     },
     "mirror": {
      "mode": "vertical",
-     "position": 57
+     "position": 69
     },
     "dotScreen": {
-     "density": 42,
+     "density": 53,
      "dotSize": 2,
-     "contrast": 43,
+     "contrast": 49,
+     "target": "color",
+     "coverage": 22,
+     "flicker": 75,
+     "seed": 78
+    },
+    "noiseMask": {
      "target": "bright",
-     "coverage": 19,
-     "flicker": 84,
-     "seed": 66
+     "threshold": 78,
+     "amount": 23,
+     "grain": 78
     }
    }
   },
   {
    "level": 1,
    "seed": 1053844157,
-   "draws": 45,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": 11,
-     "redY": -6,
+     "redX": -11,
+     "redY": 6,
      "blueX": -12,
-     "blueY": 5
+     "blueY": -5
     },
     "dataMosh": {
      "blockSize": 19,
@@ -6344,15 +6344,19 @@
      "bands": 3,
      "bleed": 24
     },
-    "displacementMap": {
-     "intensity": 11,
-     "scale": 6
+    "freqMod": {
+     "mode": "waves",
+     "pitch": 5,
+     "amp": 12,
+     "dots": 38,
+     "focus": 11,
+     "color": "image"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 68,
-     "amount": 9,
-     "grain": 69
+     "threshold": 66,
+     "amount": 12,
+     "grain": 85
     }
    }
   },
@@ -6394,93 +6398,98 @@
   {
    "level": 1,
    "seed": 3251038076,
-   "draws": 48,
+   "draws": 46,
    "effects": {
-    "rgbShift": {
-     "redX": -11,
-     "redY": -2,
-     "blueX": -7,
-     "blueY": -2
+    "dataMosh": {
+     "blockSize": 19,
+     "shift": 23,
+     "corruption": 20
     },
     "colorChannel": {
-     "redBoost": -4,
-     "greenBoost": -11,
-     "blueBoost": 0
+     "redBoost": 2,
+     "greenBoost": 0,
+     "blueBoost": -2
     },
     "vhsTracking": {
-     "intensity": 25,
+     "intensity": 21,
      "bands": 2,
-     "bleed": 21
+     "bleed": 15
     },
     "halftoneRegions": {
      "regionCount": 4,
-     "dotSize": 6,
-     "coverage": 31
+     "dotSize": 12,
+     "coverage": 20
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 6,
-     "threshold": 134
+     "intensity": 40,
+     "radius": 7,
+     "threshold": 131
     }
    }
   },
   {
    "level": 1,
    "seed": 590130103,
-   "draws": 38,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": -6,
-     "blueX": 11,
-     "blueY": 4
+     "redX": -10,
+     "redY": 6,
+     "blueX": -11,
+     "blueY": -2
     },
     "scanLines": {
-     "spacing": 14,
-     "opacity": 20,
+     "spacing": 12,
+     "opacity": 25,
      "thickness": 1
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 10,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "dataMosh": {
+     "blockSize": 27,
+     "shift": 30,
+     "corruption": 25
+    },
+    "halftoneRegions": {
+     "regionCount": 2,
+     "dotSize": 13,
+     "coverage": 34
+    },
+    "edgeGlow": {
+     "strength": 26,
+     "thickness": 2,
+     "color": "green"
     }
    }
   },
   {
    "level": 1,
    "seed": 2449964561,
-   "draws": 50,
+   "draws": 47,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": -5,
-     "blueX": -14,
-     "blueY": 3
+     "redX": -13,
+     "redY": 5,
+     "blueX": 11,
+     "blueY": -7
     },
     "scanLines": {
-     "spacing": 16,
-     "opacity": 15,
+     "spacing": 11,
+     "opacity": 24,
      "thickness": 1
     },
     "dataMosh": {
-     "blockSize": 22,
-     "shift": 30,
-     "corruption": 21
+     "blockSize": 30,
+     "shift": 25,
+     "corruption": 30
     },
     "colorChannel": {
-     "redBoost": 8,
-     "greenBoost": 2,
-     "blueBoost": 0
+     "redBoost": -5,
+     "greenBoost": 4,
+     "blueBoost": 4
     },
-    "meltStreams": {
-     "streak": 38,
-     "bands": 48,
-     "coverage": 33,
-     "speed": 62,
-     "seed": 89
+    "halftoneRegions": {
+     "regionCount": 4,
+     "dotSize": 7,
+     "coverage": 21
     }
    }
   },
@@ -6557,37 +6566,38 @@
   {
    "level": 1,
    "seed": 620756476,
-   "draws": 48,
+   "draws": 51,
    "effects": {
-    "colorChannel": {
-     "redBoost": -1,
-     "greenBoost": -11,
-     "blueBoost": 1
+    "slitScan": {
+     "amplitude": 7,
+     "frequency": 2,
+     "phase": 29,
+     "direction": "vertical"
     },
-    "vhsTracking": {
-     "intensity": 28,
-     "bands": 1,
-     "bleed": 26
+    "colorChannel": {
+     "redBoost": 2,
+     "greenBoost": -5,
+     "blueBoost": -7
     },
     "edgeGlow": {
-     "strength": 38,
+     "strength": 33,
      "thickness": 2,
      "color": "cyan"
     },
     "dotScreen": {
-     "density": 46,
-     "dotSize": 1,
-     "contrast": 36,
-     "target": "dark",
+     "density": 52,
+     "dotSize": 2,
+     "contrast": 42,
+     "target": "bright",
      "coverage": 20,
-     "flicker": 74,
-     "seed": 94
+     "flicker": 68,
+     "seed": 83
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 81,
-     "amount": 5,
-     "grain": 82
+     "threshold": 79,
+     "amount": 2,
+     "grain": 72
     }
    }
   },
@@ -6629,38 +6639,37 @@
   {
    "level": 1,
    "seed": 174304956,
-   "draws": 55,
+   "draws": 52,
    "effects": {
-    "rgbShift": {
-     "redX": -7,
-     "redY": -4,
-     "blueX": 15,
-     "blueY": -3
+    "crtStatic": {
+     "opacity": 60,
+     "pitch": 5,
+     "glow": 68,
+     "shift": 24,
+     "static": 4,
+     "flicker": 27
     },
-    "blockCorrupt": {
-     "density": 27,
-     "maxSize": 14,
-     "spread": 34,
-     "seed": 38
+    "mirror": {
+     "mode": "vertical",
+     "position": 69
     },
-    "vhsTracking": {
-     "intensity": 21,
-     "bands": 3,
-     "bleed": 18
+    "displacementMap": {
+     "intensity": 9,
+     "scale": 2
     },
     "edgeGlow": {
-     "strength": 27,
+     "strength": 36,
      "thickness": 2,
-     "color": "magenta"
+     "color": "cyan"
     },
     "dotScreen": {
-     "density": 43,
-     "dotSize": 2,
-     "contrast": 45,
+     "density": 52,
+     "dotSize": 1,
+     "contrast": 37,
      "target": "color",
-     "coverage": 16,
-     "flicker": 81,
-     "seed": 85
+     "coverage": 18,
+     "flicker": 87,
+     "seed": 15
     }
    }
   },
@@ -6701,74 +6710,79 @@
   {
    "level": 1,
    "seed": 4079096682,
-   "draws": 49,
+   "draws": 52,
    "effects": {
+    "crtStatic": {
+     "opacity": 22,
+     "pitch": 4,
+     "glow": 69,
+     "shift": 31,
+     "static": 2,
+     "flicker": 24
+    },
     "dataMosh": {
-     "blockSize": 20,
+     "blockSize": 23,
      "shift": 34,
-     "corruption": 28
+     "corruption": 27
     },
-    "mirror": {
-     "mode": "vertical",
-     "position": 38
+    "vhsTracking": {
+     "intensity": 28,
+     "bands": 1,
+     "bleed": 18
     },
-    "edgeGlow": {
-     "strength": 36,
-     "thickness": 3,
-     "color": "magenta"
-    },
-    "dotScreen": {
-     "density": 57,
-     "dotSize": 1,
-     "contrast": 39,
-     "target": "color",
-     "coverage": 12,
-     "flicker": 77,
-     "seed": 75
+    "liquidFlow": {
+     "warp": 46,
+     "detail": 32,
+     "fringe": 37,
+     "holo": 64,
+     "haze": 32,
+     "speed": 61,
+     "seed": 36
     },
     "glowBloom": {
-     "intensity": 39,
-     "radius": 11,
-     "threshold": 131
+     "intensity": 42,
+     "radius": 10,
+     "threshold": 132
     }
    }
   },
   {
    "level": 1,
    "seed": 1456221622,
-   "draws": 48,
+   "draws": 46,
    "effects": {
-    "rgbShift": {
-     "redX": 8,
-     "redY": -4,
-     "blueX": -11,
-     "blueY": -5
-    },
     "colorChannel": {
-     "redBoost": -5,
-     "greenBoost": -8,
-     "blueBoost": -5
+     "redBoost": 2,
+     "greenBoost": -2,
+     "blueBoost": 2
+    },
+    "meltDrip": {
+     "intensity": 27,
+     "columns": 35,
+     "dripLength": 30,
+     "speed": 40,
+     "seed": 26
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 7,
+     "wiggle": 5,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "dotScreen": {
-     "density": 45,
+     "density": 51,
      "dotSize": 1,
-     "contrast": 46,
+     "contrast": 40,
      "target": "color",
-     "coverage": 15,
-     "flicker": 69,
-     "seed": 60
+     "coverage": 18,
+     "flicker": 84,
+     "seed": 50
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 9,
-     "threshold": 160
+     "intensity": 51,
+     "radius": 11,
+     "threshold": 119
     }
    }
   },
@@ -6887,29 +6901,29 @@
    "seed": 823214220,
    "draws": 41,
    "effects": {
-    "rgbShift": {
-     "redX": -8,
-     "redY": -6,
-     "blueX": -7,
-     "blueY": -6
+    "mirror": {
+     "mode": "vertical",
+     "position": 58
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 10,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "vhsTracking": {
+     "intensity": 21,
+     "bands": 3,
+     "bleed": 29
     },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 85,
-     "amount": 27,
-     "grain": 85
+    "staircase": {
+     "blockSize": 22,
+     "density": 38,
+     "direction": "ccw"
+    },
+    "edgeGlow": {
+     "strength": 26,
+     "thickness": 3,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 35,
-     "radius": 6,
-     "threshold": 154
+     "intensity": 38,
+     "radius": 7,
+     "threshold": 138
     }
    }
   },
@@ -6954,34 +6968,33 @@
   {
    "level": 1,
    "seed": 2882552493,
-   "draws": 52,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": 2,
-     "blueX": 11,
-     "blueY": -3
+     "redX": -7,
+     "redY": -4,
+     "blueX": 8,
+     "blueY": 4
     },
     "dataMosh": {
-     "blockSize": 23,
-     "shift": 33,
-     "corruption": 25
+     "blockSize": 28,
+     "shift": 25,
+     "corruption": 27
     },
-    "vhsTracking": {
-     "intensity": 22,
-     "bands": 1,
-     "bleed": 26
+    "halftoneRegions": {
+     "regionCount": 2,
+     "dotSize": 12,
+     "coverage": 29
     },
-    "meltDrip": {
-     "intensity": 37,
-     "columns": 45,
-     "dripLength": 29,
-     "speed": 64,
-     "seed": 38
+    "pixelate": {
+     "coverage": 16,
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 95
     },
     "glowBloom": {
-     "intensity": 48,
-     "radius": 9,
+     "intensity": 39,
+     "radius": 10,
      "threshold": 136
     }
    }
@@ -6989,42 +7002,41 @@
   {
    "level": 1,
    "seed": 3944948664,
-   "draws": 58,
+   "draws": 57,
    "effects": {
     "rgbShift": {
      "redX": -9,
-     "redY": 3,
-     "blueX": 12,
-     "blueY": -3
-    },
-    "blockCorrupt": {
-     "density": 22,
-     "maxSize": 19,
-     "spread": 34,
-     "seed": 56
+     "redY": -5,
+     "blueX": 9,
+     "blueY": 5
     },
     "vhsTracking": {
-     "intensity": 30,
+     "intensity": 28,
      "bands": 2,
-     "bleed": 16
+     "bleed": 24
     },
     "liquidFlow": {
-     "warp": 43,
-     "detail": 35,
-     "fringe": 28,
-     "holo": 45,
-     "haze": 31,
-     "speed": 52,
-     "seed": 23
+     "warp": 60,
+     "detail": 50,
+     "fringe": 27,
+     "holo": 53,
+     "haze": 28,
+     "speed": 39,
+     "seed": 1
+    },
+    "staircase": {
+     "blockSize": 17,
+     "density": 44,
+     "direction": "ccw"
     },
     "dotScreen": {
-     "density": 52,
-     "dotSize": 1,
-     "contrast": 48,
-     "target": "color",
-     "coverage": 21,
-     "flicker": 76,
-     "seed": 22
+     "density": 44,
+     "dotSize": 2,
+     "contrast": 36,
+     "target": "dark",
+     "coverage": 16,
+     "flicker": 86,
+     "seed": 45
     }
    }
   },
@@ -7068,120 +7080,125 @@
   {
    "level": 1,
    "seed": 3758279860,
-   "draws": 54,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": 9,
-     "redY": -4,
-     "blueX": -14,
-     "blueY": 2
+     "redX": -14,
+     "redY": 2,
+     "blueX": -8,
+     "blueY": 4
     },
     "crtStatic": {
-     "opacity": 25,
-     "pitch": 5,
-     "glow": 60,
-     "shift": 34,
+     "opacity": 40,
+     "pitch": 6,
+     "glow": 51,
+     "shift": 24,
      "static": 2,
-     "flicker": 24
+     "flicker": 33
     },
     "dataMosh": {
-     "blockSize": 18,
-     "shift": 30,
+     "blockSize": 19,
+     "shift": 31,
      "corruption": 22
     },
     "pixelate": {
-     "coverage": 18,
+     "coverage": 12,
      "threshold": 28,
-     "zone": "sides",
-     "seed": 10
+     "zone": "topBottom",
+     "seed": 45
     },
     "dotScreen": {
-     "density": 59,
+     "density": 56,
      "dotSize": 1,
-     "contrast": 51,
-     "target": "color",
+     "contrast": 44,
+     "target": "dark",
      "coverage": 16,
-     "flicker": 81,
-     "seed": 39
+     "flicker": 89,
+     "seed": 21
     }
    }
   },
   {
    "level": 1,
    "seed": 1423273285,
-   "draws": 40,
+   "draws": 45,
    "effects": {
     "scanLines": {
-     "spacing": 16,
-     "opacity": 23,
+     "spacing": 10,
+     "opacity": 18,
      "thickness": 1
     },
     "colorChannel": {
      "redBoost": -1,
-     "greenBoost": -1,
-     "blueBoost": -3
+     "greenBoost": -2,
+     "blueBoost": 4
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 12,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "meltDrip": {
+     "intensity": 28,
+     "columns": 41,
+     "dripLength": 32,
+     "speed": 39,
+     "seed": 77
+    },
+    "displacementMap": {
+     "intensity": 8,
+     "scale": 3
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 79,
-     "amount": 11,
-     "grain": 82
-    },
-    "glowBloom": {
-     "intensity": 49,
-     "radius": 8,
-     "threshold": 157
+     "threshold": 78,
+     "amount": 22,
+     "grain": 80
     }
    }
   },
   {
    "level": 1,
    "seed": 4129180710,
-   "draws": 46,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -14,
-     "redY": -6,
-     "blueX": 7,
-     "blueY": 5
+     "redX": -7,
+     "redY": 5,
+     "blueX": -8,
+     "blueY": 2
     },
     "dataMosh": {
-     "blockSize": 19,
-     "shift": 22,
-     "corruption": 29
+     "blockSize": 25,
+     "shift": 25,
+     "corruption": 21
     },
     "colorChannel": {
-     "redBoost": -1,
-     "greenBoost": -10,
-     "blueBoost": -7
+     "redBoost": -5,
+     "greenBoost": 6,
+     "blueBoost": 6
     },
-    "vhsTracking": {
-     "intensity": 29,
-     "bands": 3,
-     "bleed": 25
+    "blockCorrupt": {
+     "density": 23,
+     "maxSize": 16,
+     "spread": 39,
+     "seed": 42
     },
-    "displacementMap": {
-     "intensity": 12,
-     "scale": 6
+    "liquidFlow": {
+     "warp": 36,
+     "detail": 51,
+     "fringe": 39,
+     "holo": 63,
+     "haze": 37,
+     "speed": 55,
+     "seed": 8
     }
    }
   },
   {
    "level": 1,
    "seed": 2669220006,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": -9,
+     "redX": 9,
      "redY": 7,
-     "blueX": 9,
+     "blueX": -9,
      "blueY": 2
     },
     "colorChannel": {
@@ -7189,18 +7206,25 @@
      "greenBoost": 0,
      "blueBoost": -6
     },
+    "meltDrip": {
+     "intensity": 45,
+     "columns": 53,
+     "dripLength": 36,
+     "speed": 57,
+     "seed": 6
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 19,
+     "wiggle": 17,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 80,
-     "amount": 16,
-     "grain": 80
+     "threshold": 82,
+     "amount": 23,
+     "grain": 69
     }
    }
   },
@@ -7323,67 +7347,67 @@
   {
    "level": 1,
    "seed": 1766698213,
-   "draws": 52,
+   "draws": 49,
    "effects": {
     "dataMosh": {
-     "blockSize": 25,
+     "blockSize": 23,
      "shift": 26,
-     "corruption": 26
+     "corruption": 33
     },
     "colorChannel": {
-     "redBoost": 9,
-     "greenBoost": 6,
-     "blueBoost": 3
+     "redBoost": 10,
+     "greenBoost": 1,
+     "blueBoost": -2
     },
-    "liquidFlow": {
-     "warp": 45,
-     "detail": 42,
-     "fringe": 36,
-     "holo": 55,
-     "haze": 29,
-     "speed": 42,
-     "seed": 9
+    "halftoneRegions": {
+     "regionCount": 3,
+     "dotSize": 9,
+     "coverage": 26
     },
     "edgeGlow": {
-     "strength": 40,
-     "thickness": 3,
-     "color": "magenta"
+     "strength": 30,
+     "thickness": 2,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 53,
-     "radius": 8,
-     "threshold": 147
+     "intensity": 45,
+     "radius": 12,
+     "threshold": 131
     }
    }
   },
   {
    "level": 1,
    "seed": 3903379213,
-   "draws": 41,
+   "draws": 44,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": -7,
+     "redX": -14,
+     "redY": 6,
      "blueX": -13,
-     "blueY": -6
+     "blueY": 4
     },
     "scanLines": {
-     "spacing": 13,
-     "opacity": 16,
+     "spacing": 10,
+     "opacity": 17,
      "thickness": 1
+    },
+    "displacementMap": {
+     "intensity": 8,
+     "scale": 4
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 19,
+     "wiggle": 14,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 66,
-     "amount": 17,
-     "grain": 78
+     "threshold": 78,
+     "amount": 11,
+     "grain": 66
     }
    }
   },
@@ -7430,34 +7454,31 @@
    "effects": {
     "scanLines": {
      "spacing": 13,
-     "opacity": 22,
+     "opacity": 19,
      "thickness": 1
     },
-    "colorChannel": {
-     "redBoost": 2,
-     "greenBoost": -4,
-     "blueBoost": -5
+    "crtStatic": {
+     "opacity": 48,
+     "pitch": 5,
+     "glow": 58,
+     "shift": 21,
+     "static": 3,
+     "flicker": 34
+    },
+    "dataMosh": {
+     "blockSize": 27,
+     "shift": 28,
+     "corruption": 21
     },
     "vhsTracking": {
-     "intensity": 26,
+     "intensity": 16,
      "bands": 2,
-     "bleed": 21
+     "bleed": 19
     },
-    "meltDrip": {
-     "intensity": 26,
-     "columns": 49,
-     "dripLength": 39,
-     "speed": 58,
-     "seed": 51
-    },
-    "dotScreen": {
-     "density": 41,
-     "dotSize": 1,
-     "contrast": 43,
-     "target": "color",
-     "coverage": 20,
-     "flicker": 84,
-     "seed": 79
+    "glowBloom": {
+     "intensity": 49,
+     "radius": 11,
+     "threshold": 158
     }
    }
   },
@@ -7573,102 +7594,99 @@
   {
    "level": 1,
    "seed": 284801115,
-   "draws": 55,
+   "draws": 58,
    "effects": {
     "rgbShift": {
-     "redX": 15,
-     "redY": -5,
-     "blueX": 7,
-     "blueY": 3
+     "redX": 7,
+     "redY": -3,
+     "blueX": -12,
+     "blueY": -2
     },
-    "colorChannel": {
-     "redBoost": 4,
-     "greenBoost": -9,
-     "blueBoost": -6
+    "scanLines": {
+     "spacing": 11,
+     "opacity": 22,
+     "thickness": 1
     },
-    "vhsTracking": {
-     "intensity": 26,
-     "bands": 1,
-     "bleed": 17
+    "blockCorrupt": {
+     "density": 17,
+     "maxSize": 13,
+     "spread": 23,
+     "seed": 32
     },
     "meltStreams": {
-     "streak": 38,
+     "streak": 55,
      "bands": 48,
      "coverage": 38,
-     "speed": 65,
-     "seed": 9
+     "speed": 33,
+     "seed": 97
     },
     "dotScreen": {
-     "density": 47,
+     "density": 55,
      "dotSize": 1,
-     "contrast": 55,
-     "target": "dark",
-     "coverage": 16,
-     "flicker": 67,
-     "seed": 86
+     "contrast": 36,
+     "target": "bright",
+     "coverage": 22,
+     "flicker": 74,
+     "seed": 89
     }
    }
   },
   {
    "level": 1,
    "seed": 2666917945,
-   "draws": 49,
+   "draws": 47,
    "effects": {
     "rgbShift": {
-     "redX": -7,
-     "redY": 6,
-     "blueX": -10,
-     "blueY": -3
+     "redX": 13,
+     "redY": 4,
+     "blueX": -9,
+     "blueY": 7
     },
     "scanLines": {
-     "spacing": 15,
-     "opacity": 18,
+     "spacing": 12,
+     "opacity": 20,
      "thickness": 1
+    },
+    "byteBend": {
+     "intensity": 14,
+     "chunkSize": 10,
+     "diagonal": 30,
+     "direction": "down"
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 5,
+     "wiggle": 18,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
-    "dotScreen": {
-     "density": 44,
-     "dotSize": 2,
-     "contrast": 45,
-     "target": "color",
-     "coverage": 21,
-     "flicker": 80,
-     "seed": 58
-    },
     "glowBloom": {
-     "intensity": 36,
-     "radius": 12,
-     "threshold": 162
+     "intensity": 45,
+     "radius": 10,
+     "threshold": 125
     }
    }
   },
   {
    "level": 1,
    "seed": 3845627623,
-   "draws": 53,
+   "draws": 49,
    "effects": {
-    "rgbShift": {
-     "redX": -7,
-     "redY": -3,
-     "blueX": -14,
-     "blueY": 6
-    },
     "colorChannel": {
-     "redBoost": 11,
-     "greenBoost": 7,
+     "redBoost": -4,
+     "greenBoost": 4,
      "blueBoost": 5
     },
-    "meltDrip": {
-     "intensity": 42,
-     "columns": 35,
-     "dripLength": 38,
-     "speed": 39,
+    "vhsTracking": {
+     "intensity": 30,
+     "bands": 3,
+     "bleed": 27
+    },
+    "meltStreams": {
+     "streak": 52,
+     "bands": 49,
+     "coverage": 46,
+     "speed": 35,
      "seed": 20
     },
     "noiseMask": {
@@ -7687,18 +7705,16 @@
   {
    "level": 1,
    "seed": 2888504583,
-   "draws": 45,
+   "draws": 46,
    "effects": {
-    "rgbShift": {
-     "redX": -8,
-     "redY": 2,
-     "blueX": 7,
-     "blueY": -2
-    },
     "colorChannel": {
-     "redBoost": 4,
-     "greenBoost": -5,
-     "blueBoost": 3
+     "redBoost": -5,
+     "greenBoost": -9,
+     "blueBoost": 2
+    },
+    "mirror": {
+     "mode": "vertical",
+     "position": 56
     },
     "vhsTracking": {
      "intensity": 29,
@@ -7710,9 +7726,14 @@
      "density": 43,
      "direction": "ccw"
     },
-    "displacementMap": {
-     "intensity": 16,
-     "scale": 2
+    "dotScreen": {
+     "density": 60,
+     "dotSize": 1,
+     "contrast": 41,
+     "target": "bright",
+     "coverage": 20,
+     "flicker": 67,
+     "seed": 48
     }
    }
   },
@@ -7754,34 +7775,33 @@
   {
    "level": 1,
    "seed": 1428677591,
-   "draws": 52,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -9,
-     "redY": 5,
-     "blueX": 7,
-     "blueY": 6
+     "redX": -12,
+     "redY": -2,
+     "blueX": 13,
+     "blueY": 5
     },
-    "colorChannel": {
-     "redBoost": 2,
-     "greenBoost": 7,
-     "blueBoost": 3
+    "vhsTracking": {
+     "intensity": 30,
+     "bands": 2,
+     "bleed": 27
     },
-    "meltDrip": {
-     "intensity": 41,
-     "columns": 50,
-     "dripLength": 39,
-     "speed": 38,
-     "seed": 17
+    "pixelate": {
+     "coverage": 17,
+     "threshold": 28,
+     "zone": "topBottom",
+     "seed": 13
     },
     "edgeGlow": {
-     "strength": 49,
+     "strength": 29,
      "thickness": 3,
      "color": "white"
     },
     "blueScreen": {
      "target": "dark",
-     "threshold": 33,
+     "threshold": 43,
      "text": "classic"
     }
    }
@@ -7789,34 +7809,37 @@
   {
    "level": 1,
    "seed": 3246480061,
-   "draws": 46,
+   "draws": 50,
    "effects": {
     "scanLines": {
-     "spacing": 15,
-     "opacity": 24,
+     "spacing": 16,
+     "opacity": 25,
      "thickness": 1
     },
     "crtStatic": {
-     "opacity": 25,
-     "pitch": 5,
-     "glow": 60,
-     "shift": 29,
-     "static": 4,
-     "flicker": 21
+     "opacity": 33,
+     "pitch": 6,
+     "glow": 59,
+     "shift": 38,
+     "static": 2,
+     "flicker": 24
     },
-    "displacementMap": {
-     "intensity": 9,
-     "scale": 4
+    "meltDrip": {
+     "intensity": 36,
+     "columns": 55,
+     "dripLength": 29,
+     "speed": 36,
+     "seed": 84
     },
     "edgeGlow": {
-     "strength": 46,
+     "strength": 43,
      "thickness": 2,
-     "color": "cyan"
+     "color": "green"
     },
     "glowBloom": {
-     "intensity": 51,
-     "radius": 10,
-     "threshold": 137
+     "intensity": 38,
+     "radius": 6,
+     "threshold": 116
     }
    }
   },
@@ -7826,32 +7849,34 @@
    "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": -14,
-     "redY": 4,
-     "blueX": 14,
-     "blueY": 5
+     "redX": -13,
+     "redY": 7,
+     "blueX": 10,
+     "blueY": 7
     },
     "scanLines": {
-     "spacing": 13,
-     "opacity": 19,
+     "spacing": 14,
+     "opacity": 20,
      "thickness": 1
     },
     "halftoneRegions": {
-     "regionCount": 2,
-     "dotSize": 12,
-     "coverage": 27
+     "regionCount": 4,
+     "dotSize": 6,
+     "coverage": 32
     },
-    "meltDrip": {
-     "intensity": 40,
-     "columns": 36,
-     "dripLength": 25,
-     "speed": 60,
-     "seed": 88
+    "freqMod": {
+     "mode": "waves",
+     "pitch": 4,
+     "amp": 14,
+     "dots": 31,
+     "focus": 41,
+     "color": "image"
     },
-    "glowBloom": {
-     "intensity": 40,
-     "radius": 10,
-     "threshold": 156
+    "noiseMask": {
+     "target": "bright",
+     "threshold": 73,
+     "amount": 18,
+     "grain": 80
     }
    }
   },
@@ -7896,37 +7921,34 @@
   {
    "level": 1,
    "seed": 2240994193,
-   "draws": 54,
+   "draws": 52,
    "effects": {
     "rgbShift": {
      "redX": 7,
-     "redY": -2,
-     "blueX": 13,
-     "blueY": -7
+     "redY": 6,
+     "blueX": 14,
+     "blueY": -6
     },
     "scanLines": {
-     "spacing": 15,
-     "opacity": 22,
+     "spacing": 14,
+     "opacity": 19,
      "thickness": 1
     },
-    "crtStatic": {
-     "opacity": 49,
-     "pitch": 4,
-     "glow": 60,
-     "shift": 31,
-     "static": 3,
-     "flicker": 39
+    "dataMosh": {
+     "blockSize": 19,
+     "shift": 28,
+     "corruption": 28
     },
-    "edgeGlow": {
-     "strength": 31,
-     "thickness": 2,
-     "color": "green"
+    "vhsTracking": {
+     "intensity": 23,
+     "bands": 3,
+     "bleed": 19
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 72,
-     "amount": 29,
-     "grain": 81
+     "threshold": 65,
+     "amount": 16,
+     "grain": 72
     }
    }
   },
@@ -7949,64 +7971,58 @@
      "static": 2,
      "flicker": 30
     },
-    "vhsTracking": {
-     "intensity": 21,
-     "bands": 2,
-     "bleed": 21
+    "colorChannel": {
+     "redBoost": 1,
+     "greenBoost": -4,
+     "blueBoost": -2
+    },
+    "halftoneRegions": {
+     "regionCount": 4,
+     "dotSize": 11,
+     "coverage": 24
     },
     "meltDrip": {
-     "intensity": 37,
-     "columns": 50,
+     "intensity": 40,
+     "columns": 51,
      "dripLength": 31,
-     "speed": 57,
-     "seed": 69
-    },
-    "edgeGlow": {
-     "strength": 32,
-     "thickness": 2,
-     "color": "white"
+     "speed": 47,
+     "seed": 75
     }
    }
   },
   {
    "level": 1,
    "seed": 3636472481,
-   "draws": 52,
+   "draws": 48,
    "effects": {
     "rgbShift": {
      "redX": 9,
-     "redY": -7,
-     "blueX": 9,
-     "blueY": -6
+     "redY": 6,
+     "blueX": -12,
+     "blueY": 3
     },
     "scanLines": {
      "spacing": 13,
-     "opacity": 17,
+     "opacity": 16,
      "thickness": 1
     },
-    "crtStatic": {
-     "opacity": 25,
-     "pitch": 4,
-     "glow": 60,
-     "shift": 29,
-     "static": 3,
-     "flicker": 40
+    "meltDrip": {
+     "intensity": 30,
+     "columns": 36,
+     "dripLength": 30,
+     "speed": 49,
+     "seed": 24
+    },
+    "displacementMap": {
+     "intensity": 9,
+     "scale": 3
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 8,
+     "wiggle": 15,
      "bands": 6,
      "glow": 55,
      "speed": 50
-    },
-    "dotScreen": {
-     "density": 45,
-     "dotSize": 2,
-     "contrast": 49,
-     "target": "dark",
-     "coverage": 18,
-     "flicker": 69,
-     "seed": 98
     }
    }
   },
@@ -8084,42 +8100,38 @@
   {
    "level": 1,
    "seed": 1923623308,
-   "draws": 48,
+   "draws": 46,
    "effects": {
-    "crtStatic": {
-     "opacity": 27,
-     "pitch": 7,
-     "glow": 62,
-     "shift": 21,
-     "static": 4,
-     "flicker": 33
-    },
     "colorChannel": {
      "redBoost": 4,
-     "greenBoost": 6,
-     "blueBoost": -2
+     "greenBoost": -10,
+     "blueBoost": 6
     },
     "liquidFlow": {
-     "warp": 50,
-     "detail": 46,
-     "fringe": 30,
-     "holo": 57,
-     "haze": 33,
-     "speed": 58,
-     "seed": 60
+     "warp": 51,
+     "detail": 51,
+     "fringe": 49,
+     "holo": 55,
+     "haze": 37,
+     "speed": 48,
+     "seed": 20
+    },
+    "displacementMap": {
+     "intensity": 12,
+     "scale": 4
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 10,
+     "wiggle": 16,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 72,
-     "amount": 2,
-     "grain": 68
+     "threshold": 77,
+     "amount": 11,
+     "grain": 72
     }
    }
   },
@@ -8161,40 +8173,36 @@
   {
    "level": 1,
    "seed": 2321906953,
-   "draws": 57,
+   "draws": 47,
    "effects": {
-    "rgbShift": {
-     "redX": 14,
-     "redY": 4,
-     "blueX": -13,
-     "blueY": -7
+    "scanLines": {
+     "spacing": 16,
+     "opacity": 23,
+     "thickness": 1
     },
     "crtStatic": {
-     "opacity": 31,
+     "opacity": 49,
      "pitch": 7,
-     "glow": 67,
-     "shift": 23,
-     "static": 2,
-     "flicker": 30
+     "glow": 55,
+     "shift": 40,
+     "static": 4,
+     "flicker": 23
     },
     "dataMosh": {
-     "blockSize": 19,
-     "shift": 34,
-     "corruption": 30
+     "blockSize": 20,
+     "shift": 27,
+     "corruption": 21
     },
     "colorChannel": {
-     "redBoost": -7,
-     "greenBoost": -5,
-     "blueBoost": 1
+     "redBoost": 10,
+     "greenBoost": 1,
+     "blueBoost": -9
     },
-    "dotScreen": {
-     "density": 60,
-     "dotSize": 1,
-     "contrast": 36,
+    "noiseMask": {
      "target": "bright",
-     "coverage": 21,
-     "flicker": 70,
-     "seed": 73
+     "threshold": 71,
+     "amount": 18,
+     "grain": 85
     }
    }
   },
@@ -8205,32 +8213,31 @@
    "effects": {
     "rgbShift": {
      "redX": -15,
-     "redY": -7,
-     "blueX": 9,
-     "blueY": -4
+     "redY": -3,
+     "blueX": 10,
+     "blueY": -3
     },
     "crtStatic": {
-     "opacity": 31,
-     "pitch": 7,
-     "glow": 56,
-     "shift": 25,
-     "static": 4,
-     "flicker": 31
+     "opacity": 59,
+     "pitch": 5,
+     "glow": 55,
+     "shift": 40,
+     "static": 3,
+     "flicker": 30
     },
     "colorChannel": {
      "redBoost": 2,
-     "greenBoost": -2,
-     "blueBoost": 5
+     "greenBoost": 3,
+     "blueBoost": 3
+    },
+    "mirror": {
+     "mode": "vertical",
+     "position": 32
     },
     "vhsTracking": {
-     "intensity": 25,
-     "bands": 1,
-     "bleed": 16
-    },
-    "halftoneRegions": {
-     "regionCount": 2,
-     "dotSize": 14,
-     "coverage": 22
+     "intensity": 17,
+     "bands": 3,
+     "bleed": 17
     }
    }
   },
@@ -8348,69 +8355,68 @@
    "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -15,
-     "redY": 4,
-     "blueX": 13,
-     "blueY": -2
+     "redX": -10,
+     "redY": 6,
+     "blueX": 7,
+     "blueY": -3
     },
     "halftoneRegions": {
-     "regionCount": 2,
-     "dotSize": 12,
-     "coverage": 27
+     "regionCount": 4,
+     "dotSize": 10,
+     "coverage": 29
     },
     "meltStreams": {
-     "streak": 47,
-     "bands": 53,
-     "coverage": 51,
-     "speed": 61,
-     "seed": 2
+     "streak": 44,
+     "bands": 58,
+     "coverage": 52,
+     "speed": 30,
+     "seed": 1
+    },
+    "staircase": {
+     "blockSize": 22,
+     "density": 39,
+     "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 25,
-     "thickness": 3,
-     "color": "magenta"
-    },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 65,
-     "amount": 13,
-     "grain": 83
+     "strength": 26,
+     "thickness": 2,
+     "color": "white"
     }
    }
   },
   {
    "level": 1,
    "seed": 1234903032,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": 11,
-     "redY": 4,
-     "blueX": -7,
-     "blueY": -3
+     "redX": 10,
+     "redY": -2,
+     "blueX": -8,
+     "blueY": -5
     },
     "crtStatic": {
-     "opacity": 46,
-     "pitch": 4,
-     "glow": 61,
-     "shift": 39,
+     "opacity": 24,
+     "pitch": 6,
+     "glow": 69,
+     "shift": 35,
      "static": 4,
-     "flicker": 39
+     "flicker": 23
     },
     "displacementMap": {
-     "intensity": 9,
-     "scale": 4
+     "intensity": 12,
+     "scale": 3
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 71,
-     "amount": 26,
-     "grain": 83
+     "threshold": 82,
+     "amount": 27,
+     "grain": 72
     },
     "glowBloom": {
-     "intensity": 38,
-     "radius": 7,
-     "threshold": 110
+     "intensity": 37,
+     "radius": 6,
+     "threshold": 156
     }
    }
   },
@@ -8486,13 +8492,13 @@
   {
    "level": 1,
    "seed": 2148327432,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": 5,
-     "blueX": -12,
-     "blueY": -5
+     "redX": -10,
+     "redY": -5,
+     "blueX": 12,
+     "blueY": 5
     },
     "scanLines": {
      "spacing": 13,
@@ -8504,9 +8510,16 @@
      "greenBoost": -5,
      "blueBoost": 1
     },
+    "meltDrip": {
+     "intensity": 33,
+     "columns": 56,
+     "dripLength": 37,
+     "speed": 50,
+     "seed": 34
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 10,
+     "wiggle": 11,
      "bands": 6,
      "glow": 55,
      "speed": 50
@@ -8553,158 +8566,150 @@
   {
    "level": 1,
    "seed": 2763349238,
-   "draws": 51,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": -3,
-     "blueX": -10,
-     "blueY": -3
+     "redX": -10,
+     "redY": 3,
+     "blueX": 10,
+     "blueY": 7
     },
     "colorChannel": {
-     "redBoost": 1,
-     "greenBoost": 6,
-     "blueBoost": -3
+     "redBoost": -1,
+     "greenBoost": -10,
+     "blueBoost": 0
     },
-    "vhsTracking": {
-     "intensity": 15,
-     "bands": 2,
-     "bleed": 29
+    "blockCorrupt": {
+     "density": 27,
+     "maxSize": 13,
+     "spread": 26,
+     "seed": 67
     },
     "halftoneRegions": {
      "regionCount": 2,
-     "dotSize": 8,
-     "coverage": 30
+     "dotSize": 14,
+     "coverage": 21
     },
     "glowBloom": {
-     "intensity": 31,
-     "radius": 12,
-     "threshold": 115
+     "intensity": 41,
+     "radius": 8,
+     "threshold": 111
     }
    }
   },
   {
    "level": 1,
    "seed": 224564990,
-   "draws": 56,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 14,
-     "redY": 6,
-     "blueX": -7,
-     "blueY": 5
+     "redX": -7,
+     "redY": -5,
+     "blueX": -11,
+     "blueY": 4
     },
     "scanLines": {
-     "spacing": 13,
-     "opacity": 20,
+     "spacing": 11,
+     "opacity": 19,
      "thickness": 1
     },
     "crtStatic": {
-     "opacity": 37,
+     "opacity": 48,
      "pitch": 7,
-     "glow": 64,
-     "shift": 38,
-     "static": 4,
-     "flicker": 39
+     "glow": 65,
+     "shift": 39,
+     "static": 2,
+     "flicker": 34
     },
     "colorChannel": {
-     "redBoost": -7,
-     "greenBoost": 2,
-     "blueBoost": 5
+     "redBoost": 7,
+     "greenBoost": -3,
+     "blueBoost": -3
     },
-    "liquidFlow": {
-     "warp": 46,
-     "detail": 43,
-     "fringe": 47,
-     "holo": 56,
-     "haze": 26,
-     "speed": 44,
-     "seed": 43
+    "staircase": {
+     "blockSize": 21,
+     "density": 42,
+     "direction": "ccw"
     }
    }
   },
   {
    "level": 1,
    "seed": 1635251278,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": -14,
-     "redY": -3,
-     "blueX": -11,
-     "blueY": -4
-    },
-    "crtStatic": {
-     "opacity": 24,
-     "pitch": 4,
-     "glow": 60,
-     "shift": 26,
-     "static": 3,
-     "flicker": 33
+     "redX": -11,
+     "redY": -4,
+     "blueX": -8,
+     "blueY": -2
     },
     "colorChannel": {
-     "redBoost": 11,
-     "greenBoost": -6,
-     "blueBoost": -7
+     "redBoost": 2,
+     "greenBoost": -5,
+     "blueBoost": 0
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 10,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "byteBend": {
+     "intensity": 23,
+     "chunkSize": 12,
+     "diagonal": 25,
+     "direction": "down"
+    },
+    "displacementMap": {
+     "intensity": 11,
+     "scale": 3
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 69,
-     "amount": 27,
-     "grain": 81
+     "threshold": 83,
+     "amount": 25,
+     "grain": 66
     }
    }
   },
   {
    "level": 1,
    "seed": 4151588379,
-   "draws": 45,
+   "draws": 46,
    "effects": {
-    "vhsTracking": {
-     "intensity": 21,
-     "bands": 3,
-     "bleed": 18
+    "colorChannel": {
+     "redBoost": 5,
+     "greenBoost": -7,
+     "blueBoost": -5
     },
-    "halftoneRegions": {
-     "regionCount": 2,
-     "dotSize": 7,
-     "coverage": 28
+    "vhsTracking": {
+     "intensity": 17,
+     "bands": 2,
+     "bleed": 30
     },
     "pixelate": {
-     "coverage": 20,
+     "coverage": 12,
      "threshold": 28,
-     "zone": "sides",
-     "seed": 51
+     "zone": "topBottom",
+     "seed": 71
     },
     "displacementMap": {
-     "intensity": 14,
-     "scale": 2
+     "intensity": 8,
+     "scale": 3
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 71,
-     "amount": 4,
-     "grain": 82
+     "threshold": 67,
+     "amount": 25,
+     "grain": 84
     }
    }
   },
   {
    "level": 1,
    "seed": 954277328,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
      "redX": -11,
      "redY": -4,
-     "blueX": -11,
-     "blueY": 5
+     "blueX": 11,
+     "blueY": -5
     },
     "colorChannel": {
      "redBoost": 5,
@@ -8716,18 +8721,19 @@
      "bands": 1,
      "bleed": 17
     },
-    "meltStreams": {
-     "streak": 47,
-     "bands": 54,
-     "coverage": 43,
-     "speed": 64,
-     "seed": 69
+    "freqMod": {
+     "mode": "waves",
+     "pitch": 4,
+     "amp": 28,
+     "dots": 59,
+     "focus": 35,
+     "color": "image"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 68,
-     "amount": 7,
-     "grain": 77
+     "threshold": 69,
+     "amount": 19,
+     "grain": 72
     }
    }
   },
@@ -8804,38 +8810,34 @@
   {
    "level": 1,
    "seed": 1592162112,
-   "draws": 48,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": -8,
+     "redX": 8,
      "redY": -4,
-     "blueX": 8,
-     "blueY": 4
-    },
-    "crtStatic": {
-     "opacity": 31,
-     "pitch": 6,
-     "glow": 52,
-     "shift": 25,
-     "static": 3,
-     "flicker": 31
+     "blueX": -9,
+     "blueY": -5
     },
     "colorChannel": {
-     "redBoost": 2,
-     "greenBoost": -5,
-     "blueBoost": -5
+     "redBoost": -5,
+     "greenBoost": -7,
+     "blueBoost": 2
+    },
+    "displacementMap": {
+     "intensity": 12,
+     "scale": 4
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 14,
+     "wiggle": 9,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "glowBloom": {
-     "intensity": 50,
-     "radius": 11,
-     "threshold": 130
+     "intensity": 35,
+     "radius": 10,
+     "threshold": 158
     }
    }
   },
@@ -8910,40 +8912,38 @@
   {
    "level": 1,
    "seed": 2627452796,
-   "draws": 54,
+   "draws": 51,
    "effects": {
-    "rgbShift": {
-     "redX": -14,
-     "redY": -3,
-     "blueX": -15,
-     "blueY": -6
-    },
     "scanLines": {
-     "spacing": 10,
-     "opacity": 17,
+     "spacing": 15,
+     "opacity": 15,
      "thickness": 1
     },
     "crtStatic": {
-     "opacity": 42,
-     "pitch": 5,
-     "glow": 61,
-     "shift": 20,
-     "static": 4,
-     "flicker": 24
+     "opacity": 21,
+     "pitch": 6,
+     "glow": 59,
+     "shift": 31,
+     "static": 2,
+     "flicker": 36
     },
     "colorChannel": {
-     "redBoost": 2,
-     "greenBoost": -9,
-     "blueBoost": 5
+     "redBoost": -3,
+     "greenBoost": -2,
+     "blueBoost": -7
+    },
+    "displacementMap": {
+     "intensity": 14,
+     "scale": 5
     },
     "dotScreen": {
-     "density": 54,
+     "density": 48,
      "dotSize": 1,
-     "contrast": 39,
-     "target": "color",
-     "coverage": 19,
-     "flicker": 76,
-     "seed": 91
+     "contrast": 41,
+     "target": "dark",
+     "coverage": 17,
+     "flicker": 88,
+     "seed": 9
     }
    }
   },
@@ -9027,45 +9027,46 @@
   {
    "level": 1,
    "seed": 4037478442,
-   "draws": 47,
+   "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": -9,
-     "redY": 6,
-     "blueX": -14,
-     "blueY": -2
-    },
-    "scanLines": {
-     "spacing": 15,
-     "opacity": 22,
-     "thickness": 1
+     "redX": -14,
+     "redY": 2,
+     "blueX": -13,
+     "blueY": 6
     },
     "dataMosh": {
-     "blockSize": 24,
-     "shift": 31,
-     "corruption": 21
+     "blockSize": 20,
+     "shift": 27,
+     "corruption": 31
     },
     "colorChannel": {
-     "redBoost": -4,
-     "greenBoost": 3,
-     "blueBoost": 9
+     "redBoost": -6,
+     "greenBoost": -8,
+     "blueBoost": 5
     },
-    "blueScreen": {
-     "target": "dark",
-     "threshold": 41,
-     "text": "classic"
+    "blockCorrupt": {
+     "density": 28,
+     "maxSize": 18,
+     "spread": 24,
+     "seed": 78
+    },
+    "glowBloom": {
+     "intensity": 34,
+     "radius": 8,
+     "threshold": 145
     }
    }
   },
   {
    "level": 1,
    "seed": 68467390,
-   "draws": 41,
+   "draws": 45,
    "effects": {
     "rgbShift": {
      "redX": -12,
      "redY": -2,
-     "blueX": -7,
+     "blueX": 7,
      "blueY": -2
     },
     "colorChannel": {
@@ -9073,17 +9074,23 @@
      "greenBoost": -11,
      "blueBoost": 4
     },
+    "byteBend": {
+     "intensity": 26,
+     "chunkSize": 7,
+     "diagonal": 35,
+     "direction": "down"
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 16,
+     "wiggle": 5,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "glowBloom": {
-     "intensity": 39,
-     "radius": 11,
-     "threshold": 111
+     "intensity": 37,
+     "radius": 7,
+     "threshold": 117
     }
    }
   },
@@ -9125,38 +9132,39 @@
   {
    "level": 1,
    "seed": 4018396868,
-   "draws": 52,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": 2,
-     "blueX": -15,
-     "blueY": -6
+     "redX": -8,
+     "redY": -7,
+     "blueX": -14,
+     "blueY": 5
     },
     "scanLines": {
-     "spacing": 13,
-     "opacity": 21,
+     "spacing": 14,
+     "opacity": 18,
      "thickness": 1
     },
     "crtStatic": {
-     "opacity": 29,
-     "pitch": 4,
+     "opacity": 26,
+     "pitch": 5,
      "glow": 55,
-     "shift": 25,
-     "static": 2,
-     "flicker": 28
+     "shift": 20,
+     "static": 3,
+     "flicker": 36
     },
-    "colorChannel": {
-     "redBoost": 7,
-     "greenBoost": 1,
-     "blueBoost": -2
+    "byteBend": {
+     "intensity": 24,
+     "chunkSize": 7,
+     "diagonal": 37,
+     "direction": "up"
     },
     "meltDrip": {
-     "intensity": 42,
-     "columns": 42,
-     "dripLength": 26,
-     "speed": 46,
-     "seed": 50
+     "intensity": 26,
+     "columns": 41,
+     "dripLength": 35,
+     "speed": 40,
+     "seed": 97
     }
    }
   },
@@ -9226,26 +9234,24 @@
   {
    "level": 1,
    "seed": 2495171647,
-   "draws": 47,
+   "draws": 43,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": -4,
-     "blueX": -14,
-     "blueY": -5
-    },
     "scanLines": {
-     "spacing": 16,
-     "opacity": 16,
+     "spacing": 15,
+     "opacity": 21,
      "thickness": 1
     },
     "crtStatic": {
-     "opacity": 51,
+     "opacity": 26,
      "pitch": 6,
-     "glow": 51,
-     "shift": 38,
-     "static": 3,
-     "flicker": 29
+     "glow": 66,
+     "shift": 31,
+     "static": 2,
+     "flicker": 38
+    },
+    "displacementMap": {
+     "intensity": 11,
+     "scale": 4
     },
     "liquidGlow": {
      "flow": 25,
@@ -9265,34 +9271,35 @@
   {
    "level": 1,
    "seed": 2927852227,
-   "draws": 47,
+   "draws": 54,
    "effects": {
-    "colorChannel": {
-     "redBoost": 10,
-     "greenBoost": -11,
-     "blueBoost": 5
+    "rgbShift": {
+     "redX": 7,
+     "redY": -6,
+     "blueX": -9,
+     "blueY": -7
     },
-    "mirror": {
-     "mode": "vertical",
-     "position": 69
+    "colorChannel": {
+     "redBoost": 3,
+     "greenBoost": -11,
+     "blueBoost": -5
     },
     "vhsTracking": {
-     "intensity": 23,
-     "bands": 1,
-     "bleed": 18
+     "intensity": 15,
+     "bands": 2,
+     "bleed": 17
+    },
+    "halftoneRegions": {
+     "regionCount": 4,
+     "dotSize": 8,
+     "coverage": 33
     },
     "meltDrip": {
-     "intensity": 25,
-     "columns": 44,
-     "dripLength": 28,
-     "speed": 52,
-     "seed": 25
-    },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 83,
-     "amount": 2,
-     "grain": 78
+     "intensity": 26,
+     "columns": 49,
+     "dripLength": 41,
+     "speed": 39,
+     "seed": 80
     }
    }
   },
@@ -9333,115 +9340,121 @@
   {
    "level": 1,
    "seed": 3975845895,
-   "draws": 41,
+   "draws": 47,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": -7,
-     "blueX": -8,
-     "blueY": 2
+     "redX": -14,
+     "redY": -3,
+     "blueX": 7,
+     "blueY": -7
     },
     "colorChannel": {
-     "redBoost": 10,
-     "greenBoost": -9,
-     "blueBoost": 9
+     "redBoost": -5,
+     "greenBoost": 7,
+     "blueBoost": -7
+    },
+    "meltDrip": {
+     "intensity": 34,
+     "columns": 41,
+     "dripLength": 27,
+     "speed": 36,
+     "seed": 5
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 6,
+     "wiggle": 5,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 74,
-     "amount": 11,
-     "grain": 67
+     "threshold": 77,
+     "amount": 8,
+     "grain": 77
     }
    }
   },
   {
    "level": 1,
    "seed": 2241940170,
-   "draws": 47,
+   "draws": 50,
    "effects": {
-    "crtStatic": {
-     "opacity": 26,
-     "pitch": 5,
-     "glow": 62,
-     "shift": 37,
-     "static": 4,
-     "flicker": 40
+    "rgbShift": {
+     "redX": -10,
+     "redY": 5,
+     "blueX": -14,
+     "blueY": 6
     },
     "halftoneRegions": {
-     "regionCount": 4,
+     "regionCount": 5,
      "dotSize": 11,
-     "coverage": 23
+     "coverage": 29
     },
     "meltDrip": {
-     "intensity": 42,
-     "columns": 31,
-     "dripLength": 39,
-     "speed": 35,
-     "seed": 13
+     "intensity": 29,
+     "columns": 55,
+     "dripLength": 26,
+     "speed": 56,
+     "seed": 3
     },
     "pixelate": {
-     "coverage": 14,
+     "coverage": 13,
      "threshold": 28,
-     "zone": "topBottom",
-     "seed": 47
+     "zone": "sides",
+     "seed": 52
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 75,
-     "amount": 30,
-     "grain": 74
+     "threshold": 74,
+     "amount": 15,
+     "grain": 85
     }
    }
   },
   {
    "level": 1,
    "seed": 1432063185,
-   "draws": 49,
+   "draws": 47,
    "effects": {
-    "rgbShift": {
-     "redX": -7,
-     "redY": -5,
-     "blueX": 14,
-     "blueY": 5
-    },
     "scanLines": {
-     "spacing": 10,
-     "opacity": 17,
+     "spacing": 14,
+     "opacity": 23,
      "thickness": 1
     },
     "dataMosh": {
      "blockSize": 18,
-     "shift": 25,
-     "corruption": 26
+     "shift": 23,
+     "corruption": 30
     },
-    "displacementMap": {
-     "intensity": 11,
-     "scale": 4
+    "blockCorrupt": {
+     "density": 15,
+     "maxSize": 15,
+     "spread": 29,
+     "seed": 41
+    },
+    "edgeGlow": {
+     "strength": 38,
+     "thickness": 3,
+     "color": "magenta"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 85,
-     "amount": 10,
-     "grain": 84
+     "threshold": 84,
+     "amount": 1,
+     "grain": 69
     }
    }
   },
   {
    "level": 1,
    "seed": 1879614850,
-   "draws": 44,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": 9,
      "redY": 4,
-     "blueX": 13,
+     "blueX": -13,
      "blueY": 6
     },
     "crtStatic": {
@@ -9452,174 +9465,185 @@
      "static": 2,
      "flicker": 25
     },
+    "meltDrip": {
+     "intensity": 32,
+     "columns": 39,
+     "dripLength": 33,
+     "speed": 47,
+     "seed": 75
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 10,
+     "wiggle": 14,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 71,
-     "amount": 12,
-     "grain": 73
+     "threshold": 84,
+     "amount": 18,
+     "grain": 66
     }
    }
   },
   {
    "level": 1,
    "seed": 2229701632,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": 9,
-     "redY": 3,
+     "redX": -9,
+     "redY": -3,
      "blueX": -7,
-     "blueY": -6
+     "blueY": 6
     },
     "colorChannel": {
      "redBoost": 10,
      "greenBoost": -2,
      "blueBoost": 9
     },
+    "meltDrip": {
+     "intensity": 41,
+     "columns": 34,
+     "dripLength": 39,
+     "speed": 38,
+     "seed": 79
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 17,
+     "wiggle": 18,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 67,
-     "amount": 21,
-     "grain": 67
+     "threshold": 69,
+     "amount": 9,
+     "grain": 75
     }
    }
   },
   {
    "level": 1,
    "seed": 1269449170,
-   "draws": 45,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": -4,
-     "blueX": 15,
-     "blueY": 4
+     "redX": -11,
+     "redY": -7,
+     "blueX": 10,
+     "blueY": -3
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 8,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "byteBend": {
+     "intensity": 22,
+     "chunkSize": 9,
+     "diagonal": 22,
+     "direction": "down"
+    },
+    "meltDrip": {
+     "intensity": 28,
+     "columns": 46,
+     "dripLength": 40,
+     "speed": 52,
+     "seed": 54
     },
     "dotScreen": {
-     "density": 52,
-     "dotSize": 2,
-     "contrast": 37,
-     "target": "color",
-     "coverage": 13,
-     "flicker": 78,
-     "seed": 76
+     "density": 54,
+     "dotSize": 1,
+     "contrast": 43,
+     "target": "bright",
+     "coverage": 21,
+     "flicker": 82,
+     "seed": 33
     },
     "glowBloom": {
-     "intensity": 44,
-     "radius": 9,
-     "threshold": 153
+     "intensity": 48,
+     "radius": 11,
+     "threshold": 123
     }
    }
   },
   {
    "level": 1,
    "seed": 2853657606,
-   "draws": 58,
+   "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": 9,
-     "redY": -2,
-     "blueX": 14,
-     "blueY": 7
-    },
-    "crtStatic": {
-     "opacity": 51,
-     "pitch": 6,
-     "glow": 57,
-     "shift": 37,
-     "static": 3,
-     "flicker": 34
+     "redX": -8,
+     "redY": -6,
+     "blueX": -14,
+     "blueY": -6
     },
     "mirror": {
      "mode": "vertical",
-     "position": 67
+     "position": 44
     },
-    "liquidFlow": {
-     "warp": 39,
-     "detail": 38,
-     "fringe": 38,
-     "holo": 53,
-     "haze": 31,
-     "speed": 43,
-     "seed": 9
+    "vhsTracking": {
+     "intensity": 28,
+     "bands": 2,
+     "bleed": 25
     },
     "edgeGlow": {
-     "strength": 30,
+     "strength": 48,
      "thickness": 3,
-     "color": "white"
+     "color": "cyan"
+    },
+    "noiseMask": {
+     "target": "bright",
+     "threshold": 69,
+     "amount": 16,
+     "grain": 71
     }
    }
   },
   {
    "level": 1,
    "seed": 185251464,
-   "draws": 56,
+   "draws": 51,
    "effects": {
     "rgbShift": {
      "redX": 9,
-     "redY": 7,
-     "blueX": 7,
-     "blueY": -2
+     "redY": -3,
+     "blueX": 14,
+     "blueY": 2
     },
-    "crtStatic": {
-     "opacity": 27,
-     "pitch": 6,
-     "glow": 56,
-     "shift": 20,
-     "static": 4,
-     "flicker": 38
+    "scanLines": {
+     "spacing": 11,
+     "opacity": 16,
+     "thickness": 1
     },
-    "byteBend": {
-     "intensity": 20,
-     "chunkSize": 10,
-     "diagonal": 35,
-     "direction": "up"
+    "vhsTracking": {
+     "intensity": 19,
+     "bands": 1,
+     "bleed": 27
     },
     "meltDrip": {
-     "intensity": 42,
-     "columns": 41,
-     "dripLength": 30,
-     "speed": 53,
-     "seed": 48
+     "intensity": 43,
+     "columns": 44,
+     "dripLength": 39,
+     "speed": 58,
+     "seed": 31
     },
-    "edgeGlow": {
-     "strength": 40,
-     "thickness": 3,
-     "color": "green"
+    "pixelate": {
+     "coverage": 19,
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 28
     }
    }
   },
   {
    "level": 1,
    "seed": 213892032,
-   "draws": 49,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 10,
+     "redX": -10,
      "redY": -4,
      "blueX": -15,
-     "blueY": -4
+     "blueY": 4
     },
     "slitScan": {
      "amplitude": 6,
@@ -9632,120 +9656,126 @@
      "opacity": 17,
      "thickness": 1
     },
-    "edgeGlow": {
-     "strength": 41,
-     "thickness": 2,
-     "color": "white"
+    "liquidFlow": {
+     "warp": 51,
+     "detail": 35,
+     "fringe": 49,
+     "holo": 68,
+     "haze": 39,
+     "speed": 36,
+     "seed": 89
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 83,
-     "amount": 21,
-     "grain": 66
+     "threshold": 69,
+     "amount": 13,
+     "grain": 67
     }
    }
   },
   {
    "level": 1,
    "seed": 1216544935,
-   "draws": 49,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": -10,
-     "redY": 4,
-     "blueX": -15,
-     "blueY": 3
+     "redX": -11,
+     "redY": -7,
+     "blueX": 8,
+     "blueY": -7
     },
     "colorChannel": {
-     "redBoost": 11,
-     "greenBoost": -7,
-     "blueBoost": 8
+     "redBoost": -3,
+     "greenBoost": 6,
+     "blueBoost": -9
     },
     "mirror": {
      "mode": "vertical",
-     "position": 41
+     "position": 43
     },
     "halftoneRegions": {
-     "regionCount": 3,
+     "regionCount": 4,
      "dotSize": 12,
      "coverage": 31
     },
-    "meltDrip": {
-     "intensity": 40,
-     "columns": 31,
-     "dripLength": 39,
-     "speed": 47,
-     "seed": 24
+    "pixelate": {
+     "coverage": 12,
+     "threshold": 28,
+     "zone": "topBottom",
+     "seed": 42
     }
    }
   },
   {
    "level": 1,
    "seed": 1402176171,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": 8,
+     "redX": 9,
      "redY": 3,
-     "blueX": 9,
-     "blueY": -6
-    },
-    "dataMosh": {
-     "blockSize": 18,
-     "shift": 24,
-     "corruption": 28
+     "blueX": -13,
+     "blueY": 2
     },
     "colorChannel": {
-     "redBoost": -7,
-     "greenBoost": 0,
-     "blueBoost": 4
+     "redBoost": -2,
+     "greenBoost": -1,
+     "blueBoost": -9
+    },
+    "pixelate": {
+     "coverage": 17,
+     "threshold": 28,
+     "zone": "topBottom",
+     "seed": 89
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 83,
-     "amount": 8,
-     "grain": 84
+     "threshold": 70,
+     "amount": 28,
+     "grain": 79
     },
     "glowBloom": {
-     "intensity": 47,
+     "intensity": 50,
      "radius": 11,
-     "threshold": 154
+     "threshold": 147
     }
    }
   },
   {
    "level": 1,
    "seed": 332337708,
-   "draws": 45,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": 8,
-     "redY": 4,
-     "blueX": -15,
-     "blueY": -4
+     "redX": -10,
+     "redY": -7,
+     "blueX": -11,
+     "blueY": -6
     },
-    "colorChannel": {
-     "redBoost": 8,
-     "greenBoost": -7,
-     "blueBoost": 3
+    "meltDrip": {
+     "intensity": 30,
+     "columns": 50,
+     "dripLength": 26,
+     "speed": 39,
+     "seed": 40
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 6,
+     "wiggle": 18,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 68,
-     "amount": 12,
-     "grain": 84
+     "threshold": 70,
+     "amount": 7,
+     "grain": 85
     },
     "glowBloom": {
-     "intensity": 36,
-     "radius": 7,
-     "threshold": 168
+     "intensity": 46,
+     "radius": 10,
+     "threshold": 121
     }
    }
   },
@@ -9755,32 +9785,32 @@
    "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": -8,
-     "redY": -4,
-     "blueX": -13,
-     "blueY": -3
-    },
-    "slitScan": {
-     "amplitude": 10,
-     "frequency": 1,
-     "phase": 40,
-     "direction": "vertical"
+     "redX": -11,
+     "redY": -6,
+     "blueX": -8,
+     "blueY": -7
     },
     "colorChannel": {
-     "redBoost": -7,
-     "greenBoost": -11,
+     "redBoost": 0,
+     "greenBoost": -4,
      "blueBoost": 8
     },
     "halftoneRegions": {
-     "regionCount": 5,
-     "dotSize": 13,
-     "coverage": 31
+     "regionCount": 2,
+     "dotSize": 6,
+     "coverage": 34
     },
     "meltStreams": {
-     "streak": 39,
-     "bands": 54,
-     "coverage": 37,
-     "speed": 47,
+     "streak": 55,
+     "bands": 59,
+     "coverage": 49,
+     "speed": 38,
+     "seed": 51
+    },
+    "pixelate": {
+     "coverage": 14,
+     "threshold": 28,
+     "zone": "sides",
      "seed": 85
     }
    }
@@ -9788,35 +9818,35 @@
   {
    "level": 1,
    "seed": 145567082,
-   "draws": 54,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": -6,
-     "blueX": -7,
-     "blueY": 3
+     "redX": 10,
+     "redY": -5,
+     "blueX": -13,
+     "blueY": -2
     },
     "vhsTracking": {
-     "intensity": 22,
-     "bands": 1,
-     "bleed": 27
+     "intensity": 19,
+     "bands": 2,
+     "bleed": 15
+    },
+    "halftoneRegions": {
+     "regionCount": 5,
+     "dotSize": 8,
+     "coverage": 35
     },
     "meltDrip": {
-     "intensity": 31,
+     "intensity": 38,
      "columns": 59,
-     "dripLength": 38,
-     "speed": 64,
-     "seed": 84
-    },
-    "edgeGlow": {
-     "strength": 48,
-     "thickness": 3,
-     "color": "cyan"
+     "dripLength": 42,
+     "speed": 62,
+     "seed": 57
     },
     "glowBloom": {
-     "intensity": 37,
-     "radius": 8,
-     "threshold": 152
+     "intensity": 30,
+     "radius": 7,
+     "threshold": 135
     }
    }
   },
@@ -9893,38 +9923,38 @@
   {
    "level": 1,
    "seed": 323309545,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "crtStatic": {
-     "opacity": 36,
-     "pitch": 7,
-     "glow": 53,
-     "shift": 25,
+     "opacity": 26,
+     "pitch": 5,
+     "glow": 52,
+     "shift": 23,
      "static": 2,
-     "flicker": 23
+     "flicker": 35
     },
     "colorChannel": {
      "redBoost": -6,
-     "greenBoost": 2,
-     "blueBoost": -8
-    },
-    "vhsTracking": {
-     "intensity": 20,
-     "bands": 2,
-     "bleed": 23
+     "greenBoost": -5,
+     "blueBoost": -1
     },
     "liquidFlow": {
-     "warp": 50,
-     "detail": 63,
-     "fringe": 26,
-     "holo": 66,
-     "haze": 45,
-     "speed": 54,
-     "seed": 89
+     "warp": 48,
+     "detail": 50,
+     "fringe": 49,
+     "holo": 46,
+     "haze": 42,
+     "speed": 65,
+     "seed": 61
+    },
+    "staircase": {
+     "blockSize": 22,
+     "density": 43,
+     "direction": "ccw"
     },
     "blueScreen": {
      "target": "dark",
-     "threshold": 38,
+     "threshold": 36,
      "text": "classic"
     }
    }
@@ -9932,26 +9962,26 @@
   {
    "level": 1,
    "seed": 93641601,
-   "draws": 52,
+   "draws": 48,
    "effects": {
-    "rgbShift": {
-     "redX": -7,
-     "redY": -7,
-     "blueX": 11,
-     "blueY": -4
-    },
     "crtStatic": {
-     "opacity": 38,
-     "pitch": 7,
-     "glow": 64,
-     "shift": 21,
-     "static": 3,
-     "flicker": 24
+     "opacity": 58,
+     "pitch": 6,
+     "glow": 58,
+     "shift": 29,
+     "static": 4,
+     "flicker": 34
     },
     "dataMosh": {
-     "blockSize": 28,
-     "shift": 20,
-     "corruption": 30
+     "blockSize": 18,
+     "shift": 28,
+     "corruption": 23
+    },
+    "pixelate": {
+     "coverage": 18,
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 64
     },
     "noiseMask": {
      "target": "bright",
@@ -9969,69 +9999,75 @@
   {
    "level": 1,
    "seed": 2424342891,
-   "draws": 48,
+   "draws": 54,
    "effects": {
     "rgbShift": {
      "redX": 14,
-     "redY": 3,
-     "blueX": -14,
-     "blueY": -6
+     "redY": -2,
+     "blueX": 7,
+     "blueY": -4
     },
-    "scanLines": {
-     "spacing": 10,
-     "opacity": 16,
-     "thickness": 1
-    },
-    "colorChannel": {
-     "redBoost": 11,
-     "greenBoost": -10,
-     "blueBoost": -7
+    "crtStatic": {
+     "opacity": 59,
+     "pitch": 4,
+     "glow": 53,
+     "shift": 31,
+     "static": 2,
+     "flicker": 25
     },
     "halftoneRegions": {
-     "regionCount": 4,
-     "dotSize": 6,
-     "coverage": 23
+     "regionCount": 3,
+     "dotSize": 10,
+     "coverage": 31
+    },
+    "pixelate": {
+     "coverage": 20,
+     "threshold": 28,
+     "zone": "topBottom",
+     "seed": 13
     },
     "glowBloom": {
-     "intensity": 42,
-     "radius": 9,
-     "threshold": 153
+     "intensity": 33,
+     "radius": 12,
+     "threshold": 150
     }
    }
   },
   {
    "level": 1,
    "seed": 2532677511,
-   "draws": 44,
+   "draws": 47,
    "effects": {
     "rgbShift": {
-     "redX": 9,
-     "redY": -3,
-     "blueX": 8,
-     "blueY": -2
+     "redX": -9,
+     "redY": 3,
+     "blueX": -8,
+     "blueY": 6
     },
-    "scanLines": {
-     "spacing": 14,
-     "opacity": 21,
-     "thickness": 1
+    "meltDrip": {
+     "intensity": 36,
+     "columns": 47,
+     "dripLength": 44,
+     "speed": 45,
+     "seed": 89
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 19,
+     "wiggle": 12,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 71,
-     "amount": 27,
-     "grain": 75
+     "threshold": 74,
+     "amount": 22,
+     "grain": 65
     },
     "glowBloom": {
-     "intensity": 41,
-     "radius": 10,
-     "threshold": 112
+     "intensity": 52,
+     "radius": 8,
+     "threshold": 162
     }
    }
   },
@@ -10077,101 +10113,98 @@
   {
    "level": 1,
    "seed": 1594942059,
-   "draws": 52,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -10,
-     "redY": 6,
-     "blueX": -11,
+     "redX": -14,
+     "redY": -5,
+     "blueX": 14,
      "blueY": -6
     },
     "crtStatic": {
-     "opacity": 49,
+     "opacity": 45,
      "pitch": 6,
-     "glow": 61,
-     "shift": 29,
-     "static": 2,
-     "flicker": 39
+     "glow": 59,
+     "shift": 24,
+     "static": 4,
+     "flicker": 36
     },
-    "colorChannel": {
-     "redBoost": 7,
-     "greenBoost": 6,
-     "blueBoost": 8
+    "byteBend": {
+     "intensity": 29,
+     "chunkSize": 12,
+     "diagonal": 38,
+     "direction": "diagonal-up"
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 17,
+     "wiggle": 11,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "dotScreen": {
-     "density": 58,
+     "density": 56,
      "dotSize": 1,
-     "contrast": 51,
-     "target": "color",
-     "coverage": 22,
-     "flicker": 86,
-     "seed": 14
+     "contrast": 55,
+     "target": "bright",
+     "coverage": 13,
+     "flicker": 70,
+     "seed": 76
     }
    }
   },
   {
    "level": 1,
    "seed": 2587805564,
-   "draws": 54,
+   "draws": 50,
    "effects": {
     "crtStatic": {
-     "opacity": 52,
+     "opacity": 43,
      "pitch": 7,
-     "glow": 64,
-     "shift": 26,
-     "static": 3,
-     "flicker": 23
+     "glow": 66,
+     "shift": 34,
+     "static": 2,
+     "flicker": 32
     },
     "colorChannel": {
-     "redBoost": 1,
-     "greenBoost": -7,
-     "blueBoost": 8
+     "redBoost": -4,
+     "greenBoost": -3,
+     "blueBoost": -5
     },
-    "mirror": {
-     "mode": "vertical",
-     "position": 31
+    "vhsTracking": {
+     "intensity": 30,
+     "bands": 1,
+     "bleed": 15
     },
-    "edgeGlow": {
-     "strength": 43,
-     "thickness": 2,
-     "color": "white"
+    "pixelate": {
+     "coverage": 18,
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 85
     },
-    "dotScreen": {
-     "density": 40,
-     "dotSize": 2,
-     "contrast": 38,
-     "target": "color",
-     "coverage": 20,
-     "flicker": 66,
-     "seed": 16
+    "noiseMask": {
+     "target": "bright",
+     "threshold": 65,
+     "amount": 23,
+     "grain": 68
     }
    }
   },
   {
    "level": 1,
    "seed": 543665062,
-   "draws": 56,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": 14,
-     "redY": 3,
-     "blueX": -8,
-     "blueY": 6
+     "redX": -13,
+     "redY": -6,
+     "blueX": 14,
+     "blueY": 4
     },
-    "crtStatic": {
-     "opacity": 53,
-     "pitch": 7,
-     "glow": 57,
-     "shift": 25,
-     "static": 2,
-     "flicker": 27
+    "dataMosh": {
+     "blockSize": 21,
+     "shift": 24,
+     "corruption": 25
     },
     "colorChannel": {
      "redBoost": 3,
@@ -10183,59 +10216,55 @@
      "dotSize": 12,
      "coverage": 30
     },
-    "meltDrip": {
-     "intensity": 42,
-     "columns": 39,
-     "dripLength": 26,
-     "speed": 39,
-     "seed": 49
+    "edgeGlow": {
+     "strength": 46,
+     "thickness": 2,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 4289813493,
-   "draws": 45,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": 13,
+     "redX": -12,
      "redY": -7,
-     "blueX": -12,
-     "blueY": 7
+     "blueX": 15,
+     "blueY": 6
     },
     "colorChannel": {
-     "redBoost": 10,
-     "greenBoost": 3,
+     "redBoost": 2,
+     "greenBoost": 2,
      "blueBoost": 0
+    },
+    "displacementMap": {
+     "intensity": 8,
+     "scale": 4
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 15,
+     "wiggle": 19,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 75,
-     "amount": 4,
-     "grain": 74
-    },
     "glowBloom": {
-     "intensity": 54,
-     "radius": 10,
-     "threshold": 135
+     "intensity": 46,
+     "radius": 8,
+     "threshold": 142
     }
    }
   },
   {
    "level": 1,
    "seed": 772734926,
-   "draws": 52,
+   "draws": 56,
    "effects": {
     "rgbShift": {
      "redX": -7,
-     "redY": 2,
+     "redY": -2,
      "blueX": 12,
      "blueY": 4
     },
@@ -10253,36 +10282,38 @@
      "blueBoost": 6
     },
     "meltDrip": {
-     "intensity": 29,
-     "columns": 39,
-     "dripLength": 34,
-     "speed": 38,
+     "intensity": 34,
+     "columns": 50,
+     "dripLength": 44,
+     "speed": 42,
      "seed": 94
     },
-    "displacementMap": {
-     "intensity": 10,
-     "scale": 4
+    "freqMod": {
+     "mode": "waves",
+     "pitch": 5,
+     "amp": 22,
+     "dots": 49,
+     "focus": 33,
+     "color": "image"
     }
    }
   },
   {
    "level": 1,
    "seed": 3200839099,
-   "draws": 55,
+   "draws": 51,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": 4,
-     "blueX": 15,
-     "blueY": -5
+    "scanLines": {
+     "spacing": 16,
+     "opacity": 21,
+     "thickness": 1
     },
-    "crtStatic": {
-     "opacity": 31,
-     "pitch": 5,
-     "glow": 65,
-     "shift": 24,
-     "static": 4,
-     "flicker": 22
+    "meltDrip": {
+     "intensity": 32,
+     "columns": 53,
+     "dripLength": 29,
+     "speed": 59,
+     "seed": 12
     },
     "dotScreen": {
      "density": 47,
@@ -10345,75 +10376,77 @@
   {
    "level": 1,
    "seed": 838895713,
-   "draws": 55,
+   "draws": 60,
    "effects": {
     "slitScan": {
-     "amplitude": 6,
-     "frequency": 2,
-     "phase": 18,
-     "direction": "vertical"
-    },
-    "scanLines": {
-     "spacing": 10,
-     "opacity": 20,
-     "thickness": 1
+     "amplitude": 9,
+     "frequency": 1,
+     "phase": 97,
+     "direction": "horizontal"
     },
     "crtStatic": {
-     "opacity": 26,
+     "opacity": 40,
      "pitch": 4,
-     "glow": 58,
-     "shift": 28,
-     "static": 4,
-     "flicker": 30
+     "glow": 53,
+     "shift": 20,
+     "static": 3,
+     "flicker": 28
     },
     "colorChannel": {
-     "redBoost": 1,
-     "greenBoost": 4,
-     "blueBoost": -5
+     "redBoost": 7,
+     "greenBoost": -2,
+     "blueBoost": -1
+    },
+    "liquidFlow": {
+     "warp": 56,
+     "detail": 38,
+     "fringe": 43,
+     "holo": 50,
+     "haze": 41,
+     "speed": 45,
+     "seed": 17
     },
     "dotScreen": {
-     "density": 55,
+     "density": 58,
      "dotSize": 1,
-     "contrast": 51,
+     "contrast": 38,
      "target": "color",
      "coverage": 13,
      "flicker": 87,
-     "seed": 29
+     "seed": 64
     }
    }
   },
   {
    "level": 1,
    "seed": 1293493973,
-   "draws": 51,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": 14,
-     "redY": -4,
-     "blueX": -11,
-     "blueY": -4
+     "redX": -11,
+     "redY": 7,
+     "blueX": 10,
+     "blueY": 4
     },
     "colorChannel": {
-     "redBoost": 7,
-     "greenBoost": 6,
-     "blueBoost": 4
+     "redBoost": 1,
+     "greenBoost": 3,
+     "blueBoost": 8
     },
-    "blockCorrupt": {
-     "density": 18,
-     "maxSize": 14,
-     "spread": 40,
-     "seed": 52
+    "mirror": {
+     "mode": "vertical",
+     "position": 40
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 75,
-     "amount": 2,
-     "grain": 82
+     "threshold": 71,
+     "amount": 30,
+     "grain": 75
     },
     "glowBloom": {
-     "intensity": 37,
-     "radius": 12,
-     "threshold": 162
+     "intensity": 43,
+     "radius": 6,
+     "threshold": 161
     }
    }
   },
@@ -10499,16 +10532,15 @@
    "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": -11,
+     "redX": -7,
      "redY": -2,
-     "blueX": -8,
-     "blueY": -5
+     "blueX": -11,
+     "blueY": -3
     },
-    "blockCorrupt": {
-     "density": 17,
-     "maxSize": 14,
-     "spread": 37,
-     "seed": 15
+    "colorChannel": {
+     "redBoost": -1,
+     "greenBoost": 4,
+     "blueBoost": -7
     },
     "halftoneRegions": {
      "regionCount": 4,
@@ -10566,35 +10598,37 @@
   {
    "level": 1,
    "seed": 1403155884,
-   "draws": 47,
+   "draws": 50,
    "effects": {
-    "dataMosh": {
-     "blockSize": 24,
-     "shift": 27,
-     "corruption": 22
+    "crtStatic": {
+     "opacity": 38,
+     "pitch": 4,
+     "glow": 66,
+     "shift": 22,
+     "static": 4,
+     "flicker": 26
     },
-    "vhsTracking": {
-     "intensity": 27,
-     "bands": 1,
-     "bleed": 26
-    },
-    "meltStreams": {
-     "streak": 41,
-     "bands": 58,
-     "coverage": 31,
-     "speed": 65,
+    "blockCorrupt": {
+     "density": 26,
+     "maxSize": 12,
+     "spread": 40,
      "seed": 47
     },
+    "vhsTracking": {
+     "intensity": 25,
+     "bands": 1,
+     "bleed": 23
+    },
     "edgeGlow": {
-     "strength": 42,
-     "thickness": 2,
-     "color": "green"
+     "strength": 44,
+     "thickness": 3,
+     "color": "cyan"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 81,
-     "amount": 18,
-     "grain": 70
+     "threshold": 73,
+     "amount": 7,
+     "grain": 80
     }
    }
   },
@@ -10675,32 +10709,32 @@
   {
    "level": 1,
    "seed": 1257126293,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": -3,
-     "blueX": -11,
-     "blueY": 5
+     "redX": -9,
+     "redY": -5,
+     "blueX": 12,
+     "blueY": 3
     },
-    "colorChannel": {
-     "redBoost": -2,
-     "greenBoost": -3,
-     "blueBoost": 4
+    "scanLines": {
+     "spacing": 13,
+     "opacity": 23,
+     "thickness": 1
     },
     "halftoneRegions": {
-     "regionCount": 3,
-     "dotSize": 7,
-     "coverage": 32
+     "regionCount": 2,
+     "dotSize": 13,
+     "coverage": 35
     },
     "displacementMap": {
-     "intensity": 16,
+     "intensity": 14,
      "scale": 5
     },
     "glowBloom": {
-     "intensity": 47,
-     "radius": 9,
-     "threshold": 151
+     "intensity": 41,
+     "radius": 10,
+     "threshold": 149
     }
    }
   },
@@ -10741,34 +10775,34 @@
   {
    "level": 1,
    "seed": 2001514210,
-   "draws": 52,
+   "draws": 53,
    "effects": {
-    "colorChannel": {
-     "redBoost": -3,
-     "greenBoost": -5,
-     "blueBoost": -5
+    "rgbShift": {
+     "redX": 13,
+     "redY": -2,
+     "blueX": 8,
+     "blueY": 3
+    },
+    "crtStatic": {
+     "opacity": 33,
+     "pitch": 4,
+     "glow": 62,
+     "shift": 40,
+     "static": 2,
+     "flicker": 37
     },
     "mirror": {
      "mode": "vertical",
      "position": 70
     },
     "liquidFlow": {
-     "warp": 37,
-     "detail": 59,
-     "fringe": 31,
-     "holo": 70,
-     "haze": 36,
-     "speed": 64,
-     "seed": 1
-    },
-    "dotScreen": {
-     "density": 53,
-     "dotSize": 2,
-     "contrast": 50,
-     "target": "dark",
-     "coverage": 18,
-     "flicker": 83,
-     "seed": 32
+     "warp": 49,
+     "detail": 64,
+     "fringe": 25,
+     "holo": 62,
+     "haze": 40,
+     "speed": 57,
+     "seed": 66
     },
     "blueScreen": {
      "target": "dark",
@@ -10813,31 +10847,26 @@
   {
    "level": 1,
    "seed": 3521300524,
-   "draws": 54,
+   "draws": 51,
    "effects": {
-    "rgbShift": {
-     "redX": -10,
-     "redY": -6,
-     "blueX": 7,
-     "blueY": 6
-    },
     "crtStatic": {
-     "opacity": 45,
+     "opacity": 49,
      "pitch": 6,
-     "glow": 62,
-     "shift": 34,
-     "static": 2,
-     "flicker": 26
+     "glow": 61,
+     "shift": 32,
+     "static": 4,
+     "flicker": 20
+    },
+    "blockCorrupt": {
+     "density": 19,
+     "maxSize": 16,
+     "spread": 29,
+     "seed": 49
     },
     "vhsTracking": {
-     "intensity": 23,
-     "bands": 2,
-     "bleed": 22
-    },
-    "edgeGlow": {
-     "strength": 47,
-     "thickness": 2,
-     "color": "cyan"
+     "intensity": 29,
+     "bands": 1,
+     "bleed": 16
     },
     "dotScreen": {
      "density": 47,
@@ -10847,33 +10876,38 @@
      "coverage": 14,
      "flicker": 73,
      "seed": 36
+    },
+    "blueScreen": {
+     "target": "dark",
+     "threshold": 30,
+     "text": "classic"
     }
    }
   },
   {
    "level": 1,
    "seed": 2811287431,
-   "draws": 49,
+   "draws": 47,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": 2,
-     "blueX": 13,
-     "blueY": 2
-    },
     "colorChannel": {
-     "redBoost": 10,
-     "greenBoost": 2,
-     "blueBoost": 6
+     "redBoost": 6,
+     "greenBoost": -9,
+     "blueBoost": 8
+    },
+    "byteBend": {
+     "intensity": 24,
+     "chunkSize": 11,
+     "diagonal": 39,
+     "direction": "down"
     },
     "liquidFlow": {
-     "warp": 59,
-     "detail": 30,
-     "fringe": 25,
-     "holo": 64,
-     "haze": 39,
-     "speed": 44,
-     "seed": 86
+     "warp": 35,
+     "detail": 56,
+     "fringe": 43,
+     "holo": 53,
+     "haze": 43,
+     "speed": 37,
+     "seed": 67
     },
     "liquidGlow": {
      "flow": 25,
@@ -10884,9 +10918,9 @@
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 79,
-     "amount": 1,
-     "grain": 66
+     "threshold": 66,
+     "amount": 24,
+     "grain": 80
     }
    }
   },
@@ -10926,30 +10960,37 @@
   {
    "level": 1,
    "seed": 1940363305,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": -4,
+     "redX": 11,
+     "redY": 4,
      "blueX": 13,
-     "blueY": -6
+     "blueY": 6
     },
     "colorChannel": {
      "redBoost": -6,
      "greenBoost": 2,
      "blueBoost": -8
     },
+    "meltDrip": {
+     "intensity": 35,
+     "columns": 56,
+     "dripLength": 32,
+     "speed": 59,
+     "seed": 41
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 12,
+     "wiggle": 7,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 8,
-     "threshold": 158
+     "intensity": 51,
+     "radius": 6,
+     "threshold": 122
     }
    }
   },
@@ -10995,41 +11036,38 @@
   {
    "level": 1,
    "seed": 284500152,
-   "draws": 55,
+   "draws": 50,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": 2,
-     "blueX": -10,
-     "blueY": 4
-    },
-    "crtStatic": {
-     "opacity": 46,
-     "pitch": 5,
-     "glow": 60,
-     "shift": 27,
-     "static": 2,
-     "flicker": 36
-    },
     "colorChannel": {
-     "redBoost": 2,
-     "greenBoost": -8,
-     "blueBoost": 0
+     "redBoost": 0,
+     "greenBoost": -4,
+     "blueBoost": 3
+    },
+    "meltDrip": {
+     "intensity": 30,
+     "columns": 37,
+     "dripLength": 28,
+     "speed": 39,
+     "seed": 77
+    },
+    "displacementMap": {
+     "intensity": 10,
+     "scale": 2
     },
     "dotScreen": {
-     "density": 49,
+     "density": 50,
      "dotSize": 1,
-     "contrast": 46,
+     "contrast": 40,
      "target": "dark",
-     "coverage": 12,
-     "flicker": 69,
-     "seed": 65
+     "coverage": 18,
+     "flicker": 65,
+     "seed": 17
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 84,
-     "amount": 6,
-     "grain": 75
+     "threshold": 78,
+     "amount": 28,
+     "grain": 69
     }
    }
   },
@@ -11176,30 +11214,36 @@
   {
    "level": 1,
    "seed": 77854249,
-   "draws": 52,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": 7,
-     "blueX": -9,
-     "blueY": 2
+     "redX": -8,
+     "redY": 4,
+     "blueX": -14,
+     "blueY": -5
     },
     "crtStatic": {
-     "opacity": 34,
-     "pitch": 7,
-     "glow": 61,
-     "shift": 29,
-     "static": 3,
-     "flicker": 36
+     "opacity": 39,
+     "pitch": 5,
+     "glow": 66,
+     "shift": 37,
+     "static": 4,
+     "flicker": 39
+    },
+    "byteBend": {
+     "intensity": 11,
+     "chunkSize": 7,
+     "diagonal": 38,
+     "direction": "up"
     },
     "liquidFlow": {
-     "warp": 56,
-     "detail": 64,
-     "fringe": 49,
-     "holo": 46,
+     "warp": 54,
+     "detail": 39,
+     "fringe": 30,
+     "holo": 48,
      "haze": 32,
-     "speed": 62,
-     "seed": 33
+     "speed": 56,
+     "seed": 20
     },
     "liquidGlow": {
      "flow": 25,
@@ -11207,12 +11251,6 @@
      "bands": 6,
      "glow": 55,
      "speed": 50
-    },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 70,
-     "amount": 7,
-     "grain": 67
     }
    }
   },
@@ -11255,58 +11293,59 @@
   {
    "level": 1,
    "seed": 559442784,
-   "draws": 51,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 8,
-     "redY": 3,
-     "blueX": -13,
-     "blueY": 4
-    },
-    "scanLines": {
-     "spacing": 11,
-     "opacity": 17,
-     "thickness": 1
+     "redX": -8,
+     "redY": 6,
+     "blueX": -10,
+     "blueY": -3
     },
     "colorChannel": {
-     "redBoost": 6,
-     "greenBoost": -4,
-     "blueBoost": -9
+     "redBoost": -3,
+     "greenBoost": -11,
+     "blueBoost": 4
+    },
+    "blockCorrupt": {
+     "density": 20,
+     "maxSize": 12,
+     "spread": 39,
+     "seed": 20
     },
     "vhsTracking": {
-     "intensity": 29,
-     "bands": 1,
-     "bleed": 24
+     "intensity": 24,
+     "bands": 2,
+     "bleed": 18
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 77,
-     "amount": 7,
-     "grain": 66
+     "threshold": 66,
+     "amount": 17,
+     "grain": 85
     }
    }
   },
   {
    "level": 1,
    "seed": 2294741517,
-   "draws": 50,
+   "draws": 46,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": -6,
-     "blueX": -9,
-     "blueY": -6
-    },
     "vhsTracking": {
-     "intensity": 20,
-     "bands": 2,
-     "bleed": 23
+     "intensity": 26,
+     "bands": 1,
+     "bleed": 27
     },
     "meltDrip": {
-     "intensity": 38,
-     "columns": 59,
-     "dripLength": 44,
-     "speed": 53,
+     "intensity": 31,
+     "columns": 46,
+     "dripLength": 36,
+     "speed": 54,
+     "seed": 95
+    },
+    "pixelate": {
+     "coverage": 20,
+     "threshold": 28,
+     "zone": "topBottom",
      "seed": 85
     },
     "edgeGlow": {
@@ -11391,139 +11430,147 @@
   {
    "level": 1,
    "seed": 3903570745,
-   "draws": 47,
+   "draws": 44,
    "effects": {
-    "crtStatic": {
-     "opacity": 24,
-     "pitch": 4,
-     "glow": 59,
-     "shift": 28,
-     "static": 2,
-     "flicker": 24
+    "mirror": {
+     "mode": "vertical",
+     "position": 47
     },
     "vhsTracking": {
-     "intensity": 23,
-     "bands": 3,
-     "bleed": 21
+     "intensity": 21,
+     "bands": 1,
+     "bleed": 18
     },
     "meltDrip": {
-     "intensity": 33,
-     "columns": 58,
-     "dripLength": 25,
-     "speed": 50,
-     "seed": 15
+     "intensity": 36,
+     "columns": 51,
+     "dripLength": 33,
+     "speed": 47,
+     "seed": 93
     },
     "edgeGlow": {
-     "strength": 39,
-     "thickness": 3,
-     "color": "white"
+     "strength": 26,
+     "thickness": 2,
+     "color": "cyan"
     },
     "noiseMask": {
      "target": "bright",
      "threshold": 76,
-     "amount": 14,
-     "grain": 74
+     "amount": 17,
+     "grain": 80
     }
    }
   },
   {
    "level": 1,
    "seed": 4287400772,
-   "draws": 49,
+   "draws": 55,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": 7,
-     "blueX": -13,
-     "blueY": -7
+     "redX": 15,
+     "redY": 6,
+     "blueX": -14,
+     "blueY": 2
     },
     "scanLines": {
      "spacing": 10,
-     "opacity": 16,
+     "opacity": 24,
      "thickness": 1
     },
     "colorChannel": {
-     "redBoost": 5,
-     "greenBoost": -3,
-     "blueBoost": 6
+     "redBoost": 1,
+     "greenBoost": 4,
+     "blueBoost": -2
     },
-    "vhsTracking": {
-     "intensity": 21,
-     "bands": 2,
-     "bleed": 29
+    "pixelate": {
+     "coverage": 16,
+     "threshold": 28,
+     "zone": "topBottom",
+     "seed": 14
     },
-    "displacementMap": {
-     "intensity": 9,
-     "scale": 5
+    "dotScreen": {
+     "density": 54,
+     "dotSize": 1,
+     "contrast": 52,
+     "target": "color",
+     "coverage": 16,
+     "flicker": 75,
+     "seed": 57
     }
    }
   },
   {
    "level": 1,
    "seed": 2647188951,
-   "draws": 50,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": 5,
-     "blueX": 7,
-     "blueY": 2
+     "redX": 12,
+     "redY": 2,
+     "blueX": -8,
+     "blueY": 4
     },
     "scanLines": {
      "spacing": 13,
-     "opacity": 20,
+     "opacity": 24,
      "thickness": 1
     },
     "crtStatic": {
-     "opacity": 27,
-     "pitch": 7,
-     "glow": 53,
-     "shift": 32,
-     "static": 2,
-     "flicker": 31
+     "opacity": 60,
+     "pitch": 4,
+     "glow": 62,
+     "shift": 26,
+     "static": 3,
+     "flicker": 35
+    },
+    "meltStreams": {
+     "streak": 51,
+     "bands": 51,
+     "coverage": 51,
+     "speed": 51,
+     "seed": 22
     },
     "dotScreen": {
-     "density": 55,
-     "dotSize": 2,
-     "contrast": 41,
-     "target": "bright",
-     "coverage": 18,
-     "flicker": 70,
-     "seed": 83
+     "density": 57,
+     "dotSize": 1,
+     "contrast": 52,
+     "target": "dark",
+     "coverage": 21,
+     "flicker": 81,
+     "seed": 77
     }
    }
   },
   {
    "level": 1,
    "seed": 2468663321,
-   "draws": 49,
+   "draws": 46,
    "effects": {
-    "rgbShift": {
-     "redX": 8,
-     "redY": -2,
-     "blueX": -13,
-     "blueY": -6
-    },
     "vhsTracking": {
-     "intensity": 26,
+     "intensity": 28,
      "bands": 3,
-     "bleed": 22
+     "bleed": 26
+    },
+    "staircase": {
+     "blockSize": 18,
+     "density": 47,
+     "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 46,
+     "strength": 27,
      "thickness": 2,
-     "color": "magenta"
+     "color": "cyan"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 65,
-     "amount": 17,
-     "grain": 71
+     "threshold": 76,
+     "amount": 10,
+     "grain": 82
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 6,
-     "threshold": 167
+     "intensity": 32,
+     "radius": 12,
+     "threshold": 159
     }
    }
   },
@@ -11643,52 +11690,51 @@
   {
    "level": 1,
    "seed": 2815311157,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
      "redX": 13,
-     "redY": 3,
-     "blueX": -13,
-     "blueY": -6
+     "redY": -6,
+     "blueX": -10,
+     "blueY": 5
     },
     "crtStatic": {
-     "opacity": 35,
-     "pitch": 6,
-     "glow": 67,
-     "shift": 30,
-     "static": 3,
-     "flicker": 20
+     "opacity": 54,
+     "pitch": 5,
+     "glow": 60,
+     "shift": 20,
+     "static": 4,
+     "flicker": 37
     },
     "colorChannel": {
-     "redBoost": 6,
-     "greenBoost": 4,
-     "blueBoost": 6
+     "redBoost": 8,
+     "greenBoost": 3,
+     "blueBoost": 4
     },
-    "halftoneRegions": {
-     "regionCount": 5,
-     "dotSize": 12,
-     "coverage": 26
+    "mirror": {
+     "mode": "vertical",
+     "position": 58
     },
     "liquidFlow": {
-     "warp": 53,
-     "detail": 37,
-     "fringe": 37,
-     "holo": 61,
-     "haze": 35,
-     "speed": 56,
-     "seed": 66
+     "warp": 40,
+     "detail": 47,
+     "fringe": 41,
+     "holo": 57,
+     "haze": 39,
+     "speed": 55,
+     "seed": 72
     }
    }
   },
   {
    "level": 1,
    "seed": 2404521039,
-   "draws": 55,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": 15,
-     "redY": -4,
-     "blueX": 12,
+     "redX": -15,
+     "redY": 4,
+     "blueX": -12,
      "blueY": 7
     },
     "scanLines": {
@@ -11704,54 +11750,48 @@
      "static": 2,
      "flicker": 24
     },
-    "byteBend": {
-     "intensity": 22,
-     "chunkSize": 5,
-     "diagonal": 39,
-     "direction": "diagonal-up"
+    "vhsTracking": {
+     "intensity": 24,
+     "bands": 1,
+     "bleed": 30
     },
     "displacementMap": {
-     "intensity": 9,
-     "scale": 4
+     "intensity": 15,
+     "scale": 2
     }
    }
   },
   {
    "level": 1,
    "seed": 3358924852,
-   "draws": 48,
+   "draws": 50,
    "effects": {
     "rgbShift": {
      "redX": -13,
-     "redY": -7,
-     "blueX": -13,
-     "blueY": -5
+     "redY": -5,
+     "blueX": 12,
+     "blueY": 4
     },
-    "crtStatic": {
-     "opacity": 45,
-     "pitch": 5,
-     "glow": 52,
-     "shift": 26,
-     "static": 3,
-     "flicker": 26
+    "scanLines": {
+     "spacing": 10,
+     "opacity": 18,
+     "thickness": 1
     },
     "colorChannel": {
-     "redBoost": -7,
-     "greenBoost": 6,
-     "blueBoost": -5
+     "redBoost": -2,
+     "greenBoost": -11,
+     "blueBoost": 8
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 14,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "meltDrip": {
+     "intensity": 27,
+     "columns": 38,
+     "dripLength": 29,
+     "speed": 45,
+     "seed": 2
     },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 74,
-     "amount": 23,
-     "grain": 65
+    "displacementMap": {
+     "intensity": 8,
+     "scale": 3
     }
    }
   },
@@ -11829,72 +11869,69 @@
   {
    "level": 1,
    "seed": 892374787,
-   "draws": 52,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": 11,
-     "redY": 6,
-     "blueX": -10,
-     "blueY": -3
+     "redX": 14,
+     "redY": 4,
+     "blueX": 9,
+     "blueY": -6
     },
-    "crtStatic": {
-     "opacity": 49,
-     "pitch": 7,
-     "glow": 67,
-     "shift": 36,
-     "static": 4,
-     "flicker": 34
+    "scanLines": {
+     "spacing": 16,
+     "opacity": 23,
+     "thickness": 1
     },
-    "colorChannel": {
-     "redBoost": -3,
-     "greenBoost": -7,
-     "blueBoost": -9
+    "blockCorrupt": {
+     "density": 28,
+     "maxSize": 18,
+     "spread": 26,
+     "seed": 25
     },
     "pixelate": {
-     "coverage": 18,
+     "coverage": 12,
      "threshold": 28,
-     "zone": "sides",
-     "seed": 70
+     "zone": "topBottom",
+     "seed": 19
     },
     "edgeGlow": {
-     "strength": 27,
-     "thickness": 3,
-     "color": "white"
+     "strength": 43,
+     "thickness": 2,
+     "color": "green"
     }
    }
   },
   {
    "level": 1,
    "seed": 3198262916,
-   "draws": 47,
+   "draws": 45,
    "effects": {
     "mirror": {
      "mode": "vertical",
      "position": 70
     },
-    "byteBend": {
-     "intensity": 16,
-     "chunkSize": 6,
-     "diagonal": 20,
-     "direction": "diagonal-up"
-    },
     "liquidFlow": {
-     "warp": 45,
-     "detail": 39,
-     "fringe": 37,
-     "holo": 53,
-     "haze": 37,
+     "warp": 43,
+     "detail": 38,
+     "fringe": 25,
+     "holo": 68,
+     "haze": 33,
      "speed": 43,
-     "seed": 69
+     "seed": 48
+    },
+    "staircase": {
+     "blockSize": 17,
+     "density": 44,
+     "direction": "ccw"
     },
     "edgeGlow": {
-     "strength": 42,
-     "thickness": 2,
+     "strength": 32,
+     "thickness": 3,
      "color": "green"
     },
     "blueScreen": {
      "target": "dark",
-     "threshold": 37,
+     "threshold": 35,
      "text": "classic"
     }
    }
@@ -11902,32 +11939,33 @@
   {
    "level": 1,
    "seed": 2173231199,
-   "draws": 41,
+   "draws": 43,
    "effects": {
-    "scanLines": {
-     "spacing": 10,
-     "opacity": 25,
-     "thickness": 1
-    },
     "vhsTracking": {
-     "intensity": 16,
-     "bands": 3,
-     "bleed": 29
+     "intensity": 30,
+     "bands": 1,
+     "bleed": 16
+    },
+    "byteBend": {
+     "intensity": 27,
+     "chunkSize": 12,
+     "diagonal": 40,
+     "direction": "diagonal-down"
     },
     "displacementMap": {
-     "intensity": 16,
-     "scale": 5
+     "intensity": 10,
+     "scale": 3
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 70,
-     "amount": 9,
-     "grain": 80
+     "threshold": 80,
+     "amount": 7,
+     "grain": 82
     },
     "glowBloom": {
-     "intensity": 35,
+     "intensity": 36,
      "radius": 11,
-     "threshold": 125
+     "threshold": 141
     }
    }
   },
@@ -12117,105 +12155,102 @@
   {
    "level": 1,
    "seed": 538854888,
-   "draws": 47,
+   "draws": 46,
    "effects": {
-    "crtStatic": {
-     "opacity": 21,
-     "pitch": 7,
-     "glow": 56,
+    "dataMosh": {
+     "blockSize": 29,
      "shift": 24,
-     "static": 2,
-     "flicker": 32
-    },
-    "vhsTracking": {
-     "intensity": 20,
-     "bands": 2,
-     "bleed": 16
+     "corruption": 23
     },
     "halftoneRegions": {
      "regionCount": 3,
      "dotSize": 11,
-     "coverage": 22
+     "coverage": 25
+    },
+    "byteBend": {
+     "intensity": 23,
+     "chunkSize": 5,
+     "diagonal": 25,
+     "direction": "diagonal-down"
     },
     "edgeGlow": {
-     "strength": 42,
+     "strength": 29,
      "thickness": 3,
-     "color": "magenta"
+     "color": "green"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 78,
-     "amount": 10,
-     "grain": 70
+     "threshold": 71,
+     "amount": 19,
+     "grain": 71
     }
    }
   },
   {
    "level": 1,
    "seed": 3371432302,
-   "draws": 51,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 15,
-     "redY": -4,
-     "blueX": 15,
-     "blueY": 2
+     "redX": 9,
+     "redY": 7,
+     "blueX": 10,
+     "blueY": 7
+    },
+    "crtStatic": {
+     "opacity": 22,
+     "pitch": 7,
+     "glow": 65,
+     "shift": 40,
+     "static": 2,
+     "flicker": 27
     },
     "mirror": {
      "mode": "vertical",
-     "position": 59
+     "position": 49
     },
     "vhsTracking": {
-     "intensity": 30,
-     "bands": 1,
-     "bleed": 20
-    },
-    "pixelate": {
-     "coverage": 16,
-     "threshold": 28,
-     "zone": "sides",
-     "seed": 18
+     "intensity": 17,
+     "bands": 3,
+     "bleed": 17
     },
     "glowBloom": {
-     "intensity": 53,
-     "radius": 7,
-     "threshold": 114
+     "intensity": 31,
+     "radius": 10,
+     "threshold": 119
     }
    }
   },
   {
    "level": 1,
    "seed": 11940441,
-   "draws": 50,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": -14,
+     "redX": 10,
      "redY": -4,
-     "blueX": 10,
-     "blueY": -7
+     "blueX": -15,
+     "blueY": 6
     },
     "mirror": {
      "mode": "vertical",
-     "position": 61
+     "position": 53
     },
     "vhsTracking": {
-     "intensity": 24,
-     "bands": 3,
-     "bleed": 22
+     "intensity": 29,
+     "bands": 2,
+     "bleed": 21
     },
-    "freqMod": {
-     "mode": "waves",
-     "pitch": 4,
-     "amp": 9,
-     "dots": 39,
-     "focus": 1,
-     "color": "image"
+    "byteBend": {
+     "intensity": 25,
+     "chunkSize": 5,
+     "diagonal": 26,
+     "direction": "down"
     },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 74,
-     "amount": 23,
-     "grain": 83
+    "glowBloom": {
+     "intensity": 37,
+     "radius": 9,
+     "threshold": 155
     }
    }
   },
@@ -12295,36 +12330,34 @@
   {
    "level": 1,
    "seed": 287676347,
-   "draws": 45,
+   "draws": 43,
    "effects": {
-    "meltStreams": {
-     "streak": 47,
-     "bands": 56,
-     "coverage": 53,
-     "speed": 50,
-     "seed": 59
+    "halftoneRegions": {
+     "regionCount": 4,
+     "dotSize": 14,
+     "coverage": 29
+    },
+    "staircase": {
+     "blockSize": 19,
+     "density": 42,
+     "direction": "ccw"
     },
     "pixelate": {
-     "coverage": 16,
+     "coverage": 17,
      "threshold": 28,
-     "zone": "topBottom",
-     "seed": 1
-    },
-    "edgeGlow": {
-     "strength": 45,
-     "thickness": 3,
-     "color": "cyan"
+     "zone": "sides",
+     "seed": 79
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 67,
-     "amount": 5,
-     "grain": 65
+     "threshold": 85,
+     "amount": 4,
+     "grain": 67
     },
     "glowBloom": {
-     "intensity": 47,
-     "radius": 11,
-     "threshold": 146
+     "intensity": 34,
+     "radius": 6,
+     "threshold": 152
     }
    }
   },
@@ -12442,64 +12475,74 @@
   {
    "level": 1,
    "seed": 289140825,
-   "draws": 46,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": 9,
+     "redX": -14,
      "redY": 7,
-     "blueX": 14,
-     "blueY": 7
+     "blueX": -14,
+     "blueY": -2
     },
-    "colorChannel": {
-     "redBoost": 9,
-     "greenBoost": -8,
-     "blueBoost": -1
+    "blockCorrupt": {
+     "density": 20,
+     "maxSize": 12,
+     "spread": 26,
+     "seed": 12
     },
     "halftoneRegions": {
      "regionCount": 2,
      "dotSize": 8,
-     "coverage": 21
+     "coverage": 20
     },
-    "displacementMap": {
-     "intensity": 9,
-     "scale": 3
+    "pixelate": {
+     "coverage": 20,
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 70
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 65,
-     "amount": 28,
-     "grain": 68
+     "threshold": 81,
+     "amount": 17,
+     "grain": 82
     }
    }
   },
   {
    "level": 1,
    "seed": 586610507,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
      "redX": -10,
-     "redY": 7,
-     "blueX": 15,
-     "blueY": -5
+     "redY": -7,
+     "blueX": -15,
+     "blueY": 5
     },
     "colorChannel": {
      "redBoost": 8,
      "greenBoost": 6,
      "blueBoost": 7
     },
+    "meltDrip": {
+     "intensity": 25,
+     "columns": 52,
+     "dripLength": 30,
+     "speed": 37,
+     "seed": 13
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 5,
+     "wiggle": 13,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 80,
-     "amount": 9,
-     "grain": 66
+     "threshold": 79,
+     "amount": 6,
+     "grain": 75
     }
    }
   },
@@ -12544,103 +12587,101 @@
   {
    "level": 1,
    "seed": 1695378634,
-   "draws": 45,
+   "draws": 50,
    "effects": {
-    "scanLines": {
-     "spacing": 12,
-     "opacity": 17,
-     "thickness": 1
+    "rgbShift": {
+     "redX": 9,
+     "redY": 7,
+     "blueX": -9,
+     "blueY": 2
     },
-    "dataMosh": {
-     "blockSize": 22,
-     "shift": 21,
-     "corruption": 29
+    "mirror": {
+     "mode": "vertical",
+     "position": 69
     },
     "halftoneRegions": {
      "regionCount": 5,
      "dotSize": 13,
-     "coverage": 32
+     "coverage": 21
     },
     "meltDrip": {
-     "intensity": 27,
-     "columns": 53,
-     "dripLength": 45,
-     "speed": 45,
-     "seed": 45
+     "intensity": 40,
+     "columns": 60,
+     "dripLength": 31,
+     "speed": 48,
+     "seed": 36
     },
     "edgeGlow": {
-     "strength": 34,
+     "strength": 31,
      "thickness": 2,
-     "color": "magenta"
+     "color": "green"
     }
    }
   },
   {
    "level": 1,
    "seed": 1137619948,
-   "draws": 48,
+   "draws": 52,
    "effects": {
-    "scanLines": {
-     "spacing": 10,
-     "opacity": 18,
-     "thickness": 1
-    },
     "crtStatic": {
-     "opacity": 52,
+     "opacity": 20,
      "pitch": 7,
-     "glow": 54,
-     "shift": 34,
+     "glow": 69,
+     "shift": 24,
      "static": 4,
-     "flicker": 31
+     "flicker": 35
+    },
+    "meltDrip": {
+     "intensity": 36,
+     "columns": 58,
+     "dripLength": 40,
+     "speed": 59,
+     "seed": 2
     },
     "liquidFlow": {
-     "warp": 58,
-     "detail": 56,
-     "fringe": 45,
-     "holo": 45,
-     "haze": 38,
-     "speed": 39,
-     "seed": 73
+     "warp": 52,
+     "detail": 34,
+     "fringe": 44,
+     "holo": 51,
+     "haze": 35,
+     "speed": 40,
+     "seed": 80
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 8,
+     "wiggle": 10,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "glowBloom": {
-     "intensity": 42,
+     "intensity": 54,
      "radius": 7,
-     "threshold": 158
+     "threshold": 170
     }
    }
   },
   {
    "level": 1,
    "seed": 442640139,
-   "draws": 50,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 13,
+     "redX": -8,
      "redY": 4,
-     "blueX": 8,
-     "blueY": -4
+     "blueX": 12,
+     "blueY": 3
     },
     "scanLines": {
-     "spacing": 14,
+     "spacing": 16,
      "opacity": 16,
      "thickness": 1
     },
-    "colorChannel": {
-     "redBoost": -5,
-     "greenBoost": 4,
-     "blueBoost": 1
-    },
-    "vhsTracking": {
-     "intensity": 24,
-     "bands": 2,
-     "bleed": 21
+    "blockCorrupt": {
+     "density": 22,
+     "maxSize": 17,
+     "spread": 28,
+     "seed": 41
     },
     "meltStreams": {
      "streak": 46,
@@ -12648,6 +12689,11 @@
      "coverage": 31,
      "speed": 47,
      "seed": 55
+    },
+    "edgeGlow": {
+     "strength": 48,
+     "thickness": 3,
+     "color": "white"
     }
    }
   },
@@ -12762,22 +12808,20 @@
    "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": -10,
-     "redY": 5,
-     "blueX": 15,
-     "blueY": -4
+     "redX": -15,
+     "redY": 4,
+     "blueX": 12,
+     "blueY": -3
     },
     "colorChannel": {
-     "redBoost": 4,
-     "greenBoost": -8,
-     "blueBoost": -4
+     "redBoost": -2,
+     "greenBoost": -9,
+     "blueBoost": 5
     },
-    "liquidFlow": {
-     "warp": 38,
-     "detail": 58,
-     "fringe": 45,
-     "holo": 60,
-     "haze": 25,
+    "meltDrip": {
+     "intensity": 41,
+     "columns": 48,
+     "dripLength": 25,
      "speed": 62,
      "seed": 73
     },
@@ -12917,72 +12961,69 @@
   {
    "level": 1,
    "seed": 3619460608,
-   "draws": 46,
+   "draws": 45,
    "effects": {
-    "crtStatic": {
-     "opacity": 51,
-     "pitch": 4,
-     "glow": 69,
-     "shift": 29,
-     "static": 2,
-     "flicker": 35
-    },
     "colorChannel": {
-     "redBoost": 11,
-     "greenBoost": -5,
-     "blueBoost": 5
+     "redBoost": 10,
+     "greenBoost": -3,
+     "blueBoost": -5
+    },
+    "blockCorrupt": {
+     "density": 25,
+     "maxSize": 20,
+     "spread": 28,
+     "seed": 76
+    },
+    "mirror": {
+     "mode": "vertical",
+     "position": 41
     },
     "vhsTracking": {
-     "intensity": 21,
-     "bands": 1,
-     "bleed": 20
-    },
-    "pixelate": {
-     "coverage": 16,
-     "threshold": 28,
-     "zone": "topBottom",
-     "seed": 6
+     "intensity": 20,
+     "bands": 2,
+     "bleed": 26
     },
     "glowBloom": {
-     "intensity": 30,
-     "radius": 8,
-     "threshold": 150
+     "intensity": 31,
+     "radius": 6,
+     "threshold": 132
     }
    }
   },
   {
    "level": 1,
    "seed": 2902962700,
-   "draws": 44,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": 15,
-     "redY": 5,
-     "blueX": 10,
-     "blueY": 7
+     "redX": 10,
+     "redY": 7,
+     "blueX": -13,
+     "blueY": -2
     },
     "scanLines": {
-     "spacing": 15,
-     "opacity": 15,
+     "spacing": 11,
+     "opacity": 25,
      "thickness": 1
     },
     "colorChannel": {
-     "redBoost": 10,
-     "greenBoost": 1,
-     "blueBoost": 5
+     "redBoost": 7,
+     "greenBoost": 2,
+     "blueBoost": -5
+    },
+    "meltDrip": {
+     "intensity": 40,
+     "columns": 38,
+     "dripLength": 36,
+     "speed": 65,
+     "seed": 63
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 15,
+     "wiggle": 14,
      "bands": 6,
      "glow": 55,
      "speed": 50
-    },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 70,
-     "amount": 22,
-     "grain": 70
     }
    }
   },
@@ -13070,27 +13111,26 @@
    "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": 4,
-     "blueX": 14,
-     "blueY": -2
+     "redX": -11,
+     "redY": 6,
+     "blueX": 8,
+     "blueY": -7
     },
     "slitScan": {
-     "amplitude": 10,
-     "frequency": 1,
-     "phase": 77,
-     "direction": "vertical"
+     "amplitude": 5,
+     "frequency": 2,
+     "phase": 93,
+     "direction": "horizontal"
     },
-    "colorChannel": {
-     "redBoost": -4,
-     "greenBoost": 2,
-     "blueBoost": -6
+    "scanLines": {
+     "spacing": 14,
+     "opacity": 17,
+     "thickness": 1
     },
-    "blockCorrupt": {
-     "density": 26,
-     "maxSize": 12,
-     "spread": 33,
-     "seed": 47
+    "halftoneRegions": {
+     "regionCount": 2,
+     "dotSize": 11,
+     "coverage": 27
     },
     "edgeGlow": {
      "strength": 40,
@@ -13133,38 +13173,39 @@
   {
    "level": 1,
    "seed": 414431976,
-   "draws": 48,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": -3,
-     "blueX": 7,
-     "blueY": -2
-    },
-    "scanLines": {
-     "spacing": 12,
-     "opacity": 24,
-     "thickness": 1
+     "redX": -7,
+     "redY": -2,
+     "blueX": -10,
+     "blueY": -7
     },
     "crtStatic": {
-     "opacity": 36,
-     "pitch": 4,
-     "glow": 57,
-     "shift": 38,
-     "static": 3,
-     "flicker": 25
+     "opacity": 20,
+     "pitch": 5,
+     "glow": 52,
+     "shift": 27,
+     "static": 4,
+     "flicker": 29
+    },
+    "byteBend": {
+     "intensity": 15,
+     "chunkSize": 11,
+     "diagonal": 22,
+     "direction": "up"
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 17,
+     "wiggle": 5,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "glowBloom": {
-     "intensity": 32,
-     "radius": 9,
-     "threshold": 112
+     "intensity": 47,
+     "radius": 8,
+     "threshold": 154
     }
    }
   },
@@ -13205,89 +13246,83 @@
   {
    "level": 1,
    "seed": 1705737983,
-   "draws": 54,
+   "draws": 43,
    "effects": {
-    "rgbShift": {
-     "redX": 8,
-     "redY": -2,
-     "blueX": -14,
-     "blueY": -2
-    },
-    "dataMosh": {
-     "blockSize": 30,
-     "shift": 35,
-     "corruption": 28
-    },
     "vhsTracking": {
-     "intensity": 22,
+     "intensity": 28,
      "bands": 1,
-     "bleed": 22
+     "bleed": 30
     },
-    "dotScreen": {
-     "density": 55,
-     "dotSize": 1,
-     "contrast": 38,
-     "target": "bright",
-     "coverage": 19,
-     "flicker": 76,
-     "seed": 30
+    "staircase": {
+     "blockSize": 22,
+     "density": 43,
+     "direction": "ccw"
+    },
+    "displacementMap": {
+     "intensity": 12,
+     "scale": 2
+    },
+    "blueScreen": {
+     "target": "dark",
+     "threshold": 37,
+     "text": "classic"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 81,
-     "amount": 13,
-     "grain": 81
+     "threshold": 80,
+     "amount": 5,
+     "grain": 68
     }
    }
   },
   {
    "level": 1,
    "seed": 801828821,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 11,
-     "redY": -5,
-     "blueX": -14,
-     "blueY": 6
+     "redX": -14,
+     "redY": -6,
+     "blueX": 9,
+     "blueY": 3
     },
     "slitScan": {
-     "amplitude": 6,
-     "frequency": 1,
-     "phase": 16,
-     "direction": "vertical"
+     "amplitude": 5,
+     "frequency": 2,
+     "phase": 14,
+     "direction": "horizontal"
     },
-    "dataMosh": {
-     "blockSize": 19,
-     "shift": 22,
-     "corruption": 35
+    "staircase": {
+     "blockSize": 22,
+     "density": 38,
+     "direction": "ccw"
     },
     "dotScreen": {
-     "density": 44,
+     "density": 46,
      "dotSize": 1,
-     "contrast": 38,
+     "contrast": 40,
      "target": "color",
-     "coverage": 13,
-     "flicker": 71,
-     "seed": 53
+     "coverage": 14,
+     "flicker": 78,
+     "seed": 93
     },
     "glowBloom": {
-     "intensity": 54,
-     "radius": 6,
-     "threshold": 122
+     "intensity": 31,
+     "radius": 7,
+     "threshold": 157
     }
    }
   },
   {
    "level": 1,
    "seed": 2205984433,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
      "redX": -7,
-     "redY": -2,
-     "blueX": -13,
-     "blueY": 4
+     "redY": 2,
+     "blueX": 13,
+     "blueY": -4
     },
     "crtStatic": {
      "opacity": 35,
@@ -13297,9 +13332,16 @@
      "static": 4,
      "flicker": 34
     },
+    "meltDrip": {
+     "intensity": 38,
+     "columns": 42,
+     "dripLength": 29,
+     "speed": 49,
+     "seed": 64
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 14,
+     "wiggle": 12,
      "bands": 6,
      "glow": 55,
      "speed": 50
@@ -13343,155 +13385,151 @@
   {
    "level": 1,
    "seed": 1443805849,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": 7,
-     "blueX": 7,
+     "redX": 14,
+     "redY": 2,
+     "blueX": 8,
      "blueY": 2
     },
     "slitScan": {
-     "amplitude": 4,
-     "frequency": 2,
-     "phase": 33,
-     "direction": "horizontal"
-    },
-    "scanLines": {
-     "spacing": 16,
-     "opacity": 21,
-     "thickness": 1
+     "amplitude": 9,
+     "frequency": 1,
+     "phase": 13,
+     "direction": "vertical"
     },
     "crtStatic": {
-     "opacity": 43,
-     "pitch": 5,
-     "glow": 66,
-     "shift": 28,
+     "opacity": 44,
+     "pitch": 7,
+     "glow": 62,
+     "shift": 30,
      "static": 4,
-     "flicker": 26
+     "flicker": 28
+    },
+    "colorChannel": {
+     "redBoost": 6,
+     "greenBoost": -6,
+     "blueBoost": -1
     },
     "halftoneRegions": {
-     "regionCount": 3,
-     "dotSize": 12,
-     "coverage": 33
+     "regionCount": 5,
+     "dotSize": 13,
+     "coverage": 34
     }
    }
   },
   {
    "level": 1,
    "seed": 1543519305,
-   "draws": 56,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": -2,
-     "blueX": 13,
-     "blueY": 5
+     "redX": 11,
+     "redY": -4,
+     "blueX": -7,
+     "blueY": 6
     },
     "dataMosh": {
-     "blockSize": 27,
-     "shift": 25,
-     "corruption": 32
+     "blockSize": 26,
+     "shift": 31,
+     "corruption": 25
+    },
+    "colorChannel": {
+     "redBoost": 8,
+     "greenBoost": 2,
+     "blueBoost": 7
     },
     "vhsTracking": {
      "intensity": 26,
      "bands": 3,
-     "bleed": 26
+     "bleed": 16
     },
     "liquidFlow": {
-     "warp": 58,
-     "detail": 32,
-     "fringe": 29,
-     "holo": 68,
-     "haze": 37,
-     "speed": 41,
-     "seed": 27
-    },
-    "dotScreen": {
-     "density": 58,
-     "dotSize": 1,
-     "contrast": 53,
-     "target": "color",
-     "coverage": 13,
-     "flicker": 82,
-     "seed": 36
+     "warp": 39,
+     "detail": 62,
+     "fringe": 40,
+     "holo": 50,
+     "haze": 30,
+     "speed": 62,
+     "seed": 18
     }
    }
   },
   {
    "level": 1,
    "seed": 982666322,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": -9,
-     "redY": -2,
-     "blueX": -12,
-     "blueY": -2
+     "redX": -8,
+     "redY": -5,
+     "blueX": -7,
+     "blueY": -6
     },
     "crtStatic": {
-     "opacity": 53,
-     "pitch": 5,
-     "glow": 65,
-     "shift": 39,
-     "static": 2,
-     "flicker": 28
+     "opacity": 32,
+     "pitch": 6,
+     "glow": 69,
+     "shift": 23,
+     "static": 3,
+     "flicker": 32
     },
     "meltDrip": {
      "intensity": 30,
-     "columns": 37,
-     "dripLength": 34,
-     "speed": 45,
-     "seed": 92
+     "columns": 43,
+     "dripLength": 32,
+     "speed": 48,
+     "seed": 39
     },
     "displacementMap": {
-     "intensity": 9,
-     "scale": 4
+     "intensity": 11,
+     "scale": 2
     },
     "dotScreen": {
-     "density": 46,
-     "dotSize": 2,
-     "contrast": 35,
-     "target": "color",
-     "coverage": 19,
-     "flicker": 68,
-     "seed": 67
+     "density": 56,
+     "dotSize": 1,
+     "contrast": 42,
+     "target": "dark",
+     "coverage": 13,
+     "flicker": 82,
+     "seed": 13
     }
    }
   },
   {
    "level": 1,
    "seed": 2269903936,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": 12,
-     "redY": -4,
-     "blueX": 8,
-     "blueY": 6
+     "redX": -10,
+     "redY": 3,
+     "blueX": 14,
+     "blueY": 5
     },
     "halftoneRegions": {
-     "regionCount": 4,
-     "dotSize": 8,
-     "coverage": 27
+     "regionCount": 2,
+     "dotSize": 10,
+     "coverage": 24
     },
     "meltDrip": {
-     "intensity": 30,
-     "columns": 50,
-     "dripLength": 44,
-     "speed": 62,
-     "seed": 27
+     "intensity": 39,
+     "columns": 58,
+     "dripLength": 43,
+     "speed": 43,
+     "seed": 58
     },
     "edgeGlow": {
-     "strength": 40,
-     "thickness": 3,
-     "color": "magenta"
+     "strength": 42,
+     "thickness": 2,
+     "color": "white"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 81,
-     "amount": 11,
-     "grain": 79
+     "threshold": 72,
+     "amount": 22,
+     "grain": 82
     }
    }
   },
@@ -13748,139 +13786,142 @@
   {
    "level": 1,
    "seed": 1129813536,
-   "draws": 43,
+   "draws": 47,
    "effects": {
     "rgbShift": {
-     "redX": 10,
-     "redY": -7,
-     "blueX": -8,
-     "blueY": -3
+     "redX": -15,
+     "redY": 3,
+     "blueX": 8,
+     "blueY": -5
     },
-    "vhsTracking": {
-     "intensity": 24,
-     "bands": 1,
-     "bleed": 21
+    "mirror": {
+     "mode": "vertical",
+     "position": 46
+    },
+    "byteBend": {
+     "intensity": 26,
+     "chunkSize": 5,
+     "diagonal": 33,
+     "direction": "up"
     },
     "edgeGlow": {
-     "strength": 45,
-     "thickness": 2,
+     "strength": 43,
+     "thickness": 3,
      "color": "green"
     },
     "glowBloom": {
-     "intensity": 40,
-     "radius": 11,
-     "threshold": 153
+     "intensity": 35,
+     "radius": 8,
+     "threshold": 134
     }
    }
   },
   {
    "level": 1,
    "seed": 2473544334,
-   "draws": 55,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": -14,
-     "redY": 7,
-     "blueX": -8,
-     "blueY": 5
+     "redX": -8,
+     "redY": 5,
+     "blueX": -13,
+     "blueY": 3
     },
     "crtStatic": {
-     "opacity": 48,
-     "pitch": 4,
-     "glow": 57,
-     "shift": 33,
-     "static": 2,
-     "flicker": 27
+     "opacity": 34,
+     "pitch": 6,
+     "glow": 50,
+     "shift": 27,
+     "static": 4,
+     "flicker": 30
     },
     "dataMosh": {
-     "blockSize": 30,
-     "shift": 27,
-     "corruption": 33
+     "blockSize": 29,
+     "shift": 26,
+     "corruption": 25
     },
-    "edgeGlow": {
-     "strength": 35,
-     "thickness": 2,
-     "color": "white"
+    "colorChannel": {
+     "redBoost": 7,
+     "greenBoost": -6,
+     "blueBoost": 5
     },
-    "dotScreen": {
-     "density": 45,
-     "dotSize": 2,
-     "contrast": 51,
-     "target": "color",
+    "pixelate": {
      "coverage": 19,
-     "flicker": 75,
-     "seed": 95
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 72
     }
    }
   },
   {
    "level": 1,
    "seed": 3298613354,
-   "draws": 46,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": -14,
+     "redX": 14,
      "redY": -5,
-     "blueX": 14,
-     "blueY": -2
+     "blueX": -14,
+     "blueY": 2
     },
     "colorChannel": {
      "redBoost": 5,
      "greenBoost": 5,
      "blueBoost": -9
     },
+    "mirror": {
+     "mode": "vertical",
+     "position": 34
+    },
     "displacementMap": {
-     "intensity": 11,
-     "scale": 2
+     "intensity": 13,
+     "scale": 5
     },
     "dotScreen": {
-     "density": 52,
-     "dotSize": 2,
-     "contrast": 50,
-     "target": "color",
-     "coverage": 17,
-     "flicker": 79,
-     "seed": 59
+     "density": 55,
+     "dotSize": 1,
+     "contrast": 45,
+     "target": "dark",
+     "coverage": 18,
+     "flicker": 72,
+     "seed": 47
     }
    }
   },
   {
    "level": 1,
    "seed": 2457338885,
-   "draws": 49,
+   "draws": 51,
    "effects": {
+    "rgbShift": {
+     "redX": -9,
+     "redY": 6,
+     "blueX": -8,
+     "blueY": 2
+    },
     "crtStatic": {
-     "opacity": 56,
-     "pitch": 5,
-     "glow": 66,
-     "shift": 22,
+     "opacity": 55,
+     "pitch": 4,
+     "glow": 63,
+     "shift": 23,
      "static": 2,
-     "flicker": 38
+     "flicker": 37
     },
     "staircase": {
-     "blockSize": 16,
-     "density": 45,
+     "blockSize": 15,
+     "density": 39,
      "direction": "ccw"
     },
     "pixelate": {
-     "coverage": 13,
+     "coverage": 20,
      "threshold": 28,
      "zone": "sides",
-     "seed": 84
+     "seed": 17
     },
     "edgeGlow": {
-     "strength": 26,
-     "thickness": 2,
+     "strength": 31,
+     "thickness": 3,
      "color": "white"
-    },
-    "dotScreen": {
-     "density": 48,
-     "dotSize": 1,
-     "contrast": 40,
-     "target": "dark",
-     "coverage": 22,
-     "flicker": 75,
-     "seed": 67
     }
    }
   },
@@ -13957,36 +13998,35 @@
   {
    "level": 1,
    "seed": 4118411636,
-   "draws": 48,
+   "draws": 47,
    "effects": {
     "halftoneRegions": {
-     "regionCount": 3,
-     "dotSize": 11,
-     "coverage": 20
-    },
-    "meltDrip": {
-     "intensity": 40,
-     "columns": 39,
-     "dripLength": 42,
-     "speed": 50,
-     "seed": 44
+     "regionCount": 4,
+     "dotSize": 6,
+     "coverage": 31
     },
     "meltStreams": {
      "streak": 41,
      "bands": 58,
-     "coverage": 52,
-     "speed": 63,
-     "seed": 36
+     "coverage": 42,
+     "speed": 45,
+     "seed": 31
     },
     "edgeGlow": {
-     "strength": 35,
+     "strength": 46,
      "thickness": 3,
-     "color": "cyan"
+     "color": "white"
+    },
+    "noiseMask": {
+     "target": "bright",
+     "threshold": 72,
+     "amount": 13,
+     "grain": 85
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 6,
-     "threshold": 161
+     "intensity": 32,
+     "radius": 11,
+     "threshold": 115
     }
    }
   },
@@ -14027,42 +14067,49 @@
   {
    "level": 1,
    "seed": 963559258,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
      "redX": -15,
      "redY": -6,
-     "blueX": -14,
-     "blueY": 6
+     "blueX": 14,
+     "blueY": -6
     },
     "colorChannel": {
      "redBoost": 1,
      "greenBoost": -1,
      "blueBoost": -2
     },
+    "meltDrip": {
+     "intensity": 28,
+     "columns": 35,
+     "dripLength": 25,
+     "speed": 58,
+     "seed": 38
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 7,
+     "wiggle": 5,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 68,
-     "amount": 2,
-     "grain": 80
+     "threshold": 65,
+     "amount": 22,
+     "grain": 79
     }
    }
   },
   {
    "level": 1,
    "seed": 3071908301,
-   "draws": 41,
+   "draws": 46,
    "effects": {
     "rgbShift": {
-     "redX": -12,
-     "redY": 2,
+     "redX": 12,
+     "redY": -2,
      "blueX": 8,
      "blueY": -5
     },
@@ -14076,9 +14123,16 @@
      "greenBoost": -2,
      "blueBoost": -2
     },
+    "meltDrip": {
+     "intensity": 45,
+     "columns": 34,
+     "dripLength": 36,
+     "speed": 51,
+     "seed": 39
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 19,
+     "wiggle": 17,
      "bands": 6,
      "glow": 55,
      "speed": 50
@@ -14088,38 +14142,39 @@
   {
    "level": 1,
    "seed": 54106662,
-   "draws": 50,
+   "draws": 52,
    "effects": {
     "rgbShift": {
      "redX": 9,
-     "redY": 7,
-     "blueX": 9,
-     "blueY": -7
-    },
-    "colorChannel": {
-     "redBoost": 3,
-     "greenBoost": -2,
-     "blueBoost": -5
+     "redY": -7,
+     "blueX": 12,
+     "blueY": 4
     },
     "vhsTracking": {
-     "intensity": 24,
-     "bands": 3,
-     "bleed": 18
+     "intensity": 18,
+     "bands": 2,
+     "bleed": 27
     },
     "liquidFlow": {
-     "warp": 36,
-     "detail": 39,
-     "fringe": 34,
-     "holo": 59,
-     "haze": 42,
-     "speed": 39,
-     "seed": 66
+     "warp": 41,
+     "detail": 32,
+     "fringe": 32,
+     "holo": 54,
+     "haze": 36,
+     "speed": 60,
+     "seed": 14
+    },
+    "pixelate": {
+     "coverage": 17,
+     "threshold": 28,
+     "zone": "topBottom",
+     "seed": 21
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 83,
-     "amount": 7,
-     "grain": 72
+     "threshold": 72,
+     "amount": 25,
+     "grain": 76
     }
    }
   },
@@ -14199,34 +14254,34 @@
   {
    "level": 1,
    "seed": 3734561594,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "rgbShift": {
      "redX": 13,
-     "redY": 6,
+     "redY": 5,
      "blueX": 12,
-     "blueY": 5
+     "blueY": 4
     },
     "dataMosh": {
      "blockSize": 24,
-     "shift": 28,
-     "corruption": 25
+     "shift": 25,
+     "corruption": 34
     },
-    "vhsTracking": {
-     "intensity": 29,
-     "bands": 3,
-     "bleed": 29
+    "colorChannel": {
+     "redBoost": 5,
+     "greenBoost": 5,
+     "blueBoost": 9
     },
     "halftoneRegions": {
-     "regionCount": 5,
+     "regionCount": 2,
      "dotSize": 7,
-     "coverage": 22
+     "coverage": 35
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 85,
-     "amount": 2,
-     "grain": 71
+     "threshold": 66,
+     "amount": 10,
+     "grain": 80
     }
    }
   },
@@ -14339,76 +14394,74 @@
   {
    "level": 1,
    "seed": 2572064732,
-   "draws": 49,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": 14,
-     "redY": -6,
-     "blueX": 15,
+     "redX": 13,
+     "redY": 7,
+     "blueX": -8,
      "blueY": 2
     },
     "scanLines": {
-     "spacing": 10,
-     "opacity": 16,
+     "spacing": 11,
+     "opacity": 25,
      "thickness": 1
     },
     "colorChannel": {
-     "redBoost": 8,
-     "greenBoost": -2,
-     "blueBoost": 1
+     "redBoost": 2,
+     "greenBoost": -1,
+     "blueBoost": 0
+    },
+    "meltDrip": {
+     "intensity": 29,
+     "columns": 44,
+     "dripLength": 37,
+     "speed": 49,
+     "seed": 89
     },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 12,
+     "wiggle": 7,
      "bands": 6,
      "glow": 55,
      "speed": 50
-    },
-    "dotScreen": {
-     "density": 44,
-     "dotSize": 1,
-     "contrast": 47,
-     "target": "color",
-     "coverage": 21,
-     "flicker": 69,
-     "seed": 53
     }
    }
   },
   {
    "level": 1,
    "seed": 3257550856,
-   "draws": 50,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": 13,
-     "redY": -4,
-     "blueX": -9,
-     "blueY": 7
+     "redX": -15,
+     "redY": -6,
+     "blueX": 11,
+     "blueY": 5
     },
     "crtStatic": {
-     "opacity": 53,
+     "opacity": 45,
      "pitch": 5,
-     "glow": 61,
-     "shift": 33,
-     "static": 3,
+     "glow": 62,
+     "shift": 25,
+     "static": 2,
      "flicker": 32
+    },
+    "blockCorrupt": {
+     "density": 23,
+     "maxSize": 17,
+     "spread": 24,
+     "seed": 90
     },
     "blueScreen": {
      "target": "dark",
-     "threshold": 34,
+     "threshold": 43,
      "text": "classic"
     },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 67,
-     "amount": 18,
-     "grain": 77
-    },
     "glowBloom": {
-     "intensity": 46,
-     "radius": 6,
-     "threshold": 165
+     "intensity": 39,
+     "radius": 8,
+     "threshold": 162
     }
    }
   },
@@ -14488,36 +14541,36 @@
   {
    "level": 1,
    "seed": 1636273190,
-   "draws": 44,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": 12,
-     "redY": 5,
-     "blueX": -9,
-     "blueY": -6
+     "redY": -3,
+     "blueX": -13,
+     "blueY": 7
     },
     "scanLines": {
-     "spacing": 16,
-     "opacity": 19,
+     "spacing": 12,
+     "opacity": 22,
      "thickness": 1
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 15,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "meltDrip": {
+     "intensity": 45,
+     "columns": 33,
+     "dripLength": 28,
+     "speed": 41,
+     "seed": 20
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 85,
-     "amount": 4,
-     "grain": 68
+     "threshold": 84,
+     "amount": 18,
+     "grain": 81
     },
     "glowBloom": {
-     "intensity": 35,
-     "radius": 7,
-     "threshold": 165
+     "intensity": 30,
+     "radius": 6,
+     "threshold": 150
     }
    }
   },
@@ -14565,52 +14618,49 @@
   {
    "level": 1,
    "seed": 2174724163,
-   "draws": 57,
+   "draws": 51,
    "effects": {
-    "rgbShift": {
-     "redX": 7,
-     "redY": 2,
-     "blueX": -8,
-     "blueY": -7
-    },
-    "crtStatic": {
-     "opacity": 49,
-     "pitch": 4,
-     "glow": 56,
-     "shift": 23,
-     "static": 4,
-     "flicker": 30
+    "colorChannel": {
+     "redBoost": -3,
+     "greenBoost": 5,
+     "blueBoost": 4
     },
     "liquidFlow": {
      "warp": 39,
-     "detail": 63,
-     "fringe": 47,
-     "holo": 45,
-     "haze": 28,
-     "speed": 48,
-     "seed": 18
+     "detail": 41,
+     "fringe": 29,
+     "holo": 64,
+     "haze": 35,
+     "speed": 40,
+     "seed": 93
+    },
+    "pixelate": {
+     "coverage": 19,
+     "threshold": 28,
+     "zone": "sides",
+     "seed": 16
     },
     "edgeGlow": {
-     "strength": 35,
-     "thickness": 3,
-     "color": "white"
+     "strength": 36,
+     "thickness": 2,
+     "color": "magenta"
     },
     "glowBloom": {
-     "intensity": 39,
-     "radius": 8,
-     "threshold": 137
+     "intensity": 54,
+     "radius": 12,
+     "threshold": 132
     }
    }
   },
   {
    "level": 1,
    "seed": 3994703264,
-   "draws": 41,
+   "draws": 45,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": 5,
-     "blueX": -8,
+     "redX": 11,
+     "redY": -5,
+     "blueX": 8,
      "blueY": 7
     },
     "colorChannel": {
@@ -14618,17 +14668,23 @@
      "greenBoost": -8,
      "blueBoost": -1
     },
+    "byteBend": {
+     "intensity": 28,
+     "chunkSize": 6,
+     "diagonal": 39,
+     "direction": "diagonal-down"
+    },
     "liquidGlow": {
      "flow": 25,
-     "wiggle": 18,
+     "wiggle": 10,
      "bands": 6,
      "glow": 55,
      "speed": 50
     },
     "glowBloom": {
-     "intensity": 35,
-     "radius": 12,
-     "threshold": 154
+     "intensity": 43,
+     "radius": 6,
+     "threshold": 160
     }
    }
   },
@@ -14637,10 +14693,10 @@
    "seed": 3496270328,
    "draws": 48,
    "effects": {
-    "dataMosh": {
-     "blockSize": 19,
-     "shift": 26,
-     "corruption": 32
+    "staircase": {
+     "blockSize": 18,
+     "density": 47,
+     "direction": "ccw"
     },
     "pixelate": {
      "coverage": 19,
@@ -14673,33 +14729,31 @@
   {
    "level": 1,
    "seed": 2325721160,
-   "draws": 47,
+   "draws": 43,
    "effects": {
-    "rgbShift": {
-     "redX": 8,
-     "redY": 5,
-     "blueX": 8,
-     "blueY": 4
-    },
     "dataMosh": {
-     "blockSize": 28,
-     "shift": 35,
-     "corruption": 31
+     "blockSize": 19,
+     "shift": 25,
+     "corruption": 33
     },
     "colorChannel": {
-     "redBoost": 2,
-     "greenBoost": -2,
-     "blueBoost": 6
+     "redBoost": 11,
+     "greenBoost": 2,
+     "blueBoost": 0
     },
-    "vhsTracking": {
-     "intensity": 27,
-     "bands": 3,
-     "bleed": 22
+    "mirror": {
+     "mode": "vertical",
+     "position": 64
     },
     "halftoneRegions": {
-     "regionCount": 4,
-     "dotSize": 13,
-     "coverage": 24
+     "regionCount": 5,
+     "dotSize": 14,
+     "coverage": 27
+    },
+    "glowBloom": {
+     "intensity": 45,
+     "radius": 11,
+     "threshold": 127
     }
    }
   },
@@ -14747,40 +14801,40 @@
   {
    "level": 1,
    "seed": 1702323450,
-   "draws": 52,
+   "draws": 55,
    "effects": {
     "scanLines": {
      "spacing": 14,
-     "opacity": 19,
+     "opacity": 25,
      "thickness": 1
     },
     "crtStatic": {
      "opacity": 57,
      "pitch": 4,
-     "glow": 69,
-     "shift": 25,
+     "glow": 67,
+     "shift": 35,
      "static": 4,
      "flicker": 35
     },
-    "liquidFlow": {
-     "warp": 56,
-     "detail": 56,
-     "fringe": 35,
-     "holo": 56,
-     "haze": 44,
-     "speed": 50,
-     "seed": 7
+    "byteBend": {
+     "intensity": 18,
+     "chunkSize": 8,
+     "diagonal": 39,
+     "direction": "diagonal-down"
     },
-    "noiseMask": {
-     "target": "bright",
-     "threshold": 74,
-     "amount": 20,
-     "grain": 76
+    "liquidFlow": {
+     "warp": 36,
+     "detail": 46,
+     "fringe": 41,
+     "holo": 59,
+     "haze": 45,
+     "speed": 64,
+     "seed": 79
     },
     "glowBloom": {
-     "intensity": 55,
-     "radius": 12,
-     "threshold": 158
+     "intensity": 50,
+     "radius": 8,
+     "threshold": 121
     }
    }
   },
@@ -14902,172 +14956,177 @@
   {
    "level": 1,
    "seed": 3813756461,
-   "draws": 48,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 14,
-     "redY": -2,
-     "blueX": 12,
-     "blueY": -7
+     "redX": 7,
+     "redY": 5,
+     "blueX": -15,
+     "blueY": -5
+    },
+    "slitScan": {
+     "amplitude": 10,
+     "frequency": 1,
+     "phase": 40,
+     "direction": "vertical"
     },
     "crtStatic": {
-     "opacity": 41,
-     "pitch": 7,
-     "glow": 53,
-     "shift": 28,
-     "static": 4,
-     "flicker": 21
+     "opacity": 23,
+     "pitch": 4,
+     "glow": 57,
+     "shift": 21,
+     "static": 2,
+     "flicker": 37
     },
     "colorChannel": {
-     "redBoost": -7,
-     "greenBoost": -5,
-     "blueBoost": -8
+     "redBoost": 11,
+     "greenBoost": 5,
+     "blueBoost": 8
     },
-    "mirror": {
-     "mode": "vertical",
-     "position": 64
-    },
-    "displacementMap": {
-     "intensity": 16,
-     "scale": 6
+    "byteBend": {
+     "intensity": 13,
+     "chunkSize": 10,
+     "diagonal": 27,
+     "direction": "up"
     }
    }
   },
   {
    "level": 1,
    "seed": 3354759888,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": 11,
-     "redY": -7,
-     "blueX": -15,
-     "blueY": 3
+     "redX": -11,
+     "redY": -4,
+     "blueX": 15,
+     "blueY": 7
     },
-    "crtStatic": {
-     "opacity": 26,
-     "pitch": 6,
-     "glow": 57,
-     "shift": 38,
-     "static": 2,
-     "flicker": 29
+    "meltDrip": {
+     "intensity": 31,
+     "columns": 34,
+     "dripLength": 36,
+     "speed": 46,
+     "seed": 90
     },
-    "pixelate": {
-     "coverage": 13,
-     "threshold": 28,
-     "zone": "topBottom",
-     "seed": 11
+    "freqMod": {
+     "mode": "waves",
+     "pitch": 3,
+     "amp": 12,
+     "dots": 52,
+     "focus": 5,
+     "color": "image"
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 75,
-     "amount": 29,
-     "grain": 76
+     "threshold": 85,
+     "amount": 17,
+     "grain": 83
     },
     "glowBloom": {
-     "intensity": 53,
-     "radius": 11,
-     "threshold": 141
+     "intensity": 49,
+     "radius": 9,
+     "threshold": 148
     }
    }
   },
   {
    "level": 1,
    "seed": 2764051148,
-   "draws": 44,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": 4,
-     "blueX": 14,
-     "blueY": -6
+     "redX": 14,
+     "redY": 7,
+     "blueX": 10,
+     "blueY": -4
     },
     "colorChannel": {
-     "redBoost": 10,
-     "greenBoost": -5,
-     "blueBoost": -1
+     "redBoost": 7,
+     "greenBoost": -10,
+     "blueBoost": -5
     },
-    "liquidGlow": {
-     "flow": 25,
-     "wiggle": 16,
-     "bands": 6,
-     "glow": 55,
-     "speed": 50
+    "displacementMap": {
+     "intensity": 14,
+     "scale": 3
     },
     "noiseMask": {
      "target": "bright",
-     "threshold": 66,
-     "amount": 7,
-     "grain": 80
+     "threshold": 72,
+     "amount": 16,
+     "grain": 71
     },
     "glowBloom": {
-     "intensity": 39,
-     "radius": 8,
-     "threshold": 141
+     "intensity": 43,
+     "radius": 10,
+     "threshold": 133
     }
    }
   },
   {
    "level": 1,
    "seed": 3743037849,
-   "draws": 41,
+   "draws": 42,
    "effects": {
     "rgbShift": {
-     "redX": -13,
-     "redY": 2,
-     "blueX": -14,
+     "redX": 8,
+     "redY": -7,
+     "blueX": 10,
      "blueY": 4
     },
     "slitScan": {
      "amplitude": 6,
      "frequency": 1,
-     "phase": 34,
+     "phase": 96,
      "direction": "vertical"
     },
-    "displacementMap": {
-     "intensity": 16,
-     "scale": 5
+    "staircase": {
+     "blockSize": 21,
+     "density": 41,
+     "direction": "ccw"
     }
    }
   },
   {
    "level": 1,
    "seed": 116026502,
-   "draws": 55,
+   "draws": 58,
    "effects": {
     "rgbShift": {
-     "redX": -9,
-     "redY": 6,
-     "blueX": -9,
-     "blueY": -2
+     "redX": -14,
+     "redY": 3,
+     "blueX": -8,
+     "blueY": 5
     },
-    "colorChannel": {
-     "redBoost": 3,
-     "greenBoost": 0,
-     "blueBoost": 4
+    "meltDrip": {
+     "intensity": 37,
+     "columns": 51,
+     "dripLength": 37,
+     "speed": 64,
+     "seed": 77
     },
     "liquidFlow": {
-     "warp": 50,
+     "warp": 46,
      "detail": 64,
-     "fringe": 44,
-     "holo": 56,
-     "haze": 45,
-     "speed": 57,
+     "fringe": 43,
+     "holo": 51,
+     "haze": 42,
+     "speed": 40,
      "seed": 25
     },
     "dotScreen": {
-     "density": 57,
+     "density": 46,
      "dotSize": 1,
-     "contrast": 40,
-     "target": "color",
-     "coverage": 16,
-     "flicker": 77,
-     "seed": 57
+     "contrast": 45,
+     "target": "dark",
+     "coverage": 15,
+     "flicker": 81,
+     "seed": 67
     },
     "glowBloom": {
-     "intensity": 38,
+     "intensity": 39,
      "radius": 10,
-     "threshold": 151
+     "threshold": 130
     }
    }
   },
@@ -15077,25 +15136,25 @@
    "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": -12,
+     "redX": -14,
      "redY": -7,
-     "blueX": -15,
-     "blueY": 6
+     "blueX": -14,
+     "blueY": 5
     },
     "colorChannel": {
      "redBoost": 4,
-     "greenBoost": 0,
-     "blueBoost": 8
+     "greenBoost": 6,
+     "blueBoost": 1
     },
     "vhsTracking": {
-     "intensity": 23,
-     "bands": 1,
-     "bleed": 26
+     "intensity": 16,
+     "bands": 3,
+     "bleed": 17
     },
-    "halftoneRegions": {
-     "regionCount": 2,
-     "dotSize": 10,
-     "coverage": 31
+    "staircase": {
+     "blockSize": 19,
+     "density": 46,
+     "direction": "ccw"
     },
     "glowBloom": {
      "intensity": 47,
@@ -15176,13 +15235,12 @@
   {
    "level": 1,
    "seed": 1957181405,
-   "draws": 47,
+   "draws": 43,
    "effects": {
-    "rgbShift": {
-     "redX": -7,
-     "redY": 5,
-     "blueX": -9,
-     "blueY": -7
+    "halftoneRegions": {
+     "regionCount": 4,
+     "dotSize": 8,
+     "coverage": 35
     },
     "staircase": {
      "blockSize": 17,
@@ -15252,35 +15310,34 @@
    "draws": 55,
    "effects": {
     "rgbShift": {
-     "redX": 14,
-     "redY": -4,
-     "blueX": -15,
-     "blueY": 2
+     "redX": 10,
+     "redY": -7,
+     "blueX": -7,
+     "blueY": 4
+    },
+    "crtStatic": {
+     "opacity": 54,
+     "pitch": 7,
+     "glow": 57,
+     "shift": 40,
+     "static": 3,
+     "flicker": 39
     },
     "halftoneRegions": {
-     "regionCount": 3,
-     "dotSize": 13,
-     "coverage": 35
+     "regionCount": 2,
+     "dotSize": 10,
+     "coverage": 31
     },
-    "byteBend": {
-     "intensity": 17,
-     "chunkSize": 12,
-     "diagonal": 29,
-     "direction": "diagonal-up"
+    "meltDrip": {
+     "intensity": 30,
+     "columns": 41,
+     "dripLength": 33,
+     "speed": 48,
+     "seed": 59
     },
-    "liquidFlow": {
-     "warp": 38,
-     "detail": 46,
-     "fringe": 43,
-     "holo": 59,
-     "haze": 42,
-     "speed": 61,
-     "seed": 93
-    },
-    "glowBloom": {
-     "intensity": 45,
-     "radius": 8,
-     "threshold": 162
+    "displacementMap": {
+     "intensity": 9,
+     "scale": 4
     }
    }
   },

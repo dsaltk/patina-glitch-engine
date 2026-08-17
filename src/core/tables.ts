@@ -19,18 +19,18 @@ export const CHANCE: Readonly<Record<string, readonly number[]>> = {
   "dataMosh": [35,45,60,80],
   "pixelDistortion": [0,0,25,55],
   "colorChannel": [55,70,100,100],
-  "blockCorrupt": [0,25,60,70],
-  "mirror": [0,35,55,60],
+  "blockCorrupt": [0,45,60,70],
+  "mirror": [0,50,55,60],
   "vhsTracking": [45,50,60,70],
   "halftoneRegions": [60,65,85,85],
-  "byteBend": [0,20,55,70],
+  "byteBend": [0,40,55,70],
   "meltDrip": [35,45,55,60],
-  "freqMod": [0,10,25,60],
+  "freqMod": [0,20,25,60],
   "meltStreams": [10,20,35,60],
   "mapCollage": [0,0,5,45],
   "liquidFlow": [15,22,35,45],
-  "staircase": [0,25,35,55],
-  "pixelate": [0,22,30,45],
+  "staircase": [0,40,35,55],
+  "pixelate": [0,40,30,45],
   "displacementMap": [35,55,55,70],
   "edgeGlow": [30,40,55,70],
   "liquidGlow": [0,15,20,30],
@@ -300,7 +300,8 @@ export const ONLY_BREAKER: Readonly<Record<string, string>> = {
 
 /** When one of these is on, every effect not on its list is switched off. */
 export const COMPANIONS: readonly { key: string; levels: string; allow: readonly string[] }[] = [
-  { key: "liquidGlow", levels: "SM", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom"] },
+  { key: "liquidGlow", levels: "S", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom"] },
+  { key: "liquidGlow", levels: "M", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom","displacementMap","meltDrip","byteBend"] },
   { key: "liquidGlow", levels: "H", allow: ["crtStatic","scanLines","rgbShift","colorChannel","liquidFlow","dotScreen","noiseMask","glowBloom","displacementMap","byteBend","staircase","meltDrip","meltStreams","pixelDistortion"] },
   { key: "mapCollage", levels: "SMH", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","pixelDistortion"] },
   { key: "pixelDistortion", levels: "SM", allow: ["colorChannel","crtStatic","scanLines","glowBloom","vhsTracking","rgbShift","mapCollage"] },
@@ -326,7 +327,7 @@ export const CAP: readonly number[] = [3,5,10,0];
 export const SHAPE_CAP: readonly number[] = [1,2,3,0];
 
 /** Fewest shape-breakers a level must show. 0 = none forced. */
-export const SHAPE_MIN: readonly number[] = [0,0,1,0];
+export const SHAPE_MIN: readonly number[] = [0,1,1,0];
 
 /** With the shape quota full, how far up their ranges breakers may go (%). */
 export const SHAPE_DAMP: readonly number[] = [0,0,55,0];
@@ -341,4 +342,4 @@ export const SEVERITY_BANDS: readonly number[] = [4,20,50];
  */
 export const SOLO_ORDER: readonly string[] = [];
 export const ONLY_BREAKER_ORDER: readonly string[] = ["mapCollage"];
-export const COMPANION_ORDER: readonly number[] = [2,3,4,0,1];
+export const COMPANION_ORDER: readonly number[] = [3,4,5,0,1,2];
