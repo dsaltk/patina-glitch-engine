@@ -301,9 +301,28 @@ export function buildSVG(opts: BuildOptions): string {
      per channel), and it also makes the base picture, #srcT's gate and every
      layerLook copy literally the same filter, which is what the melt family
      and Mirror were approximating all along. */
-  let layers: string = hasRgb
+  /* The base picture, and — with the tube on — the reflection with it.
+   *
+   * CRT re-parents every order-1/2 overlay into the phosphor, and its group
+   * carries the Opacity slider. So at anything below 100 the frame is a blend
+   * of the tube and whatever is BENEATH it, and beneath it is this: the picture
+   * without any of the re-parented layers. For layers that ADD to the picture
+   * that only means they fade with the tube, which is what the slider should
+   * do. Mirror does not add, it REPLACES a slab — so the base underneath went
+   * on showing the unmirrored original in exactly the region the reflection
+   * covers, and the two cancelled. At Opacity 56 with a vertical fold the
+   * original read straight through and the effect looked switched off; at 100
+   * the tube covered it and the fold appeared.
+   *
+   * The reflection belongs to the picture, which is the same reason #srcT
+   * carries it. Painting it here costs nothing at Opacity 100 — the tube covers
+   * it — and at lower settings the frame fades toward a MIRRORED picture rather
+   * than an unmirrored one. Only under the tube: without CRT, Mirror paints
+   * itself in its own order. */
+  let layers: string = (hasRgb
     ? `\n  <use href="${SRC}"${lookAttr}/>`
-    : `\n  <use href="${SRC}"${mainFilter}/>`;
+    : `\n  <use href="${SRC}"${mainFilter}/>`)
+    + (crtOn && on("mirror") ? `<use href="${MIRROR_PIC}"/>` : "");
 
   /* ── layers ──────────────────────────────────────────────────────────── */
 
