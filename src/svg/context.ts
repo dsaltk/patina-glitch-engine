@@ -45,7 +45,18 @@ export interface Emission {
   crtInner?: string;
 }
 
-export interface LayerContext {
+/** What a layer's PLAN reads: the frame and the parameters, nothing about
+ *  markup.
+ *
+ *  Every layer with geometry or derived numbers splits into a `plan*` function
+ *  that decides them and an emitter that writes them as SVG. The split exists
+ *  for the WebGPU renderer (src/gpu), which draws the same composition for
+ *  `animation_url`: it calls the same plans, so where a drip falls, which
+ *  block is copied where and every Lehmer draw behind them are decided once,
+ *  here, and cannot drift between the two renderers. Plans must stay pure and
+ *  integer-safe exactly like the emitters they were cut out of — they ARE the
+ *  mirrored code; only the string formatting moved. */
+export interface PlanContext {
   /** Output dimensions in user units. */
   readonly sw: number;
   readonly sh: number;
@@ -54,6 +65,16 @@ export interface LayerContext {
    *  always 1, because the token renders at the artwork's own size. */
   readonly scale: number;
   readonly effects: Effects;
+  /** Params of an enabled effect. Layers are only invoked when enabled, so
+   *  this never returns undefined for the layer's own key. */
+  params(key: string): Readonly<Record<string, ParamValue>>;
+  /** Number param, with a fallback for robustness against a schema change. */
+  n(key: string, param: string, fallback?: number): number;
+  /** String param. */
+  s(key: string, param: string, fallback?: string): string;
+}
+
+export interface LayerContext extends PlanContext {
   /** True when CRT Static is on — changes where several layers render and
    *  suppresses their colour-look filter (crtBoost already offsets channels
    *  for the whole group, and the phosphor markup is painted twice). */
@@ -109,13 +130,6 @@ export interface LayerContext {
    *
    *  Decay should ruin the work, not erase it. */
   readonly additive: number;
-  /** Params of an enabled effect. Layers are only invoked when enabled, so
-   *  this never returns undefined for the layer's own key. */
-  params(key: string): Readonly<Record<string, ParamValue>>;
-  /** Number param, with a fallback for robustness against a schema change. */
-  n(key: string, param: string, fallback?: number): number;
-  /** String param. */
-  s(key: string, param: string, fallback?: string): string;
   /** Unique id within this render, prefixed per layer so two layers can never
    *  collide on a clipPath or filter id. */
   id(prefix: string, n?: number): string;

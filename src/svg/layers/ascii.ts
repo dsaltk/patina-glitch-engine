@@ -34,7 +34,7 @@
 
 import { fx, ix, escAttr } from "../fmt.js";
 import { lehmer } from "../build.js";
-import { SRC, BACKDROP, type Layer, type LayerContext, type Emission } from "../context.js";
+import { SRC, BACKDROP, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
 
 /* The density ramp, densest to sparsest. Index 0 ($) lays down the most ink,
    index 68 (.) the least — so a BRIGHT cell takes a low index. The glyphs are
@@ -45,7 +45,7 @@ import { SRC, BACKDROP, type Layer, type LayerContext, type Emission } from "../
    is dropped here: an empty cell is already what Density's thinning produces,
    and carrying a glyph that emits nothing would make two unrelated controls
    fight over the same visual outcome. */
-const RAMP = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'.";
+export const RAMP = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'.";
 const LAST = RAMP.length - 1; // 68
 
 /* escAttr, not esc, even though a glyph is element content: the ramp carries a
@@ -124,13 +124,183 @@ const clampT = (v: number): number => (v < 0 ? 0 : v > 1000 ? 1000 : v);
  *  outside. `type="table"` interpolates between entries, which gives the band a
  *  soft shoulder one sixteenth of the range wide — enough that glyph density
  *  fades across a boundary instead of stepping. */
-function bandTable(lo: number, hi: number): string {
-  const out: string[] = [];
+export function bandTableValues(lo: number, hi: number): number[] {
+  const out: number[] = [];
   for (let i = 0; i < 16; i++) {
     const l = Math.floor((i * 1000) / 15);
-    out.push(l >= lo && l < hi ? "1" : "0");
+    out.push(l >= lo && l < hi ? 1 : 0);
   }
-  return out.join(" ");
+  return out;
+}
+
+const bandTable = (lo: number, hi: number): string => bandTableValues(lo, hi).join(" ");
+
+/** The ASCII field's geometry. Glyphs are RAMP indices; positions are text
+ *  baselines in display units; twinkle timings are hundredths of a second. */
+export interface AsciiPlan {
+  readonly cellW: number;
+  readonly cellH: number;
+  readonly fontPx: number;
+  readonly baseY: number;
+  /** Luminance band edges, permille: bright >= hi, mid in [lo, hi), dark below. */
+  readonly lo: number;
+  readonly hi: number;
+  readonly target: string;
+  /** Region gate, as a bandTable window over luminance (dark, bright) or over
+   *  redness once `hue` is rotated onto red (colour). */
+  readonly regionLo: number;
+  readonly regionHi: number;
+  readonly hue: number;
+  /** One tile per band, cols x rows cells, each a RAMP index or -1 for none. */
+  readonly tiles: readonly { readonly cols: number; readonly rows: number; readonly glyphs: readonly number[] }[];
+  readonly twinklers: readonly { readonly x: number; readonly y: number; readonly g: number; readonly dur: number; readonly begin: number }[];
+}
+
+export function planAscii(ctx: PlanContext): AsciiPlan {
+  const { sw, sh, scale } = ctx;
+  const density = ctx.n("dotScreen", "density", 60);
+  const dotSize = ctx.n("dotScreen", "dotSize", 2);
+  const contrast = ctx.n("dotScreen", "contrast", 40);
+  const coverage = ctx.n("dotScreen", "coverage", 20);
+  const flicker = ctx.n("dotScreen", "flicker", 50);
+  const target = ctx.s("dotScreen", "target", "color");
+  const seed = ctx.n("dotScreen", "seed", 7) || 7;
+  const rand = lehmer(seed * 911 + 17);
+
+  /* Geometry, from Letter Size alone. Density used to set the cell size here,
+     which left the workbook's two controls doing one job and no control doing
+     the other; Density thins the field, as presets/ranges.csv says it does.
+
+     Cells are four units per Letter Size wide and 1.8x that tall, because a
+     monospace glyph is taller than it is wide and square cells stretch the
+     picture vertically. Floored at 3px: below that a bold glyph is narrower
+     than its own stems and the field reads as noise. */
+  const cellW = Math.max(3, Math.floor((dotSize * 4 * scale * 10 + 5) / 10));
+  const cellH = Math.max(5, Math.floor((cellW * 18 + 5) / 10));
+  /* Monospace advance is ~0.6em, so this fills the cell width. */
+  const fontPx = Math.max(4, Math.floor((cellW * 16 + 5) / 10));
+  const baseY = Math.floor((cellH * 78 + 50) / 100);
+
+  /* Thinning: 0.35 + density x 0.65 of cells survive. */
+  const keep = 350 + Math.floor((density * 65) / 10);
+
+  /* Band boundaries in permille of luminance. Contrast narrows the middle
+     band, which pushes cells out to the extremes where the glyph windows are
+     furthest apart — that IS what contrast means here. */
+  const half = 340 - contrast * 2;
+  const lo = 500 - half;
+  const hi = 500 + half;
+
+  /* Glyph window per band, as the spec's own formula:
+   *
+   *     t = lum^gamma * 0.5 + rand * 0.6,  index = (1 - t) * 68
+   *
+   * The pow is not expressible in integers, so the three bands stand in for
+   * the brightness term: base is where lum^gamma * 500 lands for a bright,
+   * mid and dark cell, and Contrast sets how far apart those are. The rand
+   * term is rolled per cell below and is deliberately the larger of the two —
+   * without it a flat region repeats one letter over and over. */
+  const spread = Math.floor((contrast * 350) / 100);
+  const base = [250 + spread, 250, 250 - spread];
+
+  /* Region gate. Everything the layer paints sits inside this mask, so the
+     band gates only have to carry luminance — the target term is applied
+     once instead of three times. */
+  let regionLo: number, regionHi: number, hue = 0;
+  if (target === "dark" || target === "bright") {
+    /* A luminance cut, moved by Color Range: 0.06 + range * 0.5. */
+    const cut = 60 + Math.floor((coverage * 500) / 40);
+    [regionLo, regionHi] = target === "dark" ? [0, cut] : [1000 - cut, 1001];
+  } else {
+    /* Colour match. The original quantised the image into a 4x4x4 cube,
+       ranked the buckets by population and let Color Pick choose one — it had
+       to read the picture to do that. Rolling the hue from the seed instead
+       reaches the same behaviour from the other side: the glyphs still land
+       on one colour family, still a different one per token, and still
+       wherever that family happens to be in this particular image.
+
+       hueRotate swings the picked hue onto red so a single matrix can measure
+       it. Color Range is the match radius: at its top the threshold reaches
+       zero and near-greys pass too, which is the greyscale fallback the
+       original needed a separate code path for. */
+    hue = (seed * 149) % 360;
+    /* Floored, so the gate can never pass the entire frame.
+     *
+     * This was max(0, ...), and coverage tops out at 40: 280 - 40*7 is
+     * exactly 0, which lets every redness through and turns a regional
+     * treatment into a full-frame one. 5 of 192 Extreme tokens with ASCII on
+     * landed there outright and another 54 sat under 60, which is
+     * indistinguishable from total on most images. ASCII is meant to pick a
+     * colour family out of the picture — if it selects everything it is no
+     * longer selecting, and it costs the most of any layer while doing it.
+     *
+     * 90 keeps the greyscale-fallback behaviour the wide end is for (near-
+     * greys still pass) while leaving the picture something to sit against. */
+    const tau = Math.max(90, 280 - coverage * 7);
+    [regionLo, regionHi] = [tau, 1001];
+  }
+
+  /* One pattern per band. Two draws per cell either way — the keep roll is
+     taken even when the cell is dropped, so the stream does not depend on a
+     branch. Getting that wrong is how the two implementations desynchronised
+     last time. */
+  const tiles = [];
+  for (let b = 0; b < 3; b++) {
+    const cols = TILE[b]![0];
+    const rows = TILE[b]![1];
+    const glyphs: number[] = [];
+    for (let i = 0; i < cols * rows; i++) {
+      const alive = Math.floor(rand() * 1000) < keep;
+      const u = Math.floor(rand() * 1000);
+      if (!alive) { glyphs.push(-1); continue; }
+      /* Clamped at both ends, as the spec's clamp() is: at high Contrast the
+         dark band's base goes negative, and an unclamped t indexes past the
+         end of the ramp. */
+      const t = clampT(base[b]! + Math.floor((u * 600) / 1000));
+      glyphs.push(Math.floor(((1000 - t) * LAST) / 1000));
+    }
+    tiles.push({ cols, rows, glyphs });
+  }
+
+  /* Twinkle. Individual glyphs, each with its own duration and a negative
+     begin, so they are already mid-cycle at load and never blink together.
+     Pattern glyphs cannot animate independently — the tile is one element —
+     so the flickerers are separate, and deliberately few.
+
+     Placed at a stride across the whole grid rather than rolled freely:
+     random placement clumps, and the cap then spends its budget on a third of
+     the picture. */
+  const cols = Math.max(1, Math.floor(sw / cellW));
+  const rows = Math.max(1, Math.floor(sh / cellH));
+  const cells = cols * rows;
+  /* Off the slider, not off the cell count. Scaling by area saturated the cap
+     at every flicker value above about 7, which left the whole 60-100 range
+     the presets roll inside doing nothing at all. The cell count only comes
+     back as a ceiling, so a small canvas is not carpeted. */
+  let count = Math.floor((flicker * TWINKLE_MAX) / 100);
+  if (count > cells / 8) count = Math.floor(cells / 8);
+  const twinklers = [];
+  if (count > 0) {
+    const step = Math.max(1, Math.floor(cells / count));
+    for (let i = 0; i < count; i++) {
+      const at = (i * step + Math.floor(rand() * step)) % cells;
+      const u = Math.floor(rand() * 1000);
+      /* Hundredths: 0.60s - 2.20s. A spread, not a fixed value — a fixed
+         duration makes the whole field pulse in unison like a heartbeat, and
+         the spread is what makes it read as independent points of light. */
+      const dur = 60 + Math.floor(rand() * 161);
+      const begin = Math.floor(rand() * dur);
+      const t = clampT(250 + Math.floor((u * 600) / 1000));
+      twinklers.push({
+        x: (at % cols) * cellW,
+        y: Math.floor(at / cols) * cellH + baseY,
+        g: Math.floor(((1000 - t) * LAST) / 1000),
+        dur, begin,
+      });
+    }
+  }
+
+  return { cellW, cellH, fontPx, baseY, lo, hi, target, regionLo, regionHi, hue, tiles, twinklers };
 }
 
 const dotScreen: Layer = {
@@ -140,61 +310,17 @@ const dotScreen: Layer = {
      as displayed — see ctx.src. */
   samplesTreated: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh, scale, src, srcFull } = ctx;
-    const density = ctx.n("dotScreen", "density", 60);
-    const dotSize = ctx.n("dotScreen", "dotSize", 2);
-    const contrast = ctx.n("dotScreen", "contrast", 40);
-    const coverage = ctx.n("dotScreen", "coverage", 20);
-    const flicker = ctx.n("dotScreen", "flicker", 50);
-    const target = ctx.s("dotScreen", "target", "color");
-    const seed = ctx.n("dotScreen", "seed", 7) || 7;
-    const rand = lehmer(seed * 911 + 17);
-
-    /* Geometry, from Letter Size alone. Density used to set the cell size here,
-       which left the workbook's two controls doing one job and no control doing
-       the other; Density thins the field, as presets/ranges.csv says it does.
-
-       Cells are four units per Letter Size wide and 1.8x that tall, because a
-       monospace glyph is taller than it is wide and square cells stretch the
-       picture vertically. Floored at 3px: below that a bold glyph is narrower
-       than its own stems and the field reads as noise. */
-    const cellW = Math.max(3, Math.floor((dotSize * 4 * scale * 10 + 5) / 10));
-    const cellH = Math.max(5, Math.floor((cellW * 18 + 5) / 10));
-    /* Monospace advance is ~0.6em, so this fills the cell width. */
-    const fontPx = Math.max(4, Math.floor((cellW * 16 + 5) / 10));
-    const baseY = Math.floor((cellH * 78 + 50) / 100);
-
-    /* Thinning: 0.35 + density x 0.65 of cells survive. */
-    const keep = 350 + Math.floor((density * 65) / 10);
-
-    /* Band boundaries in permille of luminance. Contrast narrows the middle
-       band, which pushes cells out to the extremes where the glyph windows are
-       furthest apart — that IS what contrast means here. */
-    const half = 340 - contrast * 2;
-    const lo = 500 - half;
-    const hi = 500 + half;
+    const { sw, sh, src, srcFull } = ctx;
+    const plan = planAscii(ctx);
+    const { cellW, cellH, fontPx, baseY, lo, hi, target } = plan;
     const bands = [bandTable(hi, 1001), bandTable(lo, hi), bandTable(0, lo)];
-
-    /* Glyph window per band, as the spec's own formula:
-     *
-     *     t = lum^gamma * 0.5 + rand * 0.6,  index = (1 - t) * 68
-     *
-     * The pow is not expressible in integers, so the three bands stand in for
-     * the brightness term: base is where lum^gamma * 500 lands for a bright,
-     * mid and dark cell, and Contrast sets how far apart those are. The rand
-     * term is rolled per cell below and is deliberately the larger of the two —
-     * without it a flat region repeats one letter over and over. */
-    const spread = Math.floor((contrast * 350) / 100);
-    const base = [250 + spread, 250, 250 - spread];
 
     /* Region gate. Everything the layer paints sits inside this mask, so the
        band gates below only have to carry luminance — the target term is
        applied once instead of three times. */
     let region: string;
     if (target === "dark" || target === "bright") {
-      /* A luminance cut, moved by Color Range: 0.06 + range * 0.5. */
-      const cut = 60 + Math.floor((coverage * 500) / 40);
-      const t = target === "dark" ? bandTable(0, cut) : bandTable(1000 - cut, 1001);
+      const t = bandTable(plan.regionLo, plan.regionHi);
       region =
         `<feColorMatrix type="matrix" values="${LUMA}"/>` +
         `<feComponentTransfer>` +
@@ -203,32 +329,8 @@ const dotScreen: Layer = {
         `<feFuncB type="table" tableValues="${t}"/>` +
         `</feComponentTransfer>`;
     } else {
-      /* Colour match. The original quantised the image into a 4x4x4 cube,
-         ranked the buckets by population and let Color Pick choose one — it had
-         to read the picture to do that. Rolling the hue from the seed instead
-         reaches the same behaviour from the other side: the glyphs still land
-         on one colour family, still a different one per token, and still
-         wherever that family happens to be in this particular image.
-
-         hueRotate swings the picked hue onto red so a single matrix can measure
-         it. Color Range is the match radius: at its top the threshold reaches
-         zero and near-greys pass too, which is the greyscale fallback the
-         original needed a separate code path for. */
-      const hue = (seed * 149) % 360;
-      /* Floored, so the gate can never pass the entire frame.
-       *
-       * This was max(0, ...), and coverage tops out at 40: 280 - 40*7 is
-       * exactly 0, which lets every redness through and turns a regional
-       * treatment into a full-frame one. 5 of 192 Extreme tokens with ASCII on
-       * landed there outright and another 54 sat under 60, which is
-       * indistinguishable from total on most images. ASCII is meant to pick a
-       * colour family out of the picture — if it selects everything it is no
-       * longer selecting, and it costs the most of any layer while doing it.
-       *
-       * 90 keeps the greyscale-fallback behaviour the wide end is for (near-
-       * greys still pass) while leaving the picture something to sit against. */
-      const tau = Math.max(90, 280 - coverage * 7);
-      const t = bandTable(tau, 1001);
+      const hue = plan.hue;
+      const t = bandTable(plan.regionLo, plan.regionHi);
       region =
         `<feColorMatrix type="hueRotate" values="${ix(-hue)}"/>` +
         `<feColorMatrix type="matrix" values="${REDNESS}"/>` +
@@ -239,24 +341,13 @@ const dotScreen: Layer = {
         `</feComponentTransfer>`;
     }
 
-    /* One pattern per band. Two draws per cell either way — the keep roll is
-       taken even when the cell is dropped, so the stream does not depend on a
-       branch. Getting that wrong is how the two implementations desynchronised
-       last time. */
     let defs = "";
     for (let b = 0; b < 3; b++) {
-      const cols = TILE[b]![0];
-      const rows = TILE[b]![1];
+      const { cols, rows, glyphs: cells } = plan.tiles[b]!;
       let glyphs = "";
       for (let i = 0; i < cols * rows; i++) {
-        const alive = Math.floor(rand() * 1000) < keep;
-        const u = Math.floor(rand() * 1000);
-        if (!alive) continue;
-        /* Clamped at both ends, as the spec's clamp() is: at high Contrast the
-           dark band's base goes negative, and an unclamped t indexes past the
-           end of the ramp. */
-        const t = clampT(base[b]! + Math.floor((u * 600) / 1000));
-        const g = glyph(Math.floor(((1000 - t) * LAST) / 1000));
+        if (cells[i]! < 0) continue;
+        const g = glyph(cells[i]!);
         const cx = (i % cols) * cellW;
         const cy = Math.floor(i / cols) * cellH;
         glyphs += `<text x="${ix(cx)}" y="${ix(cy + baseY)}">${g}</text>`;
@@ -341,25 +432,7 @@ const dotScreen: Layer = {
       `<g mask="url(#asM)" style="will-change:transform;transform:translateZ(0)">` +
       `<use href="${srcFull}" filter="url(#asN)"/></g>`;
 
-    /* Twinkle. Individual glyphs, each with its own duration and a negative
-       begin, so they are already mid-cycle at load and never blink together.
-       Pattern glyphs cannot animate independently — the tile is one element —
-       so the flickerers are separate, and deliberately few.
-
-       Placed at a stride across the whole grid rather than rolled freely:
-       random placement clumps, and the cap then spends its budget on a third of
-       the picture. */
-    const cols = Math.max(1, Math.floor(sw / cellW));
-    const rows = Math.max(1, Math.floor(sh / cellH));
-    const cells = cols * rows;
-    /* Off the slider, not off the cell count. Scaling by area saturated the cap
-       at every flicker value above about 7, which left the whole 60-100 range
-       the presets roll inside doing nothing at all. The cell count only comes
-       back as a ceiling, so a small canvas is not carpeted. */
-    let count = Math.floor((flicker * TWINKLE_MAX) / 100);
-    if (count > cells / 8) count = Math.floor(cells / 8);
-    if (count > 0) {
-      const step = Math.max(1, Math.floor(cells / count));
+    if (plan.twinklers.length > 0) {
       overlay +=
         /* A halo, set ONCE on the parent and inherited by all 512 — four stroke
          * attributes repeated per glyph would be ~35 KB of markup, and this
@@ -385,18 +458,8 @@ const dotScreen: Layer = {
         `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#e8f4ff"` +
         ` stroke="${BACKDROP}" stroke-opacity="0.4" stroke-width="${fx((fontPx * 16) / 100, 2)}"` +
         ` paint-order="stroke" style="paint-order:stroke">`;
-      for (let i = 0; i < count; i++) {
-        const at = (i * step + Math.floor(rand() * step)) % cells;
-        const u = Math.floor(rand() * 1000);
-        /* Hundredths: 0.60s - 2.20s. A spread, not a fixed value — a fixed
-           duration makes the whole field pulse in unison like a heartbeat, and
-           the spread is what makes it read as independent points of light. */
-        const dur = 60 + Math.floor(rand() * 161);
-        const begin = Math.floor(rand() * dur);
-        const t = clampT(250 + Math.floor((u * 600) / 1000));
-        const g = glyph(Math.floor(((1000 - t) * LAST) / 1000));
-        const x = (at % cols) * cellW;
-        const y = Math.floor(at / cols) * cellH + baseY;
+      for (const { x, y, g: gi, dur, begin } of plan.twinklers) {
+        const g = glyph(gi);
         overlay +=
           /* TWO full pulses a cycle at the quarter points, interpolated.
            *

@@ -8,7 +8,7 @@
  */
 
 import { fx, ix, esc, clamp } from "../fmt.js";
-import { SRC, type Layer, type LayerContext, type Emission } from "../context.js";
+import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
 
 /**
  * A steep linear transfer either side of `cut`, giving a near-binary mask.
@@ -27,6 +27,32 @@ function luminanceCut(threshold: number, targetDark: boolean, halfWidth: number)
   };
 }
 
+export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: number; intercept: number; aIntH: number } {
+  const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
+  const amount = ctx.n("noiseMask", "amount", 70) / 100;
+  /* Thousandths, and floored, because this reaches the output: the float form
+     (0.35 + grain/100 * 1.05) rounds to a different third decimal than an
+     integer port does on odd grain values. The contract also had it as
+     `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
+     here at grain 60 — so the two were emitting visibly different grain. */
+  const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
+  /* Opaque, by request. This was 0.6 + amount*0.4, so at low amounts the
+     picture showed through the wash and the layer read as a tint rather than
+     a replacement. Noise Mask REPLACES the region it selects. */
+  const darkOp = 1;
+  const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
+
+  /* Speckle coverage tracks amount: a lower centre lets more noise through.
+   *
+   * Hundredths, and the division is taken on the POSITIVE numerator before
+   * negating. The float form emitted two decimals here while the contract
+   * emitted one off a truncating negative divide — "-4.62" against "-4.6" —
+   * which is exactly the negative-division trap the notes warn about. */
+  const amt = ctx.n("noiseMask", "amount", 70);
+  const aIntH = -Math.floor((8400 - 42 * amt) / 10);
+  return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH };
+}
+
 const noiseMask: Layer = {
   key: "noiseMask",
   /* Its mask is a luminance cut on the picture, so it must cut the picture as
@@ -42,28 +68,7 @@ const noiseMask: Layer = {
   order: 17,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, src, srcFull } = ctx;
-    const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
-    const amount = ctx.n("noiseMask", "amount", 70) / 100;
-    /* Thousandths, and floored, because this reaches the output: the float form
-       (0.35 + grain/100 * 1.05) rounds to a different third decimal than an
-       integer port does on odd grain values. The contract also had it as
-       `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
-       here at grain 60 — so the two were emitting visibly different grain. */
-    const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
-    /* Opaque, by request. This was 0.6 + amount*0.4, so at low amounts the
-       picture showed through the wash and the layer read as a tint rather than
-       a replacement. Noise Mask REPLACES the region it selects. */
-    const darkOp = 1;
-    const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
-
-    /* Speckle coverage tracks amount: a lower centre lets more noise through.
-     *
-     * Hundredths, and the division is taken on the POSITIVE numerator before
-     * negating. The float form emitted two decimals here while the contract
-     * emitted one off a truncating negative divide — "-4.62" against "-4.6" —
-     * which is exactly the negative-division trap the notes warn about. */
-    const amt = ctx.n("noiseMask", "amount", 70);
-    const aIntH = -Math.floor((8400 - 42 * amt) / 10);
+    const { freqT, darkOp, slope, intercept, aIntH } = planNoiseMask(ctx);
 
     const defs =
       `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
@@ -114,7 +119,7 @@ const noiseMask: Layer = {
 };
 
 /* The real 640x480 stop screen, scaled to the frame. */
-const BSOD = "#0000aa";
+export const BSOD = "#0000aa";
 const BSOD_LINES = [
   "An error has occurred. To continue:", "",
   "Press Enter to return to Windows, or", "",
@@ -126,6 +131,47 @@ const BSOD_LINES = [
    picture as displayed — an SRC-cut mask holds the shape the image had before
    the chain moved it, and with Slit Scan on the crash screen sits where the
    shadows used to be. */
+/** The prompt line, and how long one blink of its cursor takes, in seconds. */
+export const BSOD_PROMPT = "Press any key to continue";
+export const BSOD_BLINK = 1.06;
+
+export interface BlueScreenPlan {
+  readonly targetDark: boolean;
+  readonly slope: number;
+  readonly intercept: number;
+  /** Monospace layout of the stop screen, or null with the text off. Text
+   *  positions are baselines; "Windows" and the prompt centre on sw / 2. */
+  readonly text: {
+    readonly fs: number;
+    readonly boxX: number; readonly boxY: number; readonly boxW: number; readonly boxH: number;
+    readonly lines: readonly { readonly x: number; readonly y: number; readonly line: string }[];
+    readonly promptY: number;
+  } | null;
+}
+
+export function planBlueScreen(ctx: PlanContext): BlueScreenPlan {
+  const { sw, sh } = ctx;
+  const targetDark = ctx.s("blueScreen", "target", "dark") !== "bright";
+  const showText = ctx.s("blueScreen", "text", "classic") !== "off";
+  /* A much tighter cut than Noise Mask: this is a hard fill, not a dissolve,
+     so a soft edge would read as a gradient rather than a screen. */
+  const { slope, intercept } = luminanceCut(ctx.n("blueScreen", "threshold", 40), targetDark, 0.012);
+  if (!showText) return { targetDark, slope, intercept, text: null };
+
+  const fs = Math.max(6, sw * 0.0245);   // 12px type on a 640-wide screen
+  const lh = fs * 1.95;
+  const x0 = sw * 0.062;
+  let y = sh * 0.315;
+  const boxW = fs * 6.4, boxH = fs * 1.5;
+  const boxX = sw / 2 - boxW / 2, boxY = y - fs * 2.9;
+  const lines: { x: number; y: number; line: string }[] = [];
+  for (const line of BSOD_LINES) {
+    if (line) lines.push({ x: x0, y, line });
+    y += line ? lh : lh * 0.55;
+  }
+  return { targetDark, slope, intercept, text: { fs, boxX, boxY, boxW, boxH, lines, promptY: y + lh * 0.8 } };
+}
+
 const blueScreen: Layer = {
   key: "blueScreen",
   order: 6,
@@ -133,11 +179,7 @@ const blueScreen: Layer = {
   samplesTreated: true,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, crtOn } = ctx;
-    const targetDark = ctx.s("blueScreen", "target", "dark") !== "bright";
-    const showText = ctx.s("blueScreen", "text", "classic") !== "off";
-    /* A much tighter cut than Noise Mask: this is a hard fill, not a dissolve,
-       so a soft edge would read as a gradient rather than a screen. */
-    const { slope, intercept } = luminanceCut(ctx.n("blueScreen", "threshold", 40), targetDark, 0.012);
+    const { slope, intercept, text } = planBlueScreen(ctx);
 
     const defs =
       `<filter id="bsShape" color-interpolation-filters="sRGB">` +
@@ -151,24 +193,15 @@ const blueScreen: Layer = {
 
     let inner = `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${BSOD}"/>`;
 
-    if (showText) {
-      const fs = Math.max(6, sw * 0.0245);   // 12px type on a 640-wide screen
-      const lh = fs * 1.95;
-      const x0 = sw * 0.062;
-      let y = sh * 0.315;
-      const boxW = fs * 6.4, boxH = fs * 1.5;
-      const boxX = sw / 2 - boxW / 2, boxY = y - fs * 2.9;
-
+    if (text) {
+      const { fs, boxX, boxY, boxW, boxH, lines, promptY } = text;
       let txt = `<g font-family="monospace" font-size="${fx(fs, 1)}" fill="#ffffff" xml:space="preserve">`;
       txt += `<rect x="${fx(boxX, 1)}" y="${fx(boxY, 1)}" width="${fx(boxW, 1)}" height="${fx(boxH, 1)}" fill="#aaaaaa"/>`;
       txt += `<text x="${fx(sw / 2, 1)}" y="${fx(boxY + boxH * 0.75, 1)}" fill="${BSOD}" text-anchor="middle">Windows</text>`;
-      for (const line of BSOD_LINES) {
-        if (line) txt += `<text x="${fx(x0, 1)}" y="${fx(y, 1)}">${esc(line)}</text>`;
-        y += line ? lh : lh * 0.55;
-      }
+      for (const { x, y, line } of lines) txt += `<text x="${fx(x, 1)}" y="${fx(y, 1)}">${esc(line)}</text>`;
       /* The prompt, with the cursor blinking the way it did. */
-      txt += `<text x="${fx(sw / 2, 1)}" y="${fx(y + lh * 0.8, 1)}" text-anchor="middle">Press any key to continue ` +
-        `<tspan>_<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.06s" repeatCount="indefinite"/></tspan></text>`;
+      txt += `<text x="${fx(sw / 2, 1)}" y="${fx(promptY, 1)}" text-anchor="middle">${BSOD_PROMPT} ` +
+        `<tspan>_<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="${BSOD_BLINK}s" repeatCount="indefinite"/></tspan></text>`;
       txt += `</g>`;
       inner += txt;
     }

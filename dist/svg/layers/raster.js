@@ -43,14 +43,18 @@ import { SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_
  * channel before the filter runs — mid-grey stops being 0.5 and the whole warp
  * biases one way.
  */
+export function planDisplacementMap(ctx) {
+    const intensity = ctx.n("displacementMap", "intensity", 30);
+    /* Feature size: how far away the map is sampled from. */
+    const off = Math.max(1, Math.floor(ctx.n("displacementMap", "scale", 10) * ctx.scale));
+    const amp = Math.max(1, Math.floor(intensity * ctx.scale));
+    return { off, amp };
+}
 const displacementMap = {
     key: "displacementMap",
     order: 2,
     emit(ctx) {
-        const intensity = ctx.n("displacementMap", "intensity", 30);
-        /* Feature size: how far away the map is sampled from. */
-        const off = Math.max(1, Math.floor(ctx.n("displacementMap", "scale", 10) * ctx.scale));
-        const amp = Math.max(1, Math.floor(intensity * ctx.scale));
+        const { off, amp } = planDisplacementMap(ctx);
         return {
             baseFilter: 
             /* Red from the picture shifted left, green from it shifted up: one map
@@ -112,19 +116,23 @@ const displacementMap = {
  * across the whole map, so the vertical term was not a wave at all — it was a
  * constant downward shift of half the scale, applied to every pixel equally.
  */
+export function planPixelDistortion(ctx) {
+    const intensity = ctx.n("pixelDistortion", "intensity", 20);
+    const frequency = ctx.n("pixelDistortion", "frequency", 10);
+    /* The two axes get slightly different periods, as 0.15 and 0.12 did, so
+       they never beat in sync. */
+    const freqY = clamp(0.006 + (frequency / 50) * 0.09, 0.006, 0.1);
+    const freqX = clamp(0.005 + (frequency / 50) * 0.072, 0.005, 0.08);
+    /* Scale is doubled: each summed term contributes only part of the map's
+       range, so the displacement needs the headroom to reach Intensity. */
+    const amp = Math.max(1, Math.floor(intensity * 2 * ctx.scale));
+    return { freqX, freqY, amp };
+}
 const pixelDistortion = {
     key: "pixelDistortion",
     order: 2,
     emit(ctx) {
-        const intensity = ctx.n("pixelDistortion", "intensity", 20);
-        const frequency = ctx.n("pixelDistortion", "frequency", 10);
-        /* The two axes get slightly different periods, as 0.15 and 0.12 did, so
-           they never beat in sync. */
-        const freqY = clamp(0.006 + (frequency / 50) * 0.09, 0.006, 0.1);
-        const freqX = clamp(0.005 + (frequency / 50) * 0.072, 0.005, 0.08);
-        /* Scale is doubled: each summed term contributes only part of the map's
-           range, so the displacement needs the headroom to reach Intensity. */
-        const amp = Math.max(1, Math.floor(intensity * 2 * ctx.scale));
+        const { freqX, freqY, amp } = planPixelDistortion(ctx);
         return {
             baseFilter: 
             /* Varies along Y only, so every pixel in a row shifts together. */
@@ -210,7 +218,7 @@ const BB_STAIRS_MAX = 8;
 /** Slabs per shatter ramp. A crack is a level set of the ramp, so the ramp has
  *  to be straight or the crack is not: these get blurred back into one, and the
  *  blur only removes the steps if there are enough of them to blur between. */
-const SH_SLABS = 24;
+export const SH_SLABS = 24;
 /** Channel rotations for a shift of r bytes, as a pair of colour matrices: what
  *  to take from the pixel at the shift, and what from the one after it. A is 1
  *  in the source, so wherever it rotates into a colour channel that channel
@@ -229,25 +237,181 @@ const BB_SWAP = [
     "0 0 1 0 0  0 1 0 0 0  1 0 0 0 0  0 0 0 0 1", // R <-> B
     "0 1 0 0 0  1 0 0 0 0  0 0 1 0 0  0 0 0 0 1", // R <-> G
 ];
+/** Grey level of slab `k` in one staircase period: a ramp up, and with
+ *  `reflect` back down again. Shared with the GPU renderer, which evaluates
+ *  the same staircase per pixel instead of laying floods. */
+export function bbRampLevel(k, stairs, reflect) {
+    const slabs = reflect ? stairs * 2 - 2 : stairs;
+    const j = reflect && k >= stairs ? slabs - k : k;
+    return Math.floor((255 * j) / (stairs - 1));
+}
+/** Byte Bend's whole layout, or null when its direction is "none". */
+export function planByteBend(ctx) {
+    const { sw, sh, scale } = ctx;
+    const intensity = ctx.n("byteBend", "intensity", 40);
+    const chunk = ctx.n("byteBend", "chunkSize", 15);
+    const diagonal = ctx.n("byteBend", "diagonal", 50);
+    const dir = ctx.s("byteBend", "direction", "down");
+    if (dir === "none")
+        return null;
+    const rand = lehmer(intensity * 131 + chunk * 29 + diagonal * 7 + 11);
+    /* 3 + Intensity/100 * 12 sections, as the worker had it. */
+    const n = Math.min(BB_SECTIONS_MAX, 3 + Math.floor((intensity * 12) / 100));
+    /* A section is ChunkSize * 20-100 bytes; at four bytes a pixel and `sw`
+       pixels a row that is a run of rows, and the leftover is what starts the
+       next one mid-row. Bands here are whole rows: the mid-pixel character
+       comes from the channel rotation, which is kept exactly, not from the
+       ragged ends. */
+    const sections = [];
+    for (let i = 0; i < n; i++) {
+        const ry = Math.floor(rand() * 1000);
+        const rh = Math.floor(rand() * 1000);
+        const rm = Math.floor(rand() * 1000);
+        const p1 = Math.floor(rand() * 1000);
+        const p2 = Math.floor(rand() * 1000);
+        const p3 = Math.floor(rand() * 1000);
+        const bytes = chunk * (20 + Math.floor((p1 * 81) / 100));
+        const h = Math.max(1, Math.min(Math.floor(sh / 3), Math.floor(bytes / (4 * sw)) + 1));
+        const y = Math.floor((ry * (sh - h)) / 1000);
+        if (rm < 350) {
+            /* Byte shift. Up to +/-800 bytes scaled by Intensity, decomposed into
+               whole pixels and a channel rotation. */
+            const total = Math.floor((p2 * 8 * intensity * scale) / 1000) - Math.floor((4 * intensity * scale));
+            const q = total >= 0 ? Math.floor(total / 4) : -Math.floor((-total + 3) / 4);
+            const rot = total - q * 4; // 0..3; q floors, so this never goes negative
+            sections.push({ kind: "shift", y, h, q, rot });
+        }
+        else if (rm < 600) {
+            /* Channel operations. Two exact swaps and a stand-in for the XOR: a
+               fold table inverts the top of the range against the bottom, which is
+               what a high-bit flip looks like without the discontinuity `table`
+               cannot represent. */
+            if (p2 < 666) {
+                sections.push({ kind: "swap", y, h, which: p2 < 333 ? 0 : 1 });
+            }
+            else {
+                sections.push({ kind: "fold", y, h, teeth: 2 + Math.floor((p3 * 4) / 1000) });
+            }
+        }
+        else {
+            /* Smear: a short source run repeated across the section. */
+            const len = Math.max(2, 4 + Math.floor((p2 * 21) / 1000)) * Math.max(1, Math.floor(scale));
+            const sx = Math.floor((p3 * Math.max(1, sw - len)) / 1000);
+            sections.push({ kind: "smear", y, h, sx, len });
+        }
+    }
+    /* Stage 2 — the directional staircase, which is what Diagonal drives and
+     * what makes the frame read as Byte Bend at a glance.
+     *
+     * The worker shifted each row sideways by a quantised amount that grew
+     * LINEARLY along the flow axis, and wrapped it at the frame edge:
+     *
+     *   perpShift = round(floor(i / stepRows) * rate)
+     *   sx        = ((x - perpShift) % w + w) % w
+     *
+     * The fold is the whole look. Content runs off one side, reappears on the
+     * other, and the seam reads as a hard chevron. What was here gave each zone
+     * ONE constant shift, which is a band jump: no ramp, no fold, no chevron.
+     *
+     * A repeating linear ramp IS a sawtooth and a mirrored one IS a triangle,
+     * so the displacement map is authored rather than derived from noise — one
+     * period of flat slabs, tiled along the axis. Reflect — up then back down —
+     * gives the chevrons. Repeat — up, hard reset — gives the sheared sawtooth.
+     * The worker's rate was signed at random, so both belong, one roll per
+     * zone. */
+    const zoneCount = Math.max(2, Math.min(BB_ZONES_MAX, 4 + Math.floor((diagonal * 10) / 100)));
+    const vertical = dir === "down" || dir === "up" || dir.startsWith("diagonal");
+    const back = dir === "up" || dir === "left" || dir === "diagonal-up";
+    /* The flow axis, and the one the shift runs along — always perpendicular. */
+    const along = vertical ? sh : sw;
+    const across = vertical ? sw : sh;
+    /* The worker's rate cap: w * Intensity/100 * 0.14. Every zone's own rate is
+       drawn inside +/- this, so it also bounds how far the wrap has to reach. */
+    const amp = Math.max(1, Math.floor((across * intensity * 14) / 10000));
+    /* Stair count. ChunkSize already means "how coarse", so it means it here
+       too: a big chunk gives few, tall steps. This is the worker's stepRows,
+       expressed as a count rather than a height because the slabs divide a
+       period rather than the frame. */
+    const stairs = Math.max(3, BB_STAIRS_MAX - Math.floor((chunk * 5) / 50));
+    const zones = [];
+    for (let z = 0; z < zoneCount; z++) {
+        /* Three draws whatever the zone does with them, so the stream never
+           depends on a branch. */
+        const rw = Math.floor(rand() * 1000);
+        const rr = Math.floor(rand() * 1000);
+        const rf = Math.floor(rand() * 1000);
+        const a = Math.floor((along * z) / zoneCount);
+        const b = Math.floor((along * (z + 1)) / zoneCount);
+        /* Signed, in [-amp, amp). Written as one non-negative division and a
+           subtraction: JS floors a negative quotient and Solidity truncates it. */
+        const r0 = Math.floor((amp * rr) / 500) - amp;
+        const rate = back ? -r0 : r0;
+        if (rate === 0)
+            continue;
+        /* dim * (0.2 + r * 0.55) * Diagonal/100 — Diagonal is how tall a chevron
+           is, and at zero it would collapse to nothing, so it has a floor. */
+        let period = Math.floor((along * (200 + Math.floor((rw * 55) / 100)) * diagonal) / 100000);
+        period = Math.max(8, Math.min(along, period));
+        zones.push({ z, a, b, rate, period, reflect: rf < 500 });
+    }
+    /* Stage 3 — the shatter, over the fold.
+     *
+     * A displacement map that is CONSTANT inside a cell moves that cell rigidly
+     * and leaves a hard seam at its border, which is a mirror broken and put
+     * back slightly wrong. Quantising a ramp is what draws the edge. Cutting
+     * `a*X + b*Y` into levels puts every boundary on a line `a*x + b*y = k`, so
+     * the crack runs at the angle the weights choose. Two families at two
+     * angles cross into shards; one drives the horizontal displacement and the
+     * other the vertical, so no two cells slide the same way. */
+    const ra = Math.floor(rand() * 1000);
+    const rb = Math.floor(rand() * 1000);
+    /* Cells across the frame. ChunkSize is coarseness everywhere else in this
+       effect, so a big chunk gives few, large shards. Kept low deliberately:
+       many small cells put the neighbours only a few pixels apart and the
+       breaks stop reading as breaks. */
+    const cells = Math.max(4, Math.min(10, 11 - Math.floor((chunk * 7) / 50)));
+    /* How far a shard slides: a few percent of the short side at full
+       Intensity. Further reads as a second displacement rather than a break. */
+    const shard = Math.max(1, Math.floor((Math.min(sw, sh) * intensity * 6) / 10000));
+    /* The two crack angles, kept off the axes and away from each other. */
+    const wa = 250 + Math.floor((ra * 500) / 1000);
+    const wb = 250 + Math.floor((rb * 500) / 1000);
+    const sigX = Math.max(1, Math.floor(sw / SH_SLABS));
+    const sigY = Math.max(1, Math.floor(sh / SH_SLABS));
+    /* The ramp runs PAST the frame rather than flattening at it. Holding the end
+       slabs constant across the blur margin is what bent every crack near the
+       border: the blur pulls that flat region inward, the ramp becomes an S,
+       and the level set of an S is a curve. Continuing the slope instead costs
+       only the few cells the margin eats out of the 0..1 range. */
+    const padX = sigX * 3;
+    const padY = sigY * 3;
+    /* The levels are SCRAMBLED, not a ramp. A monotonic table makes
+       neighbouring cells differ by one step, which at ten cells is four pixels,
+       and the whole thing reads as soft warping with no seam anywhere. Rolling
+       each level puts unrelated offsets either side of a crack, which is what
+       makes it a crack. */
+    const tvA = [];
+    const tvB = [];
+    for (let i = 0; i < cells; i++)
+        tvA.push(Math.floor(rand() * 1000));
+    for (let i = 0; i < cells; i++)
+        tvB.push(Math.floor(rand() * 1000));
+    return {
+        sections, vertical, amp, stairs, zones,
+        shatter: {
+            cells, shard, wa, wb, sigX, sigY, padX, padY,
+            spanX: sw + padX * 2, spanY: sh + padY * 2, tvA, tvB,
+        },
+    };
+}
 const byteBend = {
     key: "byteBend",
     order: 2,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
-        const intensity = ctx.n("byteBend", "intensity", 40);
-        const chunk = ctx.n("byteBend", "chunkSize", 15);
-        const diagonal = ctx.n("byteBend", "diagonal", 50);
-        const dir = ctx.s("byteBend", "direction", "down");
-        if (dir === "none")
+        const { sw, sh } = ctx;
+        const plan = planByteBend(ctx);
+        if (!plan)
             return {};
-        const rand = lehmer(intensity * 131 + chunk * 29 + diagonal * 7 + 11);
-        /* 3 + Intensity/100 * 12 sections, as the worker had it. */
-        const n = Math.min(BB_SECTIONS_MAX, 3 + Math.floor((intensity * 12) / 100));
-        /* A section is ChunkSize * 20-100 bytes; at four bytes a pixel and `sw`
-           pixels a row that is a run of rows, and the leftover is what starts the
-           next one mid-row. Bands here are whole rows: the mid-pixel character
-           comes from the channel rotation, which is kept exactly, not from the
-           ragged ends. */
         /* Every section reads the chain input and they are merged in band order,
            for the reason the staircase below is merged: a chained section asks for
            its input over its own band AND, for the composite, over the whole filter
@@ -263,25 +427,13 @@ const byteBend = {
         let chain = "";
         const src = CHAIN_IN;
         let secs = "";
-        for (let i = 0; i < n; i++) {
-            const ry = Math.floor(rand() * 1000);
-            const rh = Math.floor(rand() * 1000);
-            const rm = Math.floor(rand() * 1000);
-            const p1 = Math.floor(rand() * 1000);
-            const p2 = Math.floor(rand() * 1000);
-            const p3 = Math.floor(rand() * 1000);
-            const bytes = chunk * (20 + Math.floor((p1 * 81) / 100));
-            const h = Math.max(1, Math.min(Math.floor(sh / 3), Math.floor(bytes / (4 * sw)) + 1));
-            const y = Math.floor((ry * (sh - h)) / 1000);
+        plan.sections.forEach((sec, i) => {
+            const { y, h } = sec;
             const band = ` x="0" y="${ix(y)}" width="${ix(sw)}" height="${ix(h)}"`;
             const out = `bbS${i}`;
-            if (rm < 350) {
-                /* Byte shift. Up to +/-800 bytes scaled by Intensity, decomposed into
-                   whole pixels and a channel rotation. */
-                const total = Math.floor((p2 * 8 * intensity * scale) / 1000) - Math.floor((4 * intensity * scale));
-                const q = total >= 0 ? Math.floor(total / 4) : -Math.floor((-total + 3) / 4);
-                const rot = total - q * 4; // 0..3; q floors, so this never goes negative
-                const [ma, mb] = BB_ROT[rot];
+            if (sec.kind === "shift") {
+                const { q } = sec;
+                const [ma, mb] = BB_ROT[sec.rot];
                 /* One path for every r, with a zero second matrix where the shift does
                    not reach into the next pixel. Branching per r duplicated these
                    literals four times over and put LayersA past EIP-170 on its own. */
@@ -294,41 +446,32 @@ const byteBend = {
                     `<feComposite in="bbP${i}" in2="bbQ${i}" operator="arithmetic" ` +
                     `k1="0" k2="1" k3="1" k4="0"${band} result="${out}"/>`;
             }
-            else if (rm < 600) {
-                /* Channel operations. Two exact swaps and a stand-in for the XOR: a
-                   fold table inverts the top of the range against the bottom, which is
-                   what a high-bit flip looks like without the discontinuity `table`
-                   cannot represent. */
-                if (p2 < 666) {
-                    chain += `<feColorMatrix in="${src}" type="matrix" ` +
-                        `values="${BB_SWAP[p2 < 333 ? 0 : 1]}"${band} result="${out}"/>`;
-                }
-                else {
-                    const teeth = 2 + Math.floor((p3 * 4) / 1000);
-                    const t = [];
-                    for (let k = 0; k <= teeth; k++)
-                        t.push(k % 2 === 0 ? "0" : "1");
-                    const tv = t.join(" ");
-                    chain += `<feComponentTransfer in="${src}"${band} result="${out}">` +
-                        `<feFuncR type="table" tableValues="${tv}"/>` +
-                        `<feFuncG type="table" tableValues="${tv}"/>` +
-                        `<feFuncB type="table" tableValues="${tv}"/>` +
-                        `</feComponentTransfer>`;
-                }
+            else if (sec.kind === "swap") {
+                chain += `<feColorMatrix in="${src}" type="matrix" ` +
+                    `values="${BB_SWAP[sec.which]}"${band} result="${out}"/>`;
+            }
+            else if (sec.kind === "fold") {
+                const t = [];
+                for (let k = 0; k <= sec.teeth; k++)
+                    t.push(k % 2 === 0 ? "0" : "1");
+                const tv = t.join(" ");
+                chain += `<feComponentTransfer in="${src}"${band} result="${out}">` +
+                    `<feFuncR type="table" tableValues="${tv}"/>` +
+                    `<feFuncG type="table" tableValues="${tv}"/>` +
+                    `<feFuncB type="table" tableValues="${tv}"/>` +
+                    `</feComponentTransfer>`;
             }
             else {
-                /* Smear: a short source run repeated across the section. feTile over a
-                   narrow subregion is exactly that, and gives the hard repeating bars. */
-                const len = Math.max(2, 4 + Math.floor((p2 * 21) / 1000)) * Math.max(1, Math.floor(scale));
-                const sx = Math.floor((p3 * Math.max(1, sw - len)) / 1000);
-                chain += `<feOffset in="${src}" dx="0" dy="0" x="${ix(sx)}" y="${ix(y)}" ` +
-                    `width="${ix(len)}" height="${ix(h)}" result="bbT${i}"/>` +
+                /* feTile over a narrow subregion is exactly a short run repeated, and
+                   gives the hard repeating bars. */
+                chain += `<feOffset in="${src}" dx="0" dy="0" x="${ix(sec.sx)}" y="${ix(y)}" ` +
+                    `width="${ix(sec.len)}" height="${ix(h)}" result="bbT${i}"/>` +
                     `<feTile in="bbT${i}"${band} result="${out}"/>`;
             }
             /* Transparent outside its subregion, so the merge drops it into place
                without touching the rest of the picture. */
             secs += `<feMergeNode in="${out}"/>`;
-        }
+        });
         /* Stage 1's result, which the staircase then shifts. Named only when there
            is something to name — `n` is at least three, but a section can still
            emit nothing if its band collapses. */
@@ -337,78 +480,29 @@ const byteBend = {
             base = "bbSec";
             chain += `<feMerge result="${base}"><feMergeNode in="${src}"/>${secs}</feMerge>`;
         }
-        /* Stage 2 — the directional staircase, which is what Diagonal drives and
-           what makes the frame read as Byte Bend at a glance.
+        /* A <linearGradient> cannot be handed to a filter (feImage takes no
+         * internal references in Blink), but the slabs ARE the quantisation, so
+         * the gradient and the `discrete` transfer the map would otherwise need
+         * collapse into one construction.
          *
-         * The worker shifted each row sideways by a quantised amount that grew
-         * LINEARLY along the flow axis, and wrapped it at the frame edge:
-         *
-         *   perpShift = round(floor(i / stepRows) * rate)
-         *   sx        = ((x - perpShift) % w + w) % w
-         *
-         * The fold is the whole look. Content runs off one side, reappears on the
-         * other, and the seam reads as a hard chevron. What was here gave each zone
-         * ONE constant shift, which is a band jump: no ramp, no fold, no chevron.
-         *
-         * A repeating linear ramp IS a sawtooth and a mirrored one IS a triangle,
-         * so the displacement map is authored rather than derived from noise — one
-         * period of flat slabs, tiled along the axis. A <linearGradient> cannot be
-         * handed to a filter (feImage takes no internal references in Blink), but
-         * the slabs ARE the quantisation, so the gradient and the `discrete`
-         * transfer the map would otherwise need collapse into one construction.
-         *
-         * Reflect — up then back down — gives the chevrons. Repeat — up, hard reset
-         * — gives the sheared sawtooth. The worker's rate was signed at random, so
-         * both belong, one roll per zone. */
-        const zones = Math.max(2, Math.min(BB_ZONES_MAX, 4 + Math.floor((diagonal * 10) / 100)));
-        const vertical = dir === "down" || dir === "up" || dir.startsWith("diagonal");
-        const back = dir === "up" || dir === "left" || dir === "diagonal-up";
-        /* The flow axis, and the one the shift runs along — always perpendicular. */
-        const along = vertical ? sh : sw;
-        const across = vertical ? sw : sh;
-        /* The worker's rate cap: w * Intensity/100 * 0.14. Every zone's own rate is
-           drawn inside +/- this, so it also bounds how far the wrap has to reach. */
-        const amp = Math.max(1, Math.floor((across * intensity * 14) / 10000));
-        /* Stair count. ChunkSize already means "how coarse", so it means it here
-           too: a big chunk gives few, tall steps. This is the worker's stepRows,
-           expressed as a count rather than a height because the slabs divide a
-           period rather than the frame. */
-        const stairs = Math.max(3, BB_STAIRS_MAX - Math.floor((chunk * 5) / 50));
-        /* Every zone reads the SAME input — whatever stage 1 left — and they are
-           merged at the end, rather than each one compositing onto the previous.
-           The zones partition the axis, so nothing is lost: a zone only ever writes
-           inside its own band and reads only inside it, which is the same picture
-           either way.
-           Chaining them is what made this unusable. Each zone asked for its input
-           twice over two different rectangles — the band, for the offset, and the
-           whole filter region, for the composite — and with the next zone reading
-           that composite, no upstream result was ever reused. Cost roughly doubled
-           per zone on top of a ten-section stack: 148 ms through the first, 371
-           through the third, and past thirty seconds by the fourth, which is a
-           black frame. Reading a single cached result instead puts every case
-           under 200 ms. It only reproduces on a real Chromium build — playwright's
-           bundled headless shell paints all of them in half a second, so 420
-           random configurations came back clean before the channel was switched. */
+         * Every zone reads the SAME input — whatever stage 1 left — and they are
+         * merged at the end, rather than each one compositing onto the previous.
+         * The zones partition the axis, so nothing is lost: a zone only ever writes
+         * inside its own band and reads only inside it, which is the same picture
+         * either way.
+         * Chaining them is what made this unusable. Each zone asked for its input
+         * twice over two different rectangles — the band, for the offset, and the
+         * whole filter region, for the composite — and with the next zone reading
+         * that composite, no upstream result was ever reused. Cost roughly doubled
+         * per zone on top of a ten-section stack: 148 ms through the first, 371
+         * through the third, and past thirty seconds by the fourth, which is a
+         * black frame. Reading a single cached result instead puts every case
+         * under 200 ms. It only reproduces on a real Chromium build — playwright's
+         * bundled headless shell paints all of them in half a second, so 420
+         * random configurations came back clean before the channel was switched. */
+        const { vertical, amp, stairs } = plan;
         let merge = "";
-        for (let z = 0; z < zones; z++) {
-            /* Three draws whatever the zone does with them, so the stream never
-               depends on a branch. */
-            const rw = Math.floor(rand() * 1000);
-            const rr = Math.floor(rand() * 1000);
-            const rf = Math.floor(rand() * 1000);
-            const a = Math.floor((along * z) / zones);
-            const b = Math.floor((along * (z + 1)) / zones);
-            /* Signed, in [-amp, amp). Written as one non-negative division and a
-               subtraction: JS floors a negative quotient and Solidity truncates it. */
-            const r0 = Math.floor((amp * rr) / 500) - amp;
-            const rate = back ? -r0 : r0;
-            if (rate === 0)
-                continue;
-            /* dim * (0.2 + r * 0.55) * Diagonal/100 — Diagonal is how tall a chevron
-               is, and at zero it would collapse to nothing, so it has a floor. */
-            let period = Math.floor((along * (200 + Math.floor((rw * 55) / 100)) * diagonal) / 100000);
-            period = Math.max(8, Math.min(along, period));
-            const reflect = rf < 500;
+        for (const { z, a, b, rate, period, reflect } of plan.zones) {
             const slabs = reflect ? stairs * 2 - 2 : stairs;
             /* One period of the map, laid at the origin of the flow axis so every
                zone's tiling is phase-locked to the frame rather than to its own
@@ -417,8 +511,7 @@ const byteBend = {
             let ramp = "";
             let rampMerge = "";
             for (let k = 0; k < slabs; k++) {
-                const j = reflect && k >= stairs ? slabs - k : k;
-                const g = Math.floor((255 * j) / (stairs - 1));
+                const g = bbRampLevel(k, stairs, reflect);
                 const s0 = Math.floor((period * k) / slabs);
                 const s1 = Math.floor((period * (k + 1)) / slabs);
                 /* The channel the shift does NOT use is pinned to 128, so its selector
@@ -467,50 +560,12 @@ const byteBend = {
         chain += merge
             ? `<feMerge result="bbStair"><feMergeNode in="${base}"/>${merge}</feMerge>`
             : `<feOffset in="${base}" dx="0" dy="0" result="bbStair"/>`;
-        /* Stage 3 — the shatter, over the fold.
-         *
-         * A displacement map that is CONSTANT inside a cell moves that cell rigidly
-         * and leaves a hard seam at its border, which is a mirror broken and put
-         * back slightly wrong. The whole question is how to get cells with straight
-         * edges at real angles out of a filter graph, when the only rectangle-shaped
-         * tool in it is feFlood.
-         *
-         * Quantising a ramp is what draws the edge. Cutting `a*X + b*Y` into levels
-         * puts every boundary on a line `a*x + b*y = k`, so the crack runs at the
-         * angle the weights choose — where quantising X and Y separately and adding
-         * them afterwards would only ever give an axis-aligned grid. Two families at
-         * two angles cross into shards; one drives the horizontal displacement and
-         * the other the vertical, so no two cells slide the same way.
-         *
-         * X and Y are built once, as slabs blurred back into a ramp — the same
-         * construction Slit Scan uses, for the same reason: a filter cannot be
-         * handed a <linearGradient>. The slabs are coarse and the blur does the
-         * smoothing, because a ramp quantised straight off 16 steps puts a visible
-         * staircase on every crack. */
-        const ra = Math.floor(rand() * 1000);
-        const rb = Math.floor(rand() * 1000);
-        /* Cells across the frame. ChunkSize is coarseness everywhere else in this
-           effect, so a big chunk gives few, large shards. Kept low deliberately:
-           many small cells put the neighbours only a few pixels apart and the
-           breaks stop reading as breaks. */
-        const cells = Math.max(4, Math.min(10, 11 - Math.floor((chunk * 7) / 50)));
-        /* How far a shard slides: a few percent of the short side at full
-           Intensity. Further reads as a second displacement rather than a break. */
-        const shard = Math.max(1, Math.floor((Math.min(sw, sh) * intensity * 6) / 10000));
-        /* The two crack angles, kept off the axes and away from each other. */
-        const wa = 250 + Math.floor((ra * 500) / 1000);
-        const wb = 250 + Math.floor((rb * 500) / 1000);
-        const sigX = Math.max(1, Math.floor(sw / SH_SLABS));
-        const sigY = Math.max(1, Math.floor(sh / SH_SLABS));
-        /* The ramp runs PAST the frame rather than flattening at it. Holding the end
-           slabs constant across the blur margin is what bent every crack near the
-           border: the blur pulls that flat region inward, the ramp becomes an S,
-           and the level set of an S is a curve. Continuing the slope instead costs
-           only the few cells the margin eats out of the 0..1 range. */
-        const padX = sigX * 3;
-        const padY = sigY * 3;
-        const spanX = sw + padX * 2;
-        const spanY = sh + padY * 2;
+        /* The shatter's ramps. X and Y are built once, as slabs blurred back into
+           a ramp — the same construction Slit Scan uses, for the same reason: a
+           filter cannot be handed a <linearGradient>. The slabs are coarse and the
+           blur does the smoothing, because a ramp quantised straight off 16 steps
+           puts a visible staircase on every crack. */
+        const { wa, wb, sigX, sigY, padX, padY, spanX, spanY, shard } = plan.shatter;
         let slabs = "";
         let mx = "";
         let my = "";
@@ -527,18 +582,10 @@ const byteBend = {
             mx += `<feMergeNode in="shX${i}"/>`;
             my += `<feMergeNode in="shY${i}"/>`;
         }
-        /* The levels are SCRAMBLED, not a ramp. feFuncR discrete with n values maps
-           each 1/n of the input range to one of them, so n is the cell count — but
-           a monotonic table makes neighbouring cells differ by one step, which at
-           ten cells is four pixels, and the whole thing reads as soft warping with
-           no seam anywhere. Rolling each level puts unrelated offsets either side
-           of a crack, which is what makes it a crack. */
-        const tvA = [];
-        const tvB = [];
-        for (let i = 0; i < cells; i++)
-            tvA.push(fx(Math.floor(rand() * 1000) / 1000, 3));
-        for (let i = 0; i < cells; i++)
-            tvB.push(fx(Math.floor(rand() * 1000) / 1000, 3));
+        /* feFuncR discrete with n values maps each 1/n of the input range to one
+           of them, so n is the cell count. */
+        const tvA = plan.shatter.tvA.map((v) => fx(v / 1000, 3));
+        const tvB = plan.shatter.tvB.map((v) => fx(v / 1000, 3));
         chain += slabs +
             `<feMerge result="shXr">${mx}</feMerge>` +
             `<feGaussianBlur in="shXr" stdDeviation="${ix(sigX)} 0" result="shXs"/>` +
@@ -577,62 +624,66 @@ const byteBend = {
  *  Traced off the picture as displayed, not off SRC: the edges have to be the
  *  edges that are on screen. With Slit Scan on, an SRC-traced outline glows
  *  around a wave that has slid out from under it. */
+export function planEdgeGlow(ctx) {
+    const strength = ctx.n("edgeGlow", "strength", 50);
+    const thickness = ctx.n("edgeGlow", "thickness", 2);
+    const colour = ctx.s("edgeGlow", "color", "cyan");
+    const TINT = {
+        cyan: "#00e5ff", magenta: "#ff2ebd", green: "#39ff88", white: "#ffffff",
+    };
+    const tint = TINT[colour] ?? TINT.cyan;
+    /* Strength moved off the alpha gain and onto a THRESHOLD, which is what
+       actually decides how heavy this reads. The gain was 2 + strength/10, up
+       to 12, applied to an alpha of R+G+B — so a mild edge summing to 0.1 per
+       channel arrived as 0.3 and saturated at any strength over 10. On artwork
+       that is line work end to end, every hatch, brick and wire cleared that
+       bar, the screen blend laid near-solid cyan over the whole frame, and the
+       picture underneath disappeared. Thinning the blur did nothing to it: the
+       wash was full-strength coverage, not a wide halo.
+  
+       So: weight the response by luminance rather than summing it (a grey edge
+       of magnitude m now arrives as m, not 3m), hold the gain at a constant 6,
+       and cut everything below -intercept/slope to nothing. Strength slides
+       that cut — it buys more edges rather than more saturation — and rides the
+       flood's opacity for brightness.
+  
+       The cut has come down twice from the 0.11-0.03 that first answered the
+       wash: that kept only the hardest contours and read as barely there, and
+       0.056-0.015 was still weak. 0.028-0.0075, with the tint carrying more
+       opacity behind it. Half again below this the outlines start closing back
+       into a fill, so this is about as far as the threshold goes. */
+    /* Thickness raises the cut as well as widening the line, and it has to.
+       Dilating every contour on artwork that is line work end to end merges
+       them into a fill — measured, radius 1 alone took the lit area from 38% of
+       the frame to 80%, which is the wash the threshold exists to prevent. A
+       thick outline therefore traces FEWER edges: the two terms trade against
+       each other and the lit area stays bounded while the strokes visibly
+       widen. */
+    const icept = -(170 - Math.floor(strength * 5 / 4) + thickness * 26);
+    const floodA = 600 + strength * 4;
+    /* Thickness had no visible effect because it only ever set the glow blur,
+       and the merge at the end put the SHARP line back on top at full opacity —
+       so the line's width never changed and all thickness could do was add a
+       faint halo. Two things fix it: grow the mask, and stop re-merging the
+       sharp copy over the grown one.
+       feMorphology is the obvious way to grow a mask and is wrong here. It
+       widens in whole pixels, and on artwork that is line work end to end a
+       radius of 1 merges neighbouring contours into a fill — measured, it took
+       the lit area from 38% of the frame to 80%, which is the wash the
+       threshold exists to prevent, and no amount of extra cut bought it back.
+       Blurring the mask and re-thresholding grows it continuously instead, so
+       the width follows the slider without the merge. */
+    const grow = thickness * 0.30 * ctx.scale;
+    const blur = thickness * 0.30 * ctx.scale;
+    return { tint, icept, floodA, grow, blur };
+}
 const edgeGlow = {
     key: "edgeGlow",
     order: 2,
     additive: true,
     samplesTreated: true,
     emit(ctx) {
-        const strength = ctx.n("edgeGlow", "strength", 50);
-        const thickness = ctx.n("edgeGlow", "thickness", 2);
-        const colour = ctx.s("edgeGlow", "color", "cyan");
-        const TINT = {
-            cyan: "#00e5ff", magenta: "#ff2ebd", green: "#39ff88", white: "#ffffff",
-        };
-        const tint = TINT[colour] ?? TINT.cyan;
-        /* Strength moved off the alpha gain and onto a THRESHOLD, which is what
-           actually decides how heavy this reads. The gain was 2 + strength/10, up
-           to 12, applied to an alpha of R+G+B — so a mild edge summing to 0.1 per
-           channel arrived as 0.3 and saturated at any strength over 10. On artwork
-           that is line work end to end, every hatch, brick and wire cleared that
-           bar, the screen blend laid near-solid cyan over the whole frame, and the
-           picture underneath disappeared. Thinning the blur did nothing to it: the
-           wash was full-strength coverage, not a wide halo.
-    
-           So: weight the response by luminance rather than summing it (a grey edge
-           of magnitude m now arrives as m, not 3m), hold the gain at a constant 6,
-           and cut everything below -intercept/slope to nothing. Strength slides
-           that cut — it buys more edges rather than more saturation — and rides the
-           flood's opacity for brightness.
-    
-           The cut has come down twice from the 0.11-0.03 that first answered the
-           wash: that kept only the hardest contours and read as barely there, and
-           0.056-0.015 was still weak. 0.028-0.0075, with the tint carrying more
-           opacity behind it. Half again below this the outlines start closing back
-           into a fill, so this is about as far as the threshold goes. */
-        /* Thickness raises the cut as well as widening the line, and it has to.
-           Dilating every contour on artwork that is line work end to end merges
-           them into a fill — measured, radius 1 alone took the lit area from 38% of
-           the frame to 80%, which is the wash the threshold exists to prevent. A
-           thick outline therefore traces FEWER edges: the two terms trade against
-           each other and the lit area stays bounded while the strokes visibly
-           widen. */
-        const icept = -(170 - Math.floor(strength * 5 / 4) + thickness * 26);
-        const floodA = 600 + strength * 4;
-        /* Thickness had no visible effect because it only ever set the glow blur,
-           and the merge at the end put the SHARP line back on top at full opacity —
-           so the line's width never changed and all thickness could do was add a
-           faint halo. Two things fix it: grow the mask, and stop re-merging the
-           sharp copy over the grown one.
-           feMorphology is the obvious way to grow a mask and is wrong here. It
-           widens in whole pixels, and on artwork that is line work end to end a
-           radius of 1 merges neighbouring contours into a fill — measured, it took
-           the lit area from 38% of the frame to 80%, which is the wash the
-           threshold exists to prevent, and no amount of extra cut bought it back.
-           Blurring the mask and re-thresholding grows it continuously instead, so
-           the width follows the slider without the merge. */
-        const grow = thickness * 0.30 * ctx.scale;
-        const blur = thickness * 0.30 * ctx.scale;
+        const { tint, icept, floodA, grow, blur } = planEdgeGlow(ctx);
         return {
             defs: `<filter id="egF" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
                 `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="egRaw"/>` +
@@ -657,14 +708,14 @@ const edgeGlow = {
         };
     },
 };
-/* A reflected <use> under a clip. Structural, so it is exact.
- *
- * The reflection carries the same look the base picture does. Reflecting raw
- * SRC left a whole slab of the frame untreated — with Slit Scan on, one side of
- * the fold had the wave and the other did not — and it is also why the mask
- * layers came apart: Mirror REPLACES that slab rather than sitting over it, so
- * it has to be part of what #srcT resolves to. It is defined once as #mirPic
- * and referenced twice, here and there. */
+export function planMirror(ctx) {
+    const mode = ctx.s("mirror", "mode", "horizontal");
+    if (mode === "kaleidoscope")
+        return { mode };
+    const pos = clamp(ctx.n("mirror", "position", 50), 5, 95) / 100;
+    const horiz = mode !== "vertical";
+    return { mode: "fold", horiz, cut: Math.round((horiz ? ctx.sw : ctx.sh) * pos) };
+}
 const mirror = {
     key: "mirror",
     order: 1,
@@ -672,8 +723,7 @@ const mirror = {
     crtAware: true,
     emit(ctx) {
         const { sw, sh, layerLook, laneLook } = ctx;
-        const mode = ctx.s("mirror", "mode", "horizontal");
-        const pos = clamp(ctx.n("mirror", "position", 50), 5, 95) / 100;
+        const plan = planMirror(ctx);
         const clipId = ctx.id("c", 0);
         let rect;
         /* The body is built for both looks: #mirPic paints with the full look —
@@ -681,7 +731,7 @@ const mirror = {
            chain-less twin for the lite #srcT gate, so a mask still lands on the
            slab the reflection covers without re-evaluating the chain per gate. */
         let body;
-        if (mode === "kaleidoscope") {
+        if (plan.mode === "kaleidoscope") {
             /* Four-way fold: the top-left quadrant reflected into the other three. */
             rect = `x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"`;
             body = (look) => `<use href="${SRC}"${look} transform="translate(${ix(sw)},0) scale(-1,1)"/>` +
@@ -689,8 +739,7 @@ const mirror = {
                 `<use href="${SRC}"${look} transform="translate(${ix(sw)},${ix(sh)}) scale(-1,-1)"/>`;
         }
         else {
-            const horiz = mode !== "vertical";
-            const cut = Math.round((horiz ? sw : sh) * pos);
+            const { horiz, cut } = plan;
             rect = horiz
                 ? `x="${ix(cut)}" y="0" width="${ix(sw - cut)}" height="${ix(sh)}"`
                 : `x="0" y="${ix(cut)}" width="${ix(sw)}" height="${ix(sh - cut)}"`;
@@ -707,18 +756,28 @@ const mirror = {
         };
     },
 };
-/** Horizontal bands offset sideways with chroma bleed — the same construction
- *  the loop used, expressed as clips instead of index arithmetic. */
+export function planVhs(ctx) {
+    const { sh } = ctx;
+    const intensity = ctx.n("vhsTracking", "intensity", 40);
+    const count = Math.max(1, Math.round(ctx.n("vhsTracking", "bands", 4)));
+    const bleed = ctx.n("vhsTracking", "bleed", 50);
+    const rand = lehmer(count * 977 + intensity * 31 + 7);
+    const shift = (intensity / 100) * 60 * ctx.scale;
+    const bands = [];
+    for (let i = 0; i < count; i++) {
+        const y = Math.round(rand() * sh);
+        const h = Math.max(2, Math.round(sh * (0.01 + rand() * 0.06)));
+        const dx = (rand() - 0.5) * 2 * shift;
+        bands.push({ y, h, dx });
+    }
+    return { bleed, bands };
+}
 const vhsTracking = {
     key: "vhsTracking",
     order: 2,
     emit(ctx) {
-        const { sw, sh } = ctx;
-        const intensity = ctx.n("vhsTracking", "intensity", 40);
-        const bands = Math.max(1, Math.round(ctx.n("vhsTracking", "bands", 4)));
-        const bleed = ctx.n("vhsTracking", "bleed", 50);
-        const rand = lehmer(bands * 977 + intensity * 31 + 7);
-        const shift = (intensity / 100) * 60 * ctx.scale;
+        const { sw } = ctx;
+        const { bleed, bands } = planVhs(ctx);
         let defs = `<filter id="vhsBleed" color-interpolation-filters="sRGB">` +
             `<feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="vR"/>` +
             `<feOffset in="vR" dx="${fx((bleed / 100) * 4, 1)}" dy="0" result="vRo"/>` +
@@ -728,10 +787,8 @@ const vhsTracking = {
             `<feBlend in="vRo" in2="vG" mode="screen" result="vRG"/>` +
             `<feBlend in="vRG" in2="vBo" mode="screen"/></filter>`;
         let overlay = `\n  <g data-l="vhs">`;
-        for (let i = 0; i < bands; i++) {
-            const y = Math.round(rand() * sh);
-            const h = Math.max(2, Math.round(sh * (0.01 + rand() * 0.06)));
-            const dx = (rand() - 0.5) * 2 * shift;
+        for (let i = 0; i < bands.length; i++) {
+            const { y, h, dx } = bands[i];
             const id = ctx.id("b", i);
             defs += `<clipPath id="${id}"><rect x="0" y="${ix(y)}" width="${ix(sw)}" height="${ix(h)}"/></clipPath>`;
             overlay += `<g clip-path="url(#${id})"><use href="${SRC}" filter="url(#vhsBleed)" transform="translate(${fx(dx, 1)},0)"/></g>`;
@@ -769,7 +826,7 @@ const BLK_ELEMENTS_MAX = 260;
 /** Block Corrupt: six modes, and a size drawn from three very uneven buckets —
  *  20% huge, 30% medium, 50% small — which is what gives the scatter of slabs
  *  and confetti rather than a field of same-sized squares. */
-function blockCorruptBlocks(ctx) {
+export function planBlockCorrupt(ctx) {
     const { sw, sh, scale } = ctx;
     const density = ctx.n("blockCorrupt", "density", 40);
     const maxSize = ctx.n("blockCorrupt", "maxSize", 30);
@@ -779,11 +836,7 @@ function blockCorruptBlocks(ctx) {
     const n = Math.min(140, Math.max(1, Math.floor((density * 12) / 10)));
     const cap = Math.floor(maxSize * scale);
     const huge = Math.floor((Math.min(sw, sh) * 15) / 100);
-    let defs = "";
-    /* Body defined once, referenced where it paints AND inside the redraw
-         gate. It ADDS to the picture, so a layer that redraws the frame must
-         reproduce it rather than paint over it. */
-    let body = `<g id="${BLOCK_PIC.slice(1)}">`;
+    const ops = [];
     let used = 0;
     for (let i = 0; i < n; i++) {
         /* Eight draws a block, always, whatever the mode does with them. */
@@ -832,10 +885,7 @@ function blockCorruptBlocks(ctx) {
                 const oy = across ? 0 : h * k;
                 if (x + ox >= sw || y + oy >= sh)
                     break;
-                defs += `<clipPath id="${id}_${k}"><rect x="${ix(x + ox)}" y="${ix(y + oy)}" ` +
-                    `width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-                body += `<g clip-path="url(#${id}_${k})"><use href="${SRC}" ` +
-                    `transform="translate(${ix(ox)},${ix(oy)})"/></g>`;
+                ops.push({ kind: "shift", id: `${id}_${k}`, x: x + ox, y: y + oy, w, h, dx: ox, dy: oy });
                 used++;
             }
         }
@@ -849,37 +899,62 @@ function blockCorruptBlocks(ctx) {
             const sp3 = Math.floor((sp * 3) / 10);
             const dx = Math.floor((ra * sp * 2) / 1000) - sp;
             const dy = Math.floor((rbb * sp3 * 2) / 1000) - sp3;
-            defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
-            body += `<g clip-path="url(#${id})"><use href="${SRC}" transform="translate(${ix(dx)},${ix(dy)})"/></g>`;
+            ops.push({ kind: "shift", id, x, y, w, h, dx, dy });
             used++;
         }
         else if (rm < 820) {
-            /* Column stretch: one pixel column smeared across the block. A 1px-wide
-               pattern tiled across the width IS that smear, and costs a pattern and a
-               rect instead of a scale factor of `w` on a full-size image — which
-               would have the renderer rasterise the picture a hundred times over. */
-            const col = x + Math.floor((ra * w) / 1000);
-            defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${ix(col)}" y="${ix(y)}" ` +
-                `width="1" height="${ix(h)}"><use href="${SRC}" transform="translate(${ix(-col)},${ix(-y)})"/></pattern>`;
-            body += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
+            /* Column stretch: one pixel column smeared across the block. */
+            ops.push({ kind: "column", id, x, y, w, h, col: x + Math.floor((ra * w) / 1000) });
             used++;
         }
         else if (rm < 920) {
-            /* Grid tile: a small patch repeated across the block. Same construction,
-               a bigger tile — one element rather than a nested loop. */
+            /* Grid tile: a small patch repeated across the block. */
             const tw = Math.max(2, Math.floor(w / (2 + Math.floor((ra * 3) / 1000))));
             const th = Math.max(2, Math.floor(h / (2 + Math.floor((rbb * 3) / 1000))));
-            defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${ix(x)}" y="${ix(y)}" ` +
-                `width="${ix(tw)}" height="${ix(th)}"><use href="${SRC}" transform="translate(${ix(-x)},${ix(-y)})"/></pattern>`;
-            body += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
+            ops.push({ kind: "grid", id, x, y, w, h, tw, th });
             used++;
         }
         else {
             /* Mirror about the block's own centre. */
+            ops.push({ kind: "mirror", id, x, y, w, h });
+            used++;
+        }
+    }
+    return ops;
+}
+function blockCorruptBlocks(ctx) {
+    let defs = "";
+    /* Body defined once, referenced where it paints AND inside the redraw
+       gate. It ADDS to the picture, so a layer that redraws the frame must
+       reproduce it rather than paint over it. */
+    let body = `<g id="${BLOCK_PIC.slice(1)}">`;
+    for (const op of planBlockCorrupt(ctx)) {
+        const { id, x, y, w, h } = op;
+        if (op.kind === "shift") {
+            defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
+            body += `<g clip-path="url(#${id})"><use href="${SRC}" transform="translate(${ix(op.dx)},${ix(op.dy)})"/></g>`;
+        }
+        else if (op.kind === "column") {
+            /* A 1px-wide pattern tiled across the width IS the smear, and costs a
+               pattern and a rect instead of a scale factor of `w` on a full-size
+               image — which would have the renderer rasterise the picture a hundred
+               times over. */
+            const { col } = op;
+            defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${ix(col)}" y="${ix(y)}" ` +
+                `width="1" height="${ix(h)}"><use href="${SRC}" transform="translate(${ix(-col)},${ix(-y)})"/></pattern>`;
+            body += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
+        }
+        else if (op.kind === "grid") {
+            /* Same construction, a bigger tile — one element rather than a nested
+               loop. */
+            defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" x="${ix(x)}" y="${ix(y)}" ` +
+                `width="${ix(op.tw)}" height="${ix(op.th)}"><use href="${SRC}" transform="translate(${ix(-x)},${ix(-y)})"/></pattern>`;
+            body += `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" fill="url(#${id})"/>`;
+        }
+        else {
             defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
             body += `<g clip-path="url(#${id})"><use href="${SRC}" ` +
                 `transform="translate(${ix(2 * x + w)},0) scale(-1,1)"/></g>`;
-            used++;
         }
     }
     body += `</g>`;
@@ -934,96 +1009,105 @@ const blockCorrupt = {
 /** Slabs the displacement curve is sampled into. Fixed, so the cost does not
  *  follow the band count; the blur that follows turns the staircase back into a
  *  curve, so the only thing resolution buys is fidelity to the easing. */
-const SS_SLABS = 64;
+export const SS_SLABS = 64;
 /** Bands: `Frequency * 0.3 + 1` of them, as the worker had it. Capped so a
  *  slider at 30 cannot run the band loop away. */
 const SS_BANDS_MAX = 12;
 /** Ceiling on the total displacement, as a percentage of the axis. */
 const SS_MAX_SHIFT = 55;
+/** Slit Scan's displacement curve, or null when it displaces nothing. */
+export function planSlitScan(ctx) {
+    const { sw, sh } = ctx;
+    const amp = ctx.n("slitScan", "amplitude", 15);
+    const freq = ctx.n("slitScan", "frequency", 5);
+    const phase = ctx.n("slitScan", "phase", 0);
+    const vertical = ctx.s("slitScan", "direction", "horizontal") === "vertical";
+    /* Horizontal bands smear along Y; vertical bands along X. */
+    const axis = vertical ? sw : sh;
+    /* Phase is the seed — "pure randomiser, level-independent", and the one
+       parameter the previous version ignored completely. */
+    const rand = lehmer(phase * 271 + freq * 17 + 3);
+    const bands = Math.min(SS_BANDS_MAX, 1 + Math.floor((freq * 3) / 10));
+    /* Band geometry: centre in the middle 60%, size 15-45% of the axis, and a
+       stretch of amp/50 * size * (1 - 2.5). Three draws each. */
+    const start = [], size = [], stretch = [];
+    for (let i = 0; i < bands; i++) {
+        const centre = Math.floor((axis * (200 + Math.floor(rand() * 601))) / 1000);
+        const bs = Math.max(2, Math.floor((axis * (150 + Math.floor(rand() * 301))) / 1000));
+        const st = Math.floor((amp * bs * (1000 + Math.floor(rand() * 1501))) / 50000);
+        let s0 = centre - Math.floor(bs / 2);
+        if (s0 > axis - bs)
+            s0 = axis - bs;
+        if (s0 < 0)
+            s0 = 0;
+        start.push(s0);
+        size.push(bs);
+        stretch.push(st);
+    }
+    /* Everything below a band slides by exactly what the band consumed, so the
+       stretches accumulate down the frame — and the worker's formula lets one
+       band alone eat more than the whole axis: Amplitude 50 against a 45% band
+       is 2.5 * 0.45, and there are up to twelve of them. Left alone the picture
+       is pushed off the bottom entirely and the token renders black.
+  
+       Held to SS_MAX_SHIFT of the axis, scaled proportionally so the bands keep
+       their relative weights. Decay should ruin the work, not erase it. */
+    let total = 0;
+    for (const v of stretch)
+        total += v;
+    const cap = Math.floor((axis * SS_MAX_SHIFT) / 100);
+    if (total > cap) {
+        for (let i = 0; i < bands; i++)
+            stretch[i] = Math.floor((stretch[i] * cap) / total);
+    }
+    /* The composed curve, in tenths of a pixel. Bands are summed rather than
+       applied one after another: the worker fed each band the previous band's
+       output, and summing the displacements is what that composition comes to.
+       Overlapping bands therefore add, which is what compounding did.
+  
+       Every division here has a non-negative numerator so integer truncation
+       and floor agree — Solidity truncates toward zero, and the (S - t) term
+       goes negative for the first half of every band. */
+    const d = [];
+    for (let i = 0; i <= SS_SLABS; i++) {
+        const at = Math.floor((axis * i) / SS_SLABS);
+        let acc = 0;
+        for (let k = 0; k < bands; k++) {
+            const total = size[k] + stretch[k];
+            let t = Math.floor(((at - start[k]) * 1000) / total);
+            if (t < 0)
+                t = 0;
+            if (t > 1000)
+                t = 1000;
+            const sm = Math.floor((t * t * (3000 - 2 * t)) / 1000000); // smoothstep, permille
+            acc += Math.floor((size[k] * sm) / 100)
+                - Math.floor((size[k] * t) / 100)
+                - Math.floor((t * stretch[k]) / 100);
+        }
+        d.push(acc);
+    }
+    let lo = d[0], hi = d[0];
+    for (const v of d) {
+        if (v < lo)
+            lo = v;
+        if (v > hi)
+            hi = v;
+    }
+    if (hi === lo)
+        return null;
+    return { vertical, axis, d, lo, hi };
+}
 const slitScan = {
     key: "slitScan",
     order: 2,
     emit(ctx) {
         const { sw, sh } = ctx;
-        const amp = ctx.n("slitScan", "amplitude", 15);
-        const freq = ctx.n("slitScan", "frequency", 5);
-        const phase = ctx.n("slitScan", "phase", 0);
-        const vertical = ctx.s("slitScan", "direction", "horizontal") === "vertical";
-        /* Horizontal bands smear along Y; vertical bands along X. */
-        const axis = vertical ? sw : sh;
-        /* Phase is the seed — "pure randomiser, level-independent", and the one
-           parameter the previous version ignored completely. */
-        const rand = lehmer(phase * 271 + freq * 17 + 3);
-        const bands = Math.min(SS_BANDS_MAX, 1 + Math.floor((freq * 3) / 10));
-        /* Band geometry: centre in the middle 60%, size 15-45% of the axis, and a
-           stretch of amp/50 * size * (1 - 2.5). Three draws each. */
-        const start = [], size = [], stretch = [];
-        for (let i = 0; i < bands; i++) {
-            const centre = Math.floor((axis * (200 + Math.floor(rand() * 601))) / 1000);
-            const bs = Math.max(2, Math.floor((axis * (150 + Math.floor(rand() * 301))) / 1000));
-            const st = Math.floor((amp * bs * (1000 + Math.floor(rand() * 1501))) / 50000);
-            let s0 = centre - Math.floor(bs / 2);
-            if (s0 > axis - bs)
-                s0 = axis - bs;
-            if (s0 < 0)
-                s0 = 0;
-            start.push(s0);
-            size.push(bs);
-            stretch.push(st);
-        }
-        /* Everything below a band slides by exactly what the band consumed, so the
-           stretches accumulate down the frame — and the worker's formula lets one
-           band alone eat more than the whole axis: Amplitude 50 against a 45% band
-           is 2.5 * 0.45, and there are up to twelve of them. Left alone the picture
-           is pushed off the bottom entirely and the token renders black.
-    
-           Held to SS_MAX_SHIFT of the axis, scaled proportionally so the bands keep
-           their relative weights. Decay should ruin the work, not erase it. */
-        let total = 0;
-        for (const v of stretch)
-            total += v;
-        const cap = Math.floor((axis * SS_MAX_SHIFT) / 100);
-        if (total > cap) {
-            for (let i = 0; i < bands; i++)
-                stretch[i] = Math.floor((stretch[i] * cap) / total);
-        }
-        /* The composed curve, in tenths of a pixel. Bands are summed rather than
-           applied one after another: the worker fed each band the previous band's
-           output, and summing the displacements is what that composition comes to.
-           Overlapping bands therefore add, which is what compounding did.
-    
-           Every division here has a non-negative numerator so integer truncation
-           and floor agree — Solidity truncates toward zero, and the (S - t) term
-           goes negative for the first half of every band. */
-        const d = [];
-        for (let i = 0; i <= SS_SLABS; i++) {
-            const at = Math.floor((axis * i) / SS_SLABS);
-            let acc = 0;
-            for (let k = 0; k < bands; k++) {
-                const total = size[k] + stretch[k];
-                let t = Math.floor(((at - start[k]) * 1000) / total);
-                if (t < 0)
-                    t = 0;
-                if (t > 1000)
-                    t = 1000;
-                const sm = Math.floor((t * t * (3000 - 2 * t)) / 1000000); // smoothstep, permille
-                acc += Math.floor((size[k] * sm) / 100)
-                    - Math.floor((size[k] * t) / 100)
-                    - Math.floor((t * stretch[k]) / 100);
-            }
-            d.push(acc);
-        }
-        let lo = d[0], hi = d[0];
-        for (const v of d) {
-            if (v < lo)
-                lo = v;
-            if (v > hi)
-                hi = v;
-        }
+        const plan = planSlitScan(ctx);
         /* Nothing to displace — emit nothing rather than a filter that is a no-op
            but still costs a full-frame pass. */
-        if (hi === lo)
+        if (!plan)
             return {};
+        const { vertical, axis, d, lo, hi } = plan;
         /* Encoded symmetrically about 0.5, which is where feDisplacementMap puts
            "no displacement". Normalising to the curve's own min and max instead
            gains a bit of precision but needs an feOffset to move zero back, and
@@ -1078,44 +1162,33 @@ const slitScan = {
         };
     },
 };
-/* Frequency Mod — a line grid modulated by the picture.
- *
- * The worker built the whole frame in JS: luma, a separable box blur, float
- * line buffers, per-channel halos, neon normalisation, a radial focus fade.
- * Filters do it more naturally, because the operation IS a filter — a carrier
- * signal modulated by the image.
- *
- *   modulation field   feColorMatrix luma, then an ANISOTROPIC blur. Per-pixel
- *                      luma makes lines jitter; the smoothness comes from the
- *                      driving signal being low-frequency, and stdDeviation
- *                      takes two values for exactly this.
- *   the line grid      feFlood one bar, cropped to a tile by its subregion,
- *                      repeated by feTile.
- *   Waves (FM)         feDisplacementMap — the field displaces the lines. This
- *                      is literally frequency modulation.
- *   Scan (AM)          feComposite arithmetic k1 — the field multiplies the
- *                      lines, so thickness and brightness carry tone.
- *   glow               blur, screened back over the crisp cores.
- *   neon               saturate, then a lift.
- *
- * Two things the obvious reading gets wrong.
- *
- * feImage cannot take `href="#fmLines"`: Blink does not support internal
- * references, so a <pattern> cannot be handed to a filter. The grid is
- * generated inside the graph instead, from feFlood and feTile — the same
- * construction Pixelate's mosaic and Byte Bend's smear use. The focus fade,
- * which the spec also wants as an feImage, moves out to a <mask>, where a
- * radialGradient is allowed.
- *
- * feDisplacementMap shifts by (channel - 0.5) * scale, so a raw luma field
- * pushes every line one way and the result reads as a smear rather than as
- * modulation. The field is mapped through slope -0.5, intercept 0.5 first, so
- * black sits at 0.5 (no shift) and white displaces a full -A: the line moves
- * OFF its row by brightness, which is what the worker's `y0 - L * A` did.
- *
- * What was here drove the displacement from feTurbulence — undirected noise —
- * so the lines never responded to the picture at all, and Focus was unread.
- */
+export function planFreqMod(ctx) {
+    const { sw, sh, scale } = ctx;
+    const mode = ctx.s("freqMod", "mode", "waves");
+    const pitch = Math.max(2, ctx.n("freqMod", "pitch", 5));
+    const amp = ctx.n("freqMod", "amp", 55);
+    const dots = ctx.n("freqMod", "dots", 45);
+    const focus = ctx.n("freqMod", "focus", 55);
+    const colour = ctx.s("freqMod", "color", "cyan");
+    /* From the shared palette — Pixelate tints itself to the same pick, and two
+       copies of a palette is how they drift. */
+    const tint = FREQ_TINT[colour] ?? null;
+    /* The worker's resolution scale, so a line is the same weight at any size. */
+    const rs = Math.max(1, Math.floor((Math.max(sw, sh) + 450) / 900) * Math.max(1, Math.floor(scale)));
+    const P = Math.max(2, pitch * rs);
+    /* Dotting IS the pattern's horizontal step — dashes, not punched holes. */
+    const stepPx = Math.max(1, Math.floor((100 + dots * 4) * rs / 100));
+    const tRows = Math.max(0, Math.floor((rs * 4) / 10));
+    const barW = 2 * rs + 1;
+    const barH = 2 * tRows + 1;
+    /* Waves displaces a full A; Scan keeps its token ripple. */
+    const A = Math.max(1, Math.floor((amp * P * 4) / 100));
+    const disp = mode === "scan" ? Math.max(1, Math.floor((A * 15) / 100)) : A;
+    /* Focus, 0-300, so it reaches 3.0 and can extinguish the rim entirely. */
+    const rim = Math.max(0, 100 - focus) / 100;
+    const mid = Math.max(0, 100 - Math.floor(focus / 2)) / 100;
+    return { mode, P, stepPx, barW, barH, disp, tint, mid, rim };
+}
 const freqMod = {
     key: "freqMod",
     order: 2,
@@ -1126,28 +1199,9 @@ const freqMod = {
        `use` below. */
     samplesTreated: true,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
-        const mode = ctx.s("freqMod", "mode", "waves");
-        const pitch = Math.max(2, ctx.n("freqMod", "pitch", 5));
-        const amp = ctx.n("freqMod", "amp", 55);
-        const dots = ctx.n("freqMod", "dots", 45);
-        const focus = ctx.n("freqMod", "focus", 55);
-        const colour = ctx.s("freqMod", "color", "cyan");
-        /* From the shared palette — Pixelate tints itself to the same pick, and two
-           copies of a palette is how they drift. */
-        const tintRGB = FREQ_TINT[colour] ?? null;
+        const { sw, sh } = ctx;
+        const { mode, P, stepPx, barW, barH, disp, tint: tintRGB, mid, rim } = planFreqMod(ctx);
         const tint = tintRGB ? rgb(tintRGB[0], tintRGB[1], tintRGB[2]) : "";
-        /* The worker's resolution scale, so a line is the same weight at any size. */
-        const rs = Math.max(1, Math.floor((Math.max(sw, sh) + 450) / 900) * Math.max(1, Math.floor(scale)));
-        const P = Math.max(2, pitch * rs);
-        /* Dotting IS the pattern's horizontal step — dashes, not punched holes. */
-        const stepPx = Math.max(1, Math.floor((100 + dots * 4) * rs / 100));
-        const tRows = Math.max(0, Math.floor((rs * 4) / 10));
-        const barW = 2 * rs + 1;
-        const barH = 2 * tRows + 1;
-        /* Waves displaces a full A; Scan keeps its token ripple. */
-        const A = Math.max(1, Math.floor((amp * P * 4) / 100));
-        const disp = mode === "scan" ? Math.max(1, Math.floor((A * 15) / 100)) : A;
         const grid = 
         /* The bar sits at the TOP of the tile, not at y = P - tRows: with a
            thin core that lands at y = P, which is outside a tile of height P,
@@ -1183,10 +1237,8 @@ const freqMod = {
                    it every line is equally lit and the silhouette disappears. */
                 `<feComposite in="fmDsp" in2="fmF" operator="arithmetic" ` +
                 `k1="0.8" k2="0.2" k3="0" k4="0" result="fmMod"/>`;
-        /* Focus, 0-300, so it reaches 3.0 and can extinguish the rim entirely.
-           A mask rather than an feImage: a filter cannot be handed a gradient. */
-        const rim = Math.max(0, 100 - focus) / 100;
-        const mid = Math.max(0, 100 - Math.floor(focus / 2)) / 100;
+        /* A mask rather than an feImage for Focus: a filter cannot be handed a
+           gradient. */
         const defs = `<radialGradient id="fmFoc"><stop offset="0.25" stop-color="#fff"/>` +
             `<stop offset="0.7" stop-color="#fff" stop-opacity="${fx(mid, 2)}"/>` +
             `<stop offset="1" stop-color="#fff" stop-opacity="${fx(rim, 2)}"/></radialGradient>` +
@@ -1279,39 +1331,49 @@ const LUMA_ROWS = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.1
  *  pattern, mosaic and mask, so patches are bucketed into three rather than
  *  given twenty. Three is enough to break the uniformity and bounds the cost. */
 const HT_RULINGS = 3;
+export function planHalftone(ctx) {
+    const { sw, sh, scale } = ctx;
+    const regions = Math.max(1, Math.round(ctx.n("halftoneRegions", "regionCount", 5)));
+    const dotSize = Math.round(ctx.n("halftoneRegions", "dotSize", 10));
+    const coverage = ctx.n("halftoneRegions", "coverage", 40);
+    const rand = lehmer(regions * 97 + dotSize * 43 + coverage * 17);
+    /* Pitch per bucket: the original's ds * (0.6 + rand * 0.8), quantised to
+       0.6x, 1.0x and 1.4x. Floored at 3px, as it was. */
+    const pitch = [];
+    for (let k = 0; k < HT_RULINGS; k++) {
+        pitch.push(Math.max(3, Math.floor((dotSize * (60 + k * 40) * scale + 50) / 100)));
+    }
+    /* Coverage sets how LARGE a patch is, not how many there are — 5% gives
+       small islands, 100% patches over half the frame. */
+    const span = 15 + Math.floor((coverage * 60) / 100);
+    /* Bounds snapped to the bucket's own cell grid, so no dot is sliced by a
+       patch edge and fringed with arcs. */
+    const rects = [];
+    for (let i = 0; i < regions; i++) {
+        const fw = 40 + Math.floor(rand() * 61);
+        const fh = 40 + Math.floor(rand() * 61);
+        const px = Math.floor(rand() * 1001);
+        const py = Math.floor(rand() * 1001);
+        const k = Math.floor(rand() * HT_RULINGS);
+        const ds = pitch[k];
+        const snap = (v) => Math.max(ds * 2, Math.floor(v / ds) * ds);
+        const w = snap(Math.floor((sw * span * fw) / 10000));
+        const h = snap(Math.floor((sh * span * fh) / 10000));
+        const x = Math.floor((px * Math.max(0, sw - w)) / 1000 / ds) * ds;
+        const y = Math.floor((py * Math.max(0, sh - h)) / 1000 / ds) * ds;
+        rects.push({ x, y, w, h, k });
+    }
+    return { pitch, rects };
+}
 const halftoneRegions = {
     key: "halftoneRegions",
     order: 2,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
-        const regions = Math.max(1, Math.round(ctx.n("halftoneRegions", "regionCount", 5)));
-        const dotSize = Math.round(ctx.n("halftoneRegions", "dotSize", 10));
-        const coverage = ctx.n("halftoneRegions", "coverage", 40);
-        const rand = lehmer(regions * 97 + dotSize * 43 + coverage * 17);
-        /* Pitch per bucket: the original's ds * (0.6 + rand * 0.8), quantised to
-           0.6x, 1.0x and 1.4x. Floored at 3px, as it was. */
-        const pitch = [];
-        for (let k = 0; k < HT_RULINGS; k++) {
-            pitch.push(Math.max(3, Math.floor((dotSize * (60 + k * 40) * scale + 50) / 100)));
-        }
-        /* Coverage sets how LARGE a patch is, not how many there are — 5% gives
-           small islands, 100% patches over half the frame. */
-        const span = 15 + Math.floor((coverage * 60) / 100);
-        /* Bounds snapped to the bucket's own cell grid, so no dot is sliced by a
-           patch edge and fringed with arcs. */
+        const { sw, sh } = ctx;
+        const plan = planHalftone(ctx);
+        const { pitch } = plan;
         const rects = [[], [], []];
-        for (let i = 0; i < regions; i++) {
-            const fw = 40 + Math.floor(rand() * 61);
-            const fh = 40 + Math.floor(rand() * 61);
-            const px = Math.floor(rand() * 1001);
-            const py = Math.floor(rand() * 1001);
-            const k = Math.floor(rand() * HT_RULINGS);
-            const ds = pitch[k];
-            const snap = (v) => Math.max(ds * 2, Math.floor(v / ds) * ds);
-            const w = snap(Math.floor((sw * span * fw) / 10000));
-            const h = snap(Math.floor((sh * span * fh) / 10000));
-            const x = Math.floor((px * Math.max(0, sw - w)) / 1000 / ds) * ds;
-            const y = Math.floor((py * Math.max(0, sh - h)) / 1000 / ds) * ds;
+        for (const { x, y, w, h, k } of plan.rects) {
             rects[k].push(`x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"`);
         }
         /* Shared: luminance, and the threshold that turns (B + S)/2 into ink.
@@ -1387,25 +1449,36 @@ const halftoneRegions = {
     },
 };
 /* ── reinterpreted ───────────────────────────────────────────────────────── */
+/** Data Mosh blocks: each is a rect showing three decaying copies of the
+ *  source, slid dx/3, 2dx/3 and dx along the tear at opacity 1, 1/2, 1/3. */
+export function planDataMosh(ctx) {
+    const { sw, sh } = ctx;
+    const blockSize = Math.max(2, ctx.n("dataMosh", "blockSize", 16) * ctx.scale);
+    const shift = ctx.n("dataMosh", "shift", 40);
+    const corruption = ctx.n("dataMosh", "corruption", 50);
+    const rand = lehmer(Math.round(blockSize) * 401 + Math.round(shift) * 13 + 5);
+    const n = Math.min(90, Math.max(2, Math.round((corruption / 100) * 60)));
+    const blocks = [];
+    for (let i = 0; i < n; i++) {
+        const w = Math.round(blockSize * (1 + rand() * 3));
+        const h = Math.round(blockSize * (1 + rand() * 1.5));
+        const x = Math.round(rand() * Math.max(1, sw - w));
+        const y = Math.round(rand() * Math.max(1, sh - h));
+        const dx = (rand() - 0.5) * 2 * shift * ctx.scale;
+        blocks.push({ x, y, w, h, dx });
+    }
+    return blocks;
+}
 const dataMosh = {
     key: "dataMosh",
     order: 2,
     emit(ctx) {
-        const { sw, sh } = ctx;
-        const blockSize = Math.max(2, ctx.n("dataMosh", "blockSize", 16) * ctx.scale);
-        const shift = ctx.n("dataMosh", "shift", 40);
-        const corruption = ctx.n("dataMosh", "corruption", 50);
-        const rand = lehmer(Math.round(blockSize) * 401 + Math.round(shift) * 13 + 5);
-        const n = Math.min(90, Math.max(2, Math.round((corruption / 100) * 60)));
+        const blocks = planDataMosh(ctx);
         let defs = "";
         /* Defined once and referenced twice, like Block Corrupt. */
         let body = `<g id="${MOSH_PIC.slice(1)}">`;
-        for (let i = 0; i < n; i++) {
-            const w = Math.round(blockSize * (1 + rand() * 3));
-            const h = Math.round(blockSize * (1 + rand() * 1.5));
-            const x = Math.round(rand() * Math.max(1, sw - w));
-            const y = Math.round(rand() * Math.max(1, sh - h));
-            const dx = (rand() - 0.5) * 2 * shift * ctx.scale;
+        for (let i = 0; i < blocks.length; i++) {
+            const { x, y, w, h, dx } = blocks[i];
             const id = ctx.id("b", i);
             defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
             /* Three decaying copies, each further along the tear, so the block reads

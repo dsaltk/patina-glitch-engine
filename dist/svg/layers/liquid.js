@@ -31,28 +31,42 @@
 import { fx, ix } from "../fmt.js";
 import { SRC } from "../context.js";
 const WISPS = 5;
+/* Eight directions, picked by seed. Integer-only — no trig, so Solidity
+   reaches the same two numbers. Water mostly runs down, so the table is
+   weighted that way rather than being a full compass. */
+const LF_DIRS = [[0, 1], [1, 1], [-1, 1], [1, 1], [0, 1], [-1, 1], [1, 0], [-1, 0]];
+/** The wisps' spread-states: [spread x D, brightness] — birth, mid-flight,
+ *  dissolve. Each also travels D * (0.35 + spread * 0.45) along `dir`. */
+export const LF_SPREADS = [[0.3, 0.95], [1.05, 0.85], [1.9, 0.5]];
+export function planLiquidFlow(ctx) {
+    const drift = ctx.n("liquidFlow", "warp", 55) / 100;
+    const detail = ctx.n("liquidFlow", "detail", 45) / 100;
+    const irid = ctx.n("liquidFlow", "fringe", 55) / 100;
+    const holo = ctx.n("liquidFlow", "holo", 65) / 100;
+    const mist = ctx.n("liquidFlow", "haze", 45) / 100;
+    const speed = ctx.n("liquidFlow", "speed", 50) / 100;
+    const fseed = Math.floor(ctx.n("liquidFlow", "seed", 7) * 7 + 3);
+    const D = 24 + drift * 90; // wisp travel distance, px
+    const bfW = 0.012 + detail * 0.02; // drift-path field scale
+    const Tb = 8 - speed * 5.6; // wisp lifecycle
+    const T = Tb * 0.4; // pinned shimmer tempo
+    const lnSlope = 6 + holo * 8;
+    const holoOp = 0.3 + holo * 0.45;
+    const sat = 1.2 + irid * 2.2;
+    const mix = irid * 0.55; // rainbow sheen over the image colours
+    const mistOp = mist * 0.3;
+    /* How far each spread-state travels over its lifecycle: further the wider
+       it has already spread, so the light is visibly leaving its contour. */
+    const travel = LF_SPREADS.map(([s]) => Math.round(D * (0.35 + s * 0.45)));
+    return { D, bfW, Tb, T, lnSlope, holoOp, sat, mix, mistOp, fseed, dir: LF_DIRS[fseed % 8], travel };
+}
 const liquidFlow = {
     key: "liquidFlow",
     order: 10,
     additive: true,
     emit(ctx) {
         const { sw, sh } = ctx;
-        const drift = ctx.n("liquidFlow", "warp", 55) / 100;
-        const detail = ctx.n("liquidFlow", "detail", 45) / 100;
-        const irid = ctx.n("liquidFlow", "fringe", 55) / 100;
-        const holo = ctx.n("liquidFlow", "holo", 65) / 100;
-        const mist = ctx.n("liquidFlow", "haze", 45) / 100;
-        const speed = ctx.n("liquidFlow", "speed", 50) / 100;
-        const fseed = Math.floor(ctx.n("liquidFlow", "seed", 7) * 7 + 3);
-        const D = 24 + drift * 90; // wisp travel distance, px
-        const bfW = 0.012 + detail * 0.02; // drift-path field scale
-        const Tb = 8 - speed * 5.6; // wisp lifecycle
-        const T = Tb * 0.4; // pinned shimmer tempo
-        const lnSlope = 6 + holo * 8;
-        const holoOp = 0.3 + holo * 0.45;
-        const sat = 1.2 + irid * 2.2;
-        const mix = irid * 0.55; // rainbow sheen over the image colours
-        const mistOp = mist * 0.3;
+        const { D, bfW, Tb, T, lnSlope, holoOp, sat, mix, mistOp, fseed, dir, travel } = planLiquidFlow(ctx);
         /* The shared edge extraction, verbatim in all four filters: the film shows
            the light at rest, the wisps displace the same light in flight.
     
@@ -111,12 +125,7 @@ const liquidFlow = {
            rainbow that used to rotate in time steps across the states instead. */
         /* [spread × D, brightness] — birth, mid-flight, dissolve; the amplitudes
            are the old fade curve sampled at those three points. */
-        /* Eight directions, picked by seed. Integer-only — no trig, so Solidity
-           reaches the same two numbers. Water mostly runs down, so the table is
-           weighted that way rather than being a full compass. */
-        const DIRS = [[0, 1], [1, 1], [-1, 1], [1, 1], [0, 1], [-1, 1], [1, 0], [-1, 0]];
-        const dir = DIRS[fseed % 8];
-        const SPREADS = [[0.3, 0.95], [1.05, 0.85], [1.9, 0.5]];
+        const SPREADS = LF_SPREADS;
         const wispDefs = SPREADS.map(([s, amp], i) => `<filter id="liqW${i}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
             edge +
             `<feMorphology in="edgC" operator="dilate" radius="0.7" result="holoFat"/>` +
@@ -190,7 +199,7 @@ const liquidFlow = {
             overlay: `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity" opacity="${fx(ctx.additive)}">` +
                 `<animate attributeName="opacity" values="${fx(ctx.additive)};${fx(ctx.additive * 0.55)};${fx(ctx.additive)}" dur="${fx(T)}s" repeatCount="indefinite"/>` +
                 `<use href="${SRC}" filter="url(#liqFilm)"/></g>` +
-                SPREADS.map(([s], i) => {
+                SPREADS.map((_, i) => {
                     /* The wisps TRAVEL, they do not only crossfade.
                      *
                      * The flight was three static spread-states dissolving into one
@@ -205,11 +214,10 @@ const liquidFlow = {
                      * trick the melt family uses. Animating inside the filter would
                      * re-evaluate the whole graph every tick — the exact cost this
                      * layer was restructured to escape. */
-                    const travel = Math.round(D * (0.35 + s * 0.45));
                     return `\n  <g data-l="liquidFlow" mask="url(#liqM)" style="mix-blend-mode:screen;will-change:opacity,transform" opacity="${fx(ctx.additive)}">` +
                         wispPulse(i) +
                         `<animateTransform attributeName="transform" type="translate" ` +
-                        `values="0,0;${ix(dir[0] * travel)},${ix(dir[1] * travel)}" ` +
+                        `values="0,0;${ix(dir[0] * travel[i])},${ix(dir[1] * travel[i])}" ` +
                         `dur="${fx(Tb)}s" begin="${fx(-(Tb * i) / 3, 2)}s" repeatCount="indefinite"/>` +
                         `<use href="${SRC}" filter="url(#liqW${i})"/></g>`;
                 }).join(""),

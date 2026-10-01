@@ -42,27 +42,23 @@ export function buildSVG(opts) {
     /* Layers run first, because several of them contribute primitives to the base
        image's own filter chain and that chain has to exist before the base stack
        is emitted. Their markup is assembled afterwards, in the same order. */
-    const active = LAYERS
-        .filter((l) => on(l.key))
-        .map((l, i) => ({ l, i }))
-        .sort((a, b) => a.l.order - b.l.order || a.i - b.i)
-        .map((x) => x.l);
+    const active = activeLayers(on);
     const crtOnEarly = on("crtStatic");
     /* Screen blending is additive. Falling off as 1/sqrt(n) keeps the total
        emitted light roughly constant as more light layers switch on, so an
        Extreme preset reads as heavily damaged rather than as white fog. */
     const additiveCount = LAYERS.filter((l) => l.additive && on(l.key)).length;
-    const additive = additiveCount <= 1 ? 1 : 1 / Math.sqrt(additiveCount);
+    const additive = additiveShare(additiveCount);
     const emissions = [];
     const chainParts = [];
     let colourTransfer = "";
     if (on("colorChannel")) {
-        const p = effects.colorChannel.params;
+        const [sr, sg, sb] = colourSlopes(effects);
         colourTransfer =
             `<feComponentTransfer>` +
-                `<feFuncR type="linear" slope="${fx(boostSlope(p.redBoost))}" intercept="0"/>` +
-                `<feFuncG type="linear" slope="${fx(boostSlope(p.greenBoost))}" intercept="0"/>` +
-                `<feFuncB type="linear" slope="${fx(boostSlope(p.blueBoost))}" intercept="0"/>` +
+                `<feFuncR type="linear" slope="${fx(sr)}" intercept="0"/>` +
+                `<feFuncG type="linear" slope="${fx(sg)}" intercept="0"/>` +
+                `<feFuncB type="linear" slope="${fx(sb)}" intercept="0"/>` +
                 `</feComponentTransfer>`;
     }
     for (const layer of active) {
@@ -123,11 +119,7 @@ export function buildSVG(opts) {
        so the two looks cannot drift apart on the part they have in common. */
     let splitPrims = "";
     if (hasRgb) {
-        const p = effects.rgbShift.params;
-        const lrx = chOffset(p.redX, scale);
-        const lry = chOffset(p.redY, scale);
-        const lbx = chOffset(p.blueX, scale);
-        const lby = chOffset(p.blueY, scale);
+        const { rx: lrx, ry: lry, bx: lbx, by: lby } = splitOffsets(effects, scale);
         splitPrims =
             `<feColorMatrix in="SourceGraphic" type="matrix" values="${CH.r}" result="lkR"/>` +
                 `<feOffset in="lkR" dx="${fx(lrx, 1)}" dy="${fx(lry, 1)}" result="lkRo"/>` +
@@ -338,9 +330,28 @@ export function buildSVG(opts) {
         `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>${layers}${overlays}</svg>`;
 }
 function makeContext(key, base) {
-    const params = (k) => base.effects[k]?.params ?? {};
     return {
         ...base,
+        ...planContext(base.effects, base.sw, base.sh, base.scale),
+        id: (prefix, n) => (n === undefined ? `${key}_${prefix}` : `${key}_${prefix}${n}`),
+    };
+}
+/** The enabled layers in compositing order: `order` first, registry position
+ *  breaking ties. Exported because the WebGPU renderer composites the same
+ *  stack and must not re-derive the order. */
+export function activeLayers(on) {
+    return LAYERS
+        .filter((l) => on(l.key))
+        .map((l, i) => ({ l, i }))
+        .sort((a, b) => a.l.order - b.l.order || a.i - b.i)
+        .map((x) => x.l);
+}
+/** The context a layer's plan reads, without any of the markup state. This is
+ *  what the WebGPU renderer builds to ask a layer where its geometry falls. */
+export function planContext(effects, sw, sh, scale = 1) {
+    const params = (k) => effects[k]?.params ?? {};
+    return {
+        sw, sh, scale, effects,
         params,
         n(k, param, fallback = 0) {
             const v = params(k)[param];
@@ -350,8 +361,27 @@ function makeContext(key, base) {
             const v = params(k)[param];
             return typeof v === "string" ? v : fallback;
         },
-        id: (prefix, n) => (n === undefined ? `${key}_${prefix}` : `${key}_${prefix}${n}`),
     };
+}
+/** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on.
+ *  Shared with the WebGPU renderer, which has to split the same light budget. */
+export function additiveShare(count) {
+    return count <= 1 ? 1 : 1 / Math.sqrt(count);
+}
+/** Channel offsets for the base split, in display units. */
+export function splitOffsets(effects, scale = 1) {
+    const p = effects.rgbShift.params;
+    return {
+        rx: chOffset(p.redX, scale),
+        ry: chOffset(p.redY, scale),
+        bx: chOffset(p.blueX, scale),
+        by: chOffset(p.blueY, scale),
+    };
+}
+/** Colour slopes for Channel Corruption, R G B. */
+export function colourSlopes(effects) {
+    const p = effects.colorChannel.params;
+    return [boostSlope(p.redBoost), boostSlope(p.greenBoost), boostSlope(p.blueBoost)];
 }
 /** Lehmer / Park-Miller, the generator the layers use for their own geometry.
  *

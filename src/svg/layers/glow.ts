@@ -6,7 +6,7 @@
  */
 
 import { fx, ix } from "../fmt.js";
-import { SRC, type Layer, type LayerContext, type Emission } from "../context.js";
+import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
 
 /* Liquid Glow's tint used to come from the image's dominant hue, computed by a
  * canvas pass that snapped the circular mean to one of these three. Since the
@@ -18,13 +18,31 @@ const TINTS = ["rgb(0,229,255)", "rgb(255,64,180)", "rgb(255,214,64)"] as const;
 /** Small deterministic hash over the layer's own parameters. Liquid Glow has no
  *  seed param, so its identity has to come from the values generateLevel
  *  already chose. */
-function tintFor(ctx: LayerContext, key: string): string {
+function tintFor(ctx: PlanContext, key: string): string {
   let h = 0x811c9dc5;
   for (const [k, v] of Object.entries(ctx.params(key))) {
     for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
     h = Math.imul(h ^ (typeof v === "number" ? v | 0 : v.length), 0x01000193) >>> 0;
   }
   return TINTS[h % TINTS.length]!;
+}
+
+export function planLiquidGlow(ctx: PlanContext): { dispFlow: number; dispWig: number; slope: number; blur: number; dDis: number; bands: number; tint: string } {
+  const { sw, sh } = ctx;
+  const flow = ctx.n("liquidGlow", "flow", 25);
+  const wiggle = ctx.n("liquidGlow", "wiggle", 45);
+  const bands = Math.max(3, Math.round(ctx.n("liquidGlow", "bands", 6)));
+  const glow = ctx.n("liquidGlow", "glow", 55);
+  const speed = ctx.n("liquidGlow", "speed", 50) || 50;
+
+  const dispFlow = flow * 0.4;                       // static warp: how far contours sit off the edges
+  const dispWig = 2 + wiggle * 0.42;                 // animated warp: the movement range
+  const slope = 2 + (glow / 100) * 9;                // contour brightness
+  const blur = Math.max(sw, sh) * 0.004 + 0.4;
+  /* Brisk boil: the seed sweeps a wide range quickly so motion reads from the
+     first frame, and the wide range keeps each loop's reset a small step. */
+  const dDis = 240 / speed;
+  return { dispFlow, dispWig, slope, blur, dDis, bands, tint: tintFor(ctx, "liquidGlow") };
 }
 
 /* Contours of the picture as displayed. Reading SRC drew the contours of an
@@ -36,20 +54,7 @@ const liquidGlow: Layer = {
   additive: true,
   samplesTreated: true,
   emit(ctx: LayerContext): Emission {
-    const { sw, sh } = ctx;
-    const flow = ctx.n("liquidGlow", "flow", 25);
-    const wiggle = ctx.n("liquidGlow", "wiggle", 45);
-    const bands = Math.max(3, Math.round(ctx.n("liquidGlow", "bands", 6)));
-    const glow = ctx.n("liquidGlow", "glow", 55);
-    const speed = ctx.n("liquidGlow", "speed", 50) || 50;
-
-    const dispFlow = flow * 0.4;                       // static warp: how far contours sit off the edges
-    const dispWig = 2 + wiggle * 0.42;                 // animated warp: the movement range
-    const slope = 2 + (glow / 100) * 9;                // contour brightness
-    const blur = Math.max(sw, sh) * 0.004 + 0.4;
-    /* Brisk boil: the seed sweeps a wide range quickly so motion reads from the
-       first frame, and the wide range keeps each loop's reset a small step. */
-    const dDis = 240 / speed;
+    const { dispFlow, dispWig, slope, blur, dDis, bands, tint } = planLiquidGlow(ctx);
     /* N evenly spaced posterize steps produce N brightness bands, and a contour
        appears at each boundary. */
     const table = Array.from({ length: bands }, (_, i) => fx(i / (bands - 1), 3)).join(" ");
@@ -66,7 +71,7 @@ const liquidGlow: Layer = {
       `<feConvolveMatrix in="post" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgeRaw"/>` +
       `<feColorMatrix in="edgeRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="edgeA"/>` +
       `<feComponentTransfer in="edgeA" result="edgeMask"><feFuncA type="linear" slope="${fx(slope)}" intercept="0"/></feComponentTransfer>` +
-      `<feFlood flood-color="${tintFor(ctx, "liquidGlow")}" result="tint"/>` +
+      `<feFlood flood-color="${tint}" result="tint"/>` +
       `<feComposite in="tint" in2="edgeMask" operator="in" result="lines"/>` +
       `<feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="1" seed="9" result="disStat"/>` +
       `<feDisplacementMap in="lines" in2="disStat" scale="${fx(dispFlow, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesBase"/>` +
@@ -92,6 +97,18 @@ const liquidGlow: Layer = {
   },
 };
 
+/** Glow / Bloom's blur radius, threshold and the two passes' opacities
+ *  BEFORE the additive share, which the caller applies. */
+export function planGlowBloom(ctx: PlanContext): { r: number; op: number; opSharp: number; tNorm: number } {
+  const { scale } = ctx;
+  const r = ctx.n("glowBloom", "radius", 15) * scale * 0.5;
+  const intPct = ctx.n("glowBloom", "intensity", 60) / 100;
+  const op = Math.min(1, intPct * 1.4);
+  const opSharp = Math.min(1, intPct * 0.7);
+  const tNorm = ctx.n("glowBloom", "threshold", 80) / 255;
+  return { r, op, opSharp, tNorm };
+}
+
 const glowBloom: Layer = {
   key: "glowBloom",
   /* Order 15: last, so the bloom screens over every overlay rather than being
@@ -107,12 +124,10 @@ const glowBloom: Layer = {
      wave moved. */
   samplesTreated: true,
   emit(ctx: LayerContext): Emission {
-    const { scale } = ctx;
-    const r = ctx.n("glowBloom", "radius", 15) * scale * 0.5;
-    const intPct = ctx.n("glowBloom", "intensity", 60) / 100;
-    const op = Math.min(1, intPct * 1.4) * ctx.additive;
-    const opSharp = Math.min(1, intPct * 0.7) * ctx.additive;
-    const tNorm = ctx.n("glowBloom", "threshold", 80) / 255;
+    const plan = planGlowBloom(ctx);
+    const { r, tNorm } = plan;
+    const op = plan.op * ctx.additive;
+    const opSharp = plan.opSharp * ctx.additive;
 
     /* Luminance-gated bloom that keeps the ORIGINAL RGB of bright pixels, with
        only the alpha thresholded by brightness. Per-channel clipping is what

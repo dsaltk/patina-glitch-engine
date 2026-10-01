@@ -1,5 +1,6 @@
 import type { Effects } from "../core/generate.js";
 import { clamp } from "./fmt.js";
+import { type Layer, type PlanContext } from "./context.js";
 export interface BuildOptions {
     /** The artwork, as a data: URI. On-chain this is the SSTORE2 bytes,
      *  base64'd and wrapped by the contract. */
@@ -13,6 +14,25 @@ export interface BuildOptions {
     readonly only?: readonly string[];
 }
 export declare function buildSVG(opts: BuildOptions): string;
+/** The enabled layers in compositing order: `order` first, registry position
+ *  breaking ties. Exported because the WebGPU renderer composites the same
+ *  stack and must not re-derive the order. */
+export declare function activeLayers(on: (key: string) => boolean): Layer[];
+/** The context a layer's plan reads, without any of the markup state. This is
+ *  what the WebGPU renderer builds to ask a layer where its geometry falls. */
+export declare function planContext(effects: Effects, sw: number, sh: number, scale?: number): PlanContext;
+/** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on.
+ *  Shared with the WebGPU renderer, which has to split the same light budget. */
+export declare function additiveShare(count: number): number;
+/** Channel offsets for the base split, in display units. */
+export declare function splitOffsets(effects: Effects, scale?: number): {
+    rx: number;
+    ry: number;
+    bx: number;
+    by: number;
+};
+/** Colour slopes for Channel Corruption, R G B. */
+export declare function colourSlopes(effects: Effects): [number, number, number];
 /** Lehmer / Park-Miller, the generator the layers use for their own geometry.
  *
  *  Distinct from core/rng: that one decides WHICH effects run and with what

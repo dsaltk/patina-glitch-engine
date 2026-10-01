@@ -16,6 +16,27 @@
  */
 import { fx, ix, clamp } from "../fmt.js";
 import { CRT_SLOT, SRC } from "../context.js";
+export function planCrt(ctx) {
+    const op = ctx.n("crtStatic", "opacity", 90) / 100;
+    const pitch = Math.max(3, Math.round(ctx.n("crtStatic", "pitch", 6)));
+    const glowP = ctx.n("crtStatic", "glow", 65) / 100;
+    const shiftP = ctx.n("crtStatic", "shift", 30) / 100;
+    const stat = Math.min(8, ctx.n("crtStatic", "static", 4)) / 8;
+    const fl = ctx.n("crtStatic", "flicker", 30) / 100;
+    /* Dot geometry: 3 dots per cell width, so max radius is P/6 — bigger
+       overlaps the neighbouring dot's slot and muddies the channel mask. Rows
+       pack at 0.46P so dots nearly touch vertically, leaving a thin scanline
+       gap like the reference photo. */
+    const P = pitch;
+    const r = P * 0.163;
+    const rowH = P * 0.46;
+    const cy1 = rowH * 0.5;
+    const cy2 = rowH * 1.5;
+    const sx = shiftP * 3.5;
+    const sy = shiftP * 1.4;
+    const bloomSlope = 1.8 + glowP * 1.6;
+    return { op, P, r, rowH, cy1, cy2, sx, sy, bloomSlope, glowP, stat, fl };
+}
 const crtStatic = {
     key: "crtStatic",
     order: 3,
@@ -24,24 +45,7 @@ const crtStatic = {
     crtAware: true,
     emit(ctx) {
         const { sw, sh } = ctx;
-        const op = ctx.n("crtStatic", "opacity", 90) / 100;
-        const pitch = Math.max(3, Math.round(ctx.n("crtStatic", "pitch", 6)));
-        const glowP = ctx.n("crtStatic", "glow", 65) / 100;
-        const shiftP = ctx.n("crtStatic", "shift", 30) / 100;
-        const stat = Math.min(8, ctx.n("crtStatic", "static", 4)) / 8;
-        const fl = ctx.n("crtStatic", "flicker", 30) / 100;
-        /* Dot geometry: 3 dots per cell width, so max radius is P/6 — bigger
-           overlaps the neighbouring dot's slot and muddies the channel mask. Rows
-           pack at 0.46P so dots nearly touch vertically, leaving a thin scanline
-           gap like the reference photo. */
-        const P = pitch;
-        const r = P * 0.163;
-        const rowH = P * 0.46;
-        const cy1 = rowH * 0.5;
-        const cy2 = rowH * 1.5;
-        const sx = shiftP * 3.5;
-        const sy = shiftP * 1.4;
-        const bloomSlope = 1.8 + glowP * 1.6;
+        const { op, P, r, rowH, cy1, cy2, sx, sy, bloomSlope, glowP, stat, fl } = planCrt(ctx);
         let defs = `<pattern id="crtTriad" patternUnits="userSpaceOnUse" width="${ix(P)}" height="${fx(rowH * 2)}">` +
             `<rect width="${ix(P)}" height="${fx(rowH * 2)}" fill="#000"/>` +
             `<circle cx="${fx(P / 6)}" cy="${fx(cy1)}" r="${fx(r)}" fill="#f00"/>` +
@@ -169,6 +173,16 @@ const crtStatic = {
         return { defs, overlay: `\n  ${crt}` };
     },
 };
+export function planScanLines(ctx) {
+    const { scale } = ctx;
+    const sp = ctx.n("scanLines", "spacing", 4) * scale;
+    const th = Math.max(1, ctx.n("scanLines", "thickness", 1) * scale * 0.4);
+    const op = ctx.n("scanLines", "opacity", 40) / 100;
+    const lo = Math.max(0, op - 0.15);
+    const hi = Math.min(1, op + 0.05);
+    const grainOp = Math.min(0.12, op * 0.18);
+    return { sp, th, op, lo, hi, grainOp };
+}
 const scanLines = {
     key: "scanLines",
     /* Order 8: scan lines belong ON TOP of the melt strips, streams and staircase
@@ -176,13 +190,8 @@ const scanLines = {
        always goes last among the parked layers. */
     order: 8,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
-        const sp = ctx.n("scanLines", "spacing", 4) * scale;
-        const th = Math.max(1, ctx.n("scanLines", "thickness", 1) * scale * 0.4);
-        const op = ctx.n("scanLines", "opacity", 40) / 100;
-        const lo = Math.max(0, op - 0.15);
-        const hi = Math.min(1, op + 0.05);
-        const grainOp = Math.min(0.12, op * 0.18);
+        const { sw, sh } = ctx;
+        const { sp, th, op, lo, hi, grainOp } = planScanLines(ctx);
         const defs = `<pattern id="scanPat" patternUnits="userSpaceOnUse" width="1" height="${fx(sp)}">` +
             `<rect width="1" height="${fx(th)}" fill="#000"/></pattern>` +
             `<filter id="scanNoise" x="0" y="0" width="100%" height="100%">` +

@@ -46,7 +46,7 @@ const CELL = 12;
    leaves hundredths of luminance — so the gate amplifies hard before it cuts.
    Swept against the artwork: below about 20 the flat sky starts qualifying, and
    the cut has to sit above 1 to hold it out. */
-const DETAIL_GAIN = 30;
+export const DETAIL_GAIN = 30;
 /* Flicker blocks. Far above the ascii layer's 64, because this layer can afford
    them and that one cannot: see FLICKER_LAYER below. */
 const FLICKER_MAX = 200;
@@ -69,6 +69,79 @@ const FLICKER_LAYER = 'style="will-change:transform;transform:translateZ(0)"';
    the top and bottom. */
 const BAND_X = 30;
 const BAND_Y = 18;
+export function planPixelate(ctx) {
+    const { sw, sh, scale } = ctx;
+    const coverage = ctx.n("pixelate", "coverage", 35);
+    const threshold = ctx.n("pixelate", "threshold", 28);
+    const zone = ctx.s("pixelate", "zone", "anywhere");
+    const seed = ctx.n("pixelate", "seed", 7) || 7;
+    const rand = lehmer(seed * 733 + 11);
+    /* Tinted to whatever Frequency Mod picked.
+     *
+     * A mosaic in the picture's own colours sitting on a frame Frequency Mod
+     * has rebuilt in cyan reads as two unrelated effects stacked, which is what
+     * it looked like. Luminance times the tint is a duotone: the blocks keep
+     * every tonal step the picture had and land in one colour family, which is
+     * "tones of cyan" exactly.
+     *
+     * Only when Frequency Mod is actually on AND picked a colour — its `image`
+     * option keeps the picture's own colours, so there is nothing to match and
+     * the mosaic stays untinted. Integer slopes out of 255, so Solidity reaches
+     * the same string. */
+    const fm = ctx.effects.freqMod;
+    const fmTint = fm?.enabled ? FREQ_TINT[String(fm.params.color ?? "cyan")] ?? null : null;
+    /* Thousandths, FLOORED — Solidity divides integers and truncates, and
+       `fx` rounds. 57/255 is 0.2235, which rounds to 0.224 here and
+       truncates to 0.223 there: the two implementations would tint green
+       and blue differently, and nothing would catch it because the
+       differential test compares parameters and draw counts, not markup. */
+    const tint = fmTint
+        ? fmTint.map((c) => Math.floor((c * 1000) / 255))
+        : null;
+    const block = Math.max(4, Math.floor((CELL * scale * 10 + 5) / 10));
+    /* A 2px dot in the middle of each cell, grown until it fills it. */
+    const dot = Math.floor((block - 2) / 2);
+    const grow = Math.floor((block - 2) / 2);
+    /* Threshold sets the RADIUS the detail is measured over, which is what
+       "how tolerant the flood is" amounts to without a flood: a wide radius
+       folds fine texture into the background, a tight one calls it detail.
+       Carried in tenths of a pixel, so the slider has somewhere to go at the
+       low end — 1.0px at 5, 4.3px at the default 28, 8.2px at 60. */
+    const radius = Math.max(10, Math.floor(10 + (threshold * 12) / 10));
+    /* How far the edge signal is smeared before it is cut: two cells, so the
+       unit is the same grid the original scored. */
+    const spread = block * 2;
+    /* Coverage moves the cut rather than capping a sorted list: low coverage
+       demands a lot of local variance before a region qualifies, high coverage
+       lets flatter ground in. Hundredths, because the gain puts the interesting
+       range above 1. */
+    const cut = Math.max(0, 300 - coverage * 5);
+    const bw = Math.floor((sw * BAND_X) / 100);
+    const bh = Math.floor((sh * BAND_Y) / 100);
+    /* Blocks that snap between lighter and darker than their neighbours, each
+       on its own phase. Strided across the grid rather than rolled freely:
+       random placement clumps, and the budget then spends itself on one
+       corner. */
+    const cols = Math.max(1, Math.floor(sw / block));
+    const rows = Math.max(1, Math.floor(sh / block));
+    const cells = cols * rows;
+    let count = Math.floor((coverage * FLICKER_MAX) / 45);
+    if (count > FLICKER_MAX)
+        count = FLICKER_MAX;
+    if (count > cells / 8)
+        count = Math.floor(cells / 8);
+    const flicker = [];
+    if (count > 0) {
+        const step = Math.max(1, Math.floor(cells / count));
+        for (let i = 0; i < count; i++) {
+            const at = (i * step + Math.floor(rand() * step)) % cells;
+            const dur = 16 + Math.floor(rand() * 41); // hundredths: 0.16s - 0.56s
+            const begin = Math.floor(rand() * dur);
+            flicker.push({ x: (at % cols) * block, y: Math.floor(at / cols) * block, dur, begin });
+        }
+    }
+    return { tint, block, dot, grow, radius, spread, cut, zone, bw, bh, flicker };
+}
 const pixelate = {
     key: "pixelate",
     /* Above Liquid Glow (13) and Glow / Bloom (15): the mosaic is a redraw of
@@ -78,57 +151,17 @@ const pixelate = {
     /* Reads ctx.srcFull, so it must be re-emitted once the gate is nameable. */
     samplesTreated: true,
     emit(ctx) {
-        const { sw, sh, scale } = ctx;
-        const coverage = ctx.n("pixelate", "coverage", 35);
-        const threshold = ctx.n("pixelate", "threshold", 28);
-        const zone = ctx.s("pixelate", "zone", "anywhere");
-        const seed = ctx.n("pixelate", "seed", 7) || 7;
-        const rand = lehmer(seed * 733 + 11);
-        /* Tinted to whatever Frequency Mod picked.
-         *
-         * A mosaic in the picture's own colours sitting on a frame Frequency Mod
-         * has rebuilt in cyan reads as two unrelated effects stacked, which is what
-         * it looked like. Luminance times the tint is a duotone: the blocks keep
-         * every tonal step the picture had and land in one colour family, which is
-         * "tones of cyan" exactly.
-         *
-         * Only when Frequency Mod is actually on AND picked a colour — its `image`
-         * option keeps the picture's own colours, so there is nothing to match and
-         * the mosaic stays untinted. Integer slopes out of 255, so Solidity reaches
-         * the same string. */
-        const fm = ctx.effects.freqMod;
-        const tint = fm?.enabled ? FREQ_TINT[String(fm.params.color ?? "cyan")] ?? null : null;
+        const { sw, sh } = ctx;
+        const plan = planPixelate(ctx);
+        const { tint, block, dot, grow, radius, spread, cut, zone } = plan;
         const tintPrims = tint
             ? `<feColorMatrix in="pxMos" type="matrix" values="${LUMA}" result="pxLum"/>` +
                 `<feComponentTransfer in="pxLum">` +
-                /* Thousandths, FLOORED — Solidity divides integers and truncates, and
-                   `fx` rounds. 57/255 is 0.2235, which rounds to 0.224 here and
-                   truncates to 0.223 there: the two implementations would tint green
-                   and blue differently, and nothing would catch it because the
-                   differential test compares parameters and draw counts, not markup. */
-                `<feFuncR type="linear" slope="${fx(Math.floor((tint[0] * 1000) / 255) / 1000, 3)}"/>` +
-                `<feFuncG type="linear" slope="${fx(Math.floor((tint[1] * 1000) / 255) / 1000, 3)}"/>` +
-                `<feFuncB type="linear" slope="${fx(Math.floor((tint[2] * 1000) / 255) / 1000, 3)}"/>` +
+                `<feFuncR type="linear" slope="${fx(tint[0] / 1000, 3)}"/>` +
+                `<feFuncG type="linear" slope="${fx(tint[1] / 1000, 3)}"/>` +
+                `<feFuncB type="linear" slope="${fx(tint[2] / 1000, 3)}"/>` +
                 `</feComponentTransfer>`
             : "";
-        const block = Math.max(4, Math.floor((CELL * scale * 10 + 5) / 10));
-        /* A 2px dot in the middle of each cell, grown until it fills it. */
-        const dot = Math.floor((block - 2) / 2);
-        const grow = Math.floor((block - 2) / 2);
-        /* Threshold sets the RADIUS the detail is measured over, which is what
-           "how tolerant the flood is" amounts to without a flood: a wide radius
-           folds fine texture into the background, a tight one calls it detail.
-           Carried in tenths of a pixel, so the slider has somewhere to go at the
-           low end — 1.0px at 5, 4.3px at the default 28, 8.2px at 60. */
-        const radius = Math.max(10, Math.floor(10 + (threshold * 12) / 10));
-        /* How far the edge signal is smeared before it is cut: two cells, so the
-           unit is the same grid the original scored. */
-        const spread = block * 2;
-        /* Coverage moves the cut rather than capping a sorted list: low coverage
-           demands a lot of local variance before a region qualifies, high coverage
-           lets flatter ground in. Hundredths, because the gain puts the interesting
-           range above 1. */
-        const cut = Math.max(0, 300 - coverage * 5);
         const defs = 
         /* The mosaic, as a filter.
          *
@@ -214,8 +247,7 @@ const pixelate = {
         let clips = "";
         let zoneAttr = "";
         if (zone !== "anywhere") {
-            const bw = Math.floor((sw * BAND_X) / 100);
-            const bh = Math.floor((sh * BAND_Y) / 100);
+            const { bw, bh } = plan;
             let rects = "";
             if (zone === "sides" || zone === "edges") {
                 rects += `<rect width="${ix(bw)}" height="${ix(sh)}"/>` +
@@ -242,30 +274,13 @@ const pixelate = {
         /* Blocks that snap between lighter and darker than their neighbours, each
            on its own phase, inside the same gate as the mosaic so they never fire
            over untouched picture. calcMode="discrete" is what makes them snap
-           instead of breathe — the original was explicit about that.
-    
-           Strided across the grid rather than rolled freely: random placement
-           clumps, and a 64-block budget then spends itself on one corner. */
-        const cols = Math.max(1, Math.floor(sw / block));
-        const rows = Math.max(1, Math.floor(sh / block));
-        const cells = cols * rows;
-        let count = Math.floor((coverage * FLICKER_MAX) / 45);
-        if (count > FLICKER_MAX)
-            count = FLICKER_MAX;
-        if (count > cells / 8)
-            count = Math.floor(cells / 8);
-        if (count > 0) {
-            const step = Math.max(1, Math.floor(cells / count));
+           instead of breathe — the original was explicit about that. */
+        if (plan.flicker.length > 0) {
             /* The flicker cells get their own compositing layer too — without it
                their fill snaps invalidate the shared document layer, and everything
                on it repaints at flicker rate. Same trick as the mosaic above. */
             overlay += `<g mask="url(#pxDM)" ${FLICKER_LAYER}>`;
-            for (let i = 0; i < count; i++) {
-                const at = (i * step + Math.floor(rand() * step)) % cells;
-                const dur = 16 + Math.floor(rand() * 41); // hundredths: 0.16s - 0.56s
-                const begin = Math.floor(rand() * dur);
-                const x = (at % cols) * block;
-                const y = Math.floor(at / cols) * block;
+            for (const { x, y, dur, begin } of plan.flicker) {
                 overlay +=
                     `<rect x="${ix(x)}" y="${ix(y)}" width="${ix(block)}" height="${ix(block)}" ` +
                         `fill="#fff" opacity="0.3" shape-rendering="crispEdges">` +
