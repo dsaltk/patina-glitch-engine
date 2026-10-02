@@ -1,0 +1,1 @@
+{"version":3,"file":"turbulence.d.ts","sourceRoot":"","sources":["../../src/gpu/turbulence.ts"],"names":[],"mappings":"AAkBA,wDAAwD;AACxD,eAAO,MAAM,WAAW,OAAO,CAAC;AAEhC,wBAAgB,eAAe,CAAC,IAAI,EAAE,MAAM,GAAG,YAAY,CAgD1D;AAED,6EAA6E;AAC7E,qBAAa,SAAS;IACpB,OAAO,CAAC,QAAQ,CAAC,KAAK,CAAgB;IAEtC,IAAI,CAAC,IAAI,EAAE,MAAM,GAAG,MAAM;IAM1B,MAAM,IAAI,YAAY,CAAC,WAAW,CAAC;CAKpC"}

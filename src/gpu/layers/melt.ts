@@ -1,0 +1,118 @@
+/* Melt / Drip, Melt Streams and Staircase, from svg/layers/melt.ts: fixed
+ * windows with the picture moving inside them.
+ *
+ * All three paint with `laneLook` — the split and colour slopes without the
+ * treatment chain — as the SVG does. The SVG chose it for cost, but it is
+ * also how these lanes look on every token, so it is kept.
+ */
+
+import { planMeltDrip, planMeltStreams, planStaircase } from "../../svg/plans.js";
+import { asWritten, cycle, linear, spline } from "../smil.js";
+import { composite } from "../ops.js";
+import { drawWindows, type Win } from "../windows.js";
+import type { PaintFactory } from "../paint.js";
+
+const meltDrip: PaintFactory = (key, s0) => {
+  const drips = planMeltDrip(s0.ctx).map((d) => ({
+    ...d, dur: asWritten(d.durN, 1), begin: asWritten(d.delay, 1),
+  }));
+  return {
+    key,
+    animated: true,
+    inner: true,
+    draw(s, t, base) {
+      const wins: Win[] = [];
+      for (const d of drips) {
+        /* Before its begin the drip shows its base opacity, which is 0. */
+        const c = cycle(t, d.dur, d.begin);
+        if (c === null) continue;
+        const ty = d.flow * spline(c, 0.4, 0, 0.6, 1);
+        const op = linear(c, [0, 1, 1, 0], [0, 0.06, 0.92, 1]);
+        if (op <= 0) continue;
+        wins.push({ x: d.xLeft, y: d.startY, w: d.dw, h: d.maxLen, rx: d.rx, opacity: op, ty: -ty });
+      }
+      const layer = s.e.take();
+      drawWindows(s.e, wins, s.lane, false, layer, true);
+      const out = s.e.take();
+      composite(s.e, base, layer, "over", 1, out);
+      s.e.release(layer);
+      return out;
+    },
+  };
+};
+
+const meltStreams: PaintFactory = (key, s0) => {
+  const sh = s0.ctx.sh;
+  const lanes = planMeltStreams(s0.ctx).map((l) => ({
+    ...l, dur: asWritten(l.durN, 1), start: asWritten(l.begin, 1), r: asWritten(l.rx, 1),
+  }));
+  return {
+    key,
+    animated: true,
+    inner: true,
+    draw(s, t, base) {
+      /* The two-copy treadmill is a wrap: the second copy sits one picture
+         height behind the first. */
+      const wins: Win[] = lanes.map((l) => ({
+        x: l.lx, y: l.top, w: l.w1, h: l.lh, rx: l.r,
+        ty: -sh * (cycle(t, l.dur, l.start) ?? 0), oy: 0, wrapY: sh,
+      }));
+      const layer = s.e.take();
+      drawWindows(s.e, wins, s.lane, false, layer, true);
+      const out = s.e.take();
+      composite(s.e, base, layer, "over", 1, out);
+      s.e.release(layer);
+      return out;
+    },
+  };
+};
+
+/* Staircase's wave: two anisotropic turbulence fields displacing the bars,
+   their scales swinging in quadrature over 7s. */
+const WAVE = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let p = user(i.pos);
+  let n2 = turb(u32(U[1].y), p, vec2f(0.03, 0.09), 1, true);
+  let q = p + U[0].y * vec2f(n2.g - 0.5, n2.r - 0.5);
+  let n1 = turb(u32(U[1].x), q, vec2f(0.014, 0.05), 1, true);
+  return at(t0, q + U[0].x * (n1.rg - 0.5));
+}`;
+
+const staircase: PaintFactory = (key, s0) => {
+  const { flowDur, bars } = planStaircase(s0.ctx);
+  const { sw, sh } = s0.ctx;
+  const slots = [s0.noise.slot(11), s0.noise.slot(23)];
+  const timed = bars.map((b) => ({ ...b, start: asWritten(b.begin, 2) }));
+  return {
+    key,
+    animated: true,
+    inner: true,
+    draw(s, t, base) {
+      const wins: Win[] = timed.map((b) => {
+        const c = cycle(t, flowDur, b.start) ?? 0;
+        const horiz = b.gdx !== 0 || (b.gdy === 0 && b.c2x !== 0);
+        return {
+          x: b.x0, y: b.y0, w: b.w, h: b.h,
+          tx: -(b.pxo + b.gdx * c), ty: -(b.pyo + b.gdy * c),
+          ...(horiz ? { ox: 0, wrapX: sw } : { oy: 0, wrapY: sh }),
+        };
+      });
+      const e = s.e;
+      const layer = e.take();
+      drawWindows(e, wins, s.lane, false, layer, true);
+      const c7 = cycle(t, 7) ?? 0;
+      const waved = e.take();
+      e.run({
+        key: "stairWave", code: WAVE, textures: [layer], target: waved, noise: true,
+        uniforms: [linear(c7, [0, 6, 0, -6, 0]), linear(c7, [6, 0, -6, 0, 6]), 0, 0, slots[0]!, slots[1]!, 0, 0],
+      });
+      e.release(layer);
+      const out = e.take();
+      composite(e, base, waved, "over", 1, out);
+      e.release(waved);
+      return out;
+    },
+  };
+};
+
+export const MELT: Record<string, PaintFactory> = { meltDrip, meltStreams, staircase };
