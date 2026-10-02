@@ -34,7 +34,7 @@ fn barCov(x: f32, p: f32, w: f32) -> f32 {
 }
 `;
 /** One-dimensional Gaussian over texels of the target's own size, with
- *  transparent outside — what feGaussianBlur sees past the filter region. */
+ *  transparent outside, which is what feGaussianBlur sees past the filter region. */
 const BLUR1D = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let dir = vec2i(i32(U[0].x), i32(U[0].y));
@@ -88,7 +88,7 @@ const DOWN = /* wgsl */ `
   }
   return acc / f32(d.x * d.y);
 }`;
-/** The box width the SVG spec — and Chromium — uses for stdDeviation s:
+/** The box width the SVG spec (and Chromium) uses for stdDeviation s:
  *  d = floor(s * 3 * sqrt(2 * pi) / 4 + 0.5). Below 2 the blur is a no-op,
  *  which is why a stdDeviation of 0.6 leaves a line crisp in the canonical
  *  render, and must here too. Measured, not assumed: Chromium blurs a 1px
@@ -99,11 +99,13 @@ export const boxWidth = (s) => Math.floor(s * 3 * Math.sqrt(2 * Math.PI) / 4 + 0
 const BOX_MAX = 6;
 /** feGaussianBlur with stdDeviation (sx, sy) in user units, as Chromium
  *  renders it at the size it was tuned: three box blurs of width d, and
- *  nothing at all when d < 2. Returns a texture the caller owns — possibly
+ *  nothing at all when d < 2. Returns a texture the caller owns, possibly
  *  smaller than the frame, since wide blurs run on a box-downsampled copy.
  *  Sample it with `at()`, which is resolution-free. */
 export function blur(e, src, sx, sy) {
-    const unit = (axis) => e.k * (axis === 0 ? src.width / e.W : src.height / e.H);
+    const unit = [e.k * (src.width / e.W), e.k * (src.height / e.H)];
+    const box = [boxWidth(sx), boxWidth(sy)];
+    const on = box.map((d) => d >= 2);
     let cur = src;
     let owned = false;
     const swap = (out) => {
@@ -112,49 +114,48 @@ export function blur(e, src, sx, sy) {
         cur = out;
         owned = true;
     };
-    /* Narrow axes: the spec's three boxes, in user units. Even widths take two
-       boxes offset half a unit either way and a third one wider. */
-    const gauss = [0, 0];
+    /* A blur several pixels wide has nothing left to show at full resolution,
+       so it runs on a box-downsampled copy, per axis, so an axis that is not
+       blurred keeps every pixel. The pre-average adds (f^2 - 1) / 12 px^2 of
+       variance, under a twentieth of the blur's own at these factors. */
+    const factor = (axis) => {
+        if (!on[axis])
+            return 1;
+        const sigmaPx = [sx, sy][axis] * unit[axis];
+        return Math.max(1, Math.min(32, Math.floor(sigmaPx / 2.5)));
+    };
+    const f = [factor(0), factor(1)];
+    if (f[0] > 1 || f[1] > 1) {
+        const small = e.take(WORK_FORMAT, Math.ceil(cur.width / f[0]), Math.ceil(cur.height / f[1]));
+        e.run({ key: "down", code: DOWN, textures: [cur], uniforms: [f[0], f[1]], target: small });
+        swap(small);
+    }
     [sx, sy].forEach((s, axis) => {
-        const d = boxWidth(s);
-        if (d < 2)
+        if (!on[axis])
             return;
-        if (d > BOX_MAX) {
-            gauss[axis] = s;
-            return;
-        }
-        const px = unit(axis);
+        const d = box[axis];
+        const px = unit[axis] / f[axis];
         const dir = axis === 0 ? [1, 0] : [0, 1];
-        const passes = d % 2
-            ? [[d, 0], [d, 0], [d, 0]]
-            : [[d, -0.5], [d, 0.5], [d + 1, 0]];
-        for (const [w, off] of passes) {
+        if (d <= BOX_MAX) {
+            /* The spec's three boxes, in user units. Even widths take two boxes
+               offset half a unit either way and a third one wider. */
+            const passes = d % 2
+                ? [[d, 0], [d, 0], [d, 0]]
+                : [[d, -0.5], [d, 0.5], [d + 1, 0]];
+            for (const [w, off] of passes) {
+                const out = e.take(WORK_FORMAT, cur.width, cur.height);
+                e.run({ key: "box1d", code: BOX1D, textures: [cur], uniforms: [dir[0], dir[1], w * px, off * px], target: out });
+                swap(out);
+            }
+        }
+        else {
+            /* Wide enough to be indistinguishable from the Gaussian it stands for. */
+            const sigma = s * px;
             const out = e.take(WORK_FORMAT, cur.width, cur.height);
-            e.run({ key: "box1d", code: BOX1D, textures: [cur], uniforms: [dir[0], dir[1], w * px, off * px], target: out });
+            e.run({ key: "blur1d", code: BLUR1D, textures: [cur], uniforms: [dir[0], dir[1], sigma, Math.ceil(sigma * 3)], target: out });
             swap(out);
         }
     });
-    /* Wide axes: a Gaussian, on a box-downsampled copy when it is wide in
-       pixels. */
-    if (gauss[0] || gauss[1]) {
-        const px = gauss[0] * unit(0), py = gauss[1] * unit(1);
-        const factor = (v) => (v > 6 ? Math.min(32, 2 ** Math.floor(Math.log2(v / 3))) : 1);
-        const fx = factor(px), fy = factor(py);
-        if (fx > 1 || fy > 1) {
-            const small = e.take(WORK_FORMAT, Math.ceil(cur.width / fx), Math.ceil(cur.height / fy));
-            e.run({ key: "down", code: DOWN, textures: [cur], uniforms: [fx, fy], target: small });
-            swap(small);
-        }
-        const pass = (dirX, dirY, sigma) => {
-            if (sigma < 0.2)
-                return;
-            const out = e.take(WORK_FORMAT, cur.width, cur.height);
-            e.run({ key: "blur1d", code: BLUR1D, textures: [cur], uniforms: [dirX, dirY, sigma, Math.ceil(sigma * 3)], target: out });
-            swap(out);
-        };
-        pass(1, 0, px / fx);
-        pass(0, 1, py / fy);
-    }
     if (!owned) {
         const out = e.take(WORK_FORMAT, src.width, src.height);
         e.copy(src, out);
@@ -178,4 +179,18 @@ const MODES = { over: 0, screen: 1, multiply: 2, overlay: 3 };
 export function composite(e, base, layer, mode, opacity, out) {
     e.run({ key: "composite", code: COMPOSITE, textures: [base, layer], uniforms: [MODES[mode], opacity], target: out });
 }
+/** A static noise field, baked once per size into an 8-bit texture, the
+ *  precision feTurbulence outputs at anyway. `code` is a fragment shader
+ *  returning the field's channels; it gets the noise tables. Layers whose
+ *  turbulence never changes, or cycles through a few fixed seeds, sample
+ *  these each frame instead of re-running the noise per pixel. */
+export function bakeField(e, key, code, uniforms) {
+    const out = e.texture(e.W, e.H, "rgba8unorm");
+    e.run({ key, code, uniforms, target: out, noise: true });
+    return out;
+}
+/** The pixel's texel of a frame-sized field. */
+export const FIELD = /* wgsl */ `
+fn fieldAt(t: texture_2d<f32>, pos: vec4f) -> vec4f { return textureLoad(t, vec2i(pos.xy), 0); }
+`;
 //# sourceMappingURL=ops.js.map

@@ -1,12 +1,12 @@
 import type { Effects } from "../core/generate.js";
 import { type CompositionOptions } from "./scene.js";
 export interface RendererOptions extends CompositionOptions {
-    /** Draw the artwork's pixels as hard squares — image-rendering:pixelated,
+    /** Draw the artwork's pixels as hard squares: image-rendering:pixelated,
      *  the canonical look. Default true. */
     readonly pixelated?: boolean;
     /** Ceiling on the render target, in pixels. Default 4.2M (2048 x 2048). */
     readonly maxPixels?: number;
-    /** A device to share — a gallery drawing several pieces wants one, not
+    /** A device to share: a gallery drawing several pieces wants one, not
      *  one per canvas. Not destroyed by `destroy()` when passed in. */
     readonly device?: GPUDevice;
 }
@@ -16,7 +16,7 @@ export interface GpuRenderer {
     resize(width: number, height?: number): void;
     /** Draw one frame at `t` seconds onto the canvas. */
     render(t: number): void;
-    /** Draw the frame at `t` seconds off-screen and read it back as RGBA8 — a
+    /** Draw the frame at `t` seconds off-screen and read it back as RGBA8: a
      *  still, a thumbnail, or a test. Needs no canvas. */
     snapshot(t: number): Promise<{
         width: number;

@@ -32,7 +32,7 @@ export declare class Glyphs {
     private readonly e;
     private readonly atlases;
     constructor(e: Engine);
-    /** Forget every atlas — they were rasterised for the old size. */
+    /** Forget every atlas: they were rasterised for the old size. */
     reset(): void;
     /** An atlas for `size` user units of `bold`/regular monospace with a halo
      *  `halo` em wide, rasterised at the current resolution. */

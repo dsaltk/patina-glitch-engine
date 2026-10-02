@@ -3,7 +3,7 @@
  * Same order, same rules, read from the same places:
  *
  *   backdrop, then the base picture (#glitchLook, or #glitchMain without a
- *   channel split) — and, with the tube on, Mirror's reflection with it
+ *   channel split), and with the tube on, Mirror's reflection with it
  *
  *   every enabled layer in activeLayers() order. With CRT Static on, the
  *   order 1-2 overlays and the CRT-aware layers are not painted here: the
@@ -17,7 +17,7 @@
  * drops the treatment chain from every drip, stream, bar and tile, and the
  * lite #srcT that drops it from the gate once two or more chain stages are
  * on. They read as performance compromises, and they are, but they are also
- * what the token looks like — at Extreme, Frequency Mod rebuilds the frame
+ * what the token looks like: at Extreme, Frequency Mod rebuilds the frame
  * from the unchained picture, and doing it from the chained one draws a
  * different artwork. The GPU's gain is resolution and frame rate, never a
  * different composition.
@@ -36,7 +36,7 @@ import type { Paint, Scene } from "./paint.js";
 export interface CompositionOptions {
   /** The decoded artwork. */
   readonly image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas;
-  /** Artwork size in user units — the SVG's width and height. */
+  /** Artwork size in user units: the SVG's width and height. */
   readonly width: number;
   readonly height: number;
   readonly effects: Effects;
@@ -59,8 +59,8 @@ const OVER = /* wgsl */ `
   return overP(at(t0, u), at(t1, u));
 }`;
 
-/* To the canvas, with a whisper of dither so 16-bit gradients — bloom tails,
-   glow halos — do not band on the way down to 8 bits. */
+/* To the canvas, with a whisper of dither so 16-bit gradients (bloom tails,
+   glow halos) do not band on the way down to 8 bits. */
 const PRESENT = /* wgsl */ `
 fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
 @fragment fn fs(i: VO) -> @location(0) vec4f {
@@ -157,7 +157,7 @@ export class Composition implements Scene {
 
     /* #srcT: the picture, and Mirror's reflection, which replaces a slab of
        it rather than sitting on top. With two or more chain stages the gate
-       goes lite — the lane look and the lane-look reflection — exactly as
+       goes lite (the lane look and the lane-look reflection), exactly as
        buildSVG's tier rule has it. */
     const mirror = this.paints.find((p) => p.key === "mirror");
     const lite = this.lookFx.parts >= 2;
@@ -176,7 +176,7 @@ export class Composition implements Scene {
     for (const p of this.paints) p.prepare?.(this);
 
     /* The base stack. With the tube on, the reflection belongs to the
-       picture beneath it too — see the note in build.ts. */
+       picture beneath it too; see the note in build.ts. */
     let acc = e.take();
     e.run({ key: "base", code: BASE, textures: [this.pic], uniforms: hex(BACKDROP), target: acc });
     if (this.crtOn && mirror) {

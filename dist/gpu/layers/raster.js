@@ -1,7 +1,7 @@
 /* The order 1-2 overlays from svg/layers/raster.ts: Mirror, VHS Tracking,
  * Block Corrupt, Data Mosh, Halftone Regions, Edge Glow, Frequency Mod.
  *
- * Each is static — none of them animates in the SVG either — so each builds
+ * Each is static (none of them animates in the SVG either), so each builds
  * its picture once and the scene composites it in order. Block Corrupt, Data
  * Mosh and Halftone also hand their bodies to #srcTF, as in the SVG.
  */
@@ -48,7 +48,7 @@ const mirror = (key, s0) => {
     };
 };
 /* VHS Tracking: bands of the source slid sideways, each through the bleed
-   filter — red and blue pulled apart, screened back together. Later bands
+   filter, red and blue pulled apart, screened back together. Later bands
    paint over earlier ones. Band = (y, h, dx, 0). */
 const VHS = COVERAGE + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {

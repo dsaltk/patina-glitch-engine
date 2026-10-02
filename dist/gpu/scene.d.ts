@@ -7,7 +7,7 @@ import type { Paint, Scene } from "./paint.js";
 export interface CompositionOptions {
     /** The decoded artwork. */
     readonly image: ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas;
-    /** Artwork size in user units — the SVG's width and height. */
+    /** Artwork size in user units: the SVG's width and height. */
     readonly width: number;
     readonly height: number;
     readonly effects: Effects;

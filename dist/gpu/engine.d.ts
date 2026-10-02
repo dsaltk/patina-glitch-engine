@@ -65,7 +65,7 @@ export declare class Engine {
     storage(data: Float32Array<ArrayBuffer> | Uint32Array<ArrayBuffer>): GPUBuffer;
     begin(info: FrameInfo): void;
     end(): void;
-    /** Run `f` once this frame is submitted — for freeing per-frame buffers,
+    /** Run `f` once this frame is submitted, for freeing per-frame buffers,
      *  which WebGPU keeps alive until the work using them completes. */
     later(f: () => void): void;
     /** Copy one texture into another of the same size. */

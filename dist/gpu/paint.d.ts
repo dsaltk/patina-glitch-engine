@@ -21,7 +21,7 @@ export interface Scene {
     pic: GPUTexture;
     /** #glitchMain: chain and colour, no split. What the tube redraws. */
     main: GPUTexture;
-    /** `layerLook`: what Mirror's reflection is painted with — main inside
+    /** `layerLook`: what Mirror's reflection is painted with: main inside
      *  the tube, pic outside it. */
     look: GPUTexture;
     /** `laneLook`: the split and colour slopes WITHOUT the treatment chain
@@ -45,11 +45,11 @@ export interface Paint {
     readonly inner: boolean;
     /** Build whatever is static, for the current size. */
     prepare?(s: Scene): void;
-    /** Draw on top of `base` and return the result — a texture from the pool,
+    /** Draw on top of `base` and return the result: a texture from the pool,
      *  or `base` itself if this paint has nothing to show. */
     draw(s: Scene, t: number, base: GPUTexture): GPUTexture;
-    /** A picture that belongs to a gate — Mirror's reflection in #srcT; Block
-     *  Corrupt, Data Mosh and Halftone in #srcTF: the body as painted,
+    /** A picture that belongs to a gate (Mirror's reflection in #srcT; Block
+     *  Corrupt, Data Mosh and Halftone in #srcTF): the body as painted,
      *  transparent elsewhere. */
     body?(s: Scene): GPUTexture;
     /** Mirror only: the reflection painted with the lane look, for the lite

@@ -1,13 +1,13 @@
 /* Melt / Drip, Melt Streams and Staircase, from svg/layers/melt.ts: fixed
  * windows with the picture moving inside them.
  *
- * All three paint with `laneLook` — the split and colour slopes without the
- * treatment chain — as the SVG does. The SVG chose it for cost, but it is
+ * All three paint with `laneLook` (the split and colour slopes without the
+ * treatment chain), as the SVG does. The SVG chose it for cost, but it is
  * also how these lanes look on every token, so it is kept.
  */
 import { planMeltDrip, planMeltStreams, planStaircase } from "../../svg/plans.js";
 import { asWritten, cycle, linear, spline } from "../smil.js";
-import { composite } from "../ops.js";
+import { bakeField, composite } from "../ops.js";
 import { drawWindows } from "../windows.js";
 const meltDrip = (key, s0) => {
     const drips = planMeltDrip(s0.ctx).map((d) => ({
@@ -65,24 +65,36 @@ const meltStreams = (key, s0) => {
     };
 };
 /* Staircase's wave: two anisotropic turbulence fields displacing the bars,
-   their scales swinging in quadrature over 7s. */
+   their scales swinging in quadrature over 7s. The fields themselves never
+   change, so they are baked (t1): the first's R and G, then the second's. */
+const WAVE_FIELD = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let p = user(i.pos);
+  let n1 = turbN(u32(U[0].x), p, vec2f(0.014, 0.05), 1, true, 2u);
+  let n2 = turbN(u32(U[0].y), p, vec2f(0.03, 0.09), 1, true, 2u);
+  return vec4f(n1.rg, n2.rg);
+}`;
 const WAVE = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let p = user(i.pos);
-  let n2 = turb(u32(U[1].y), p, vec2f(0.03, 0.09), 1, true);
-  let q = p + U[0].y * vec2f(n2.g - 0.5, n2.r - 0.5);
-  let n1 = turb(u32(U[1].x), q, vec2f(0.014, 0.05), 1, true);
-  return at(t0, q + U[0].x * (n1.rg - 0.5));
+  let n2 = textureLoad(t1, vec2i(i.pos.xy), 0).zw;
+  let q = p + U[0].y * vec2f(n2.y - 0.5, n2.x - 0.5);
+  let n1 = textureSampleLevel(t1, sL, q / F.user, 0.0).xy;
+  return at(t0, q + U[0].x * (n1 - 0.5));
 }`;
 const staircase = (key, s0) => {
     const { flowDur, bars } = planStaircase(s0.ctx);
     const { sw, sh } = s0.ctx;
     const slots = [s0.noise.slot(11), s0.noise.slot(23)];
     const timed = bars.map((b) => ({ ...b, start: asWritten(b.begin, 2) }));
+    let field = null;
+    const bake = (s) => (field ?? (field = bakeField(s.e, "stairField", WAVE_FIELD, [slots[0], slots[1]])));
     return {
         key,
         animated: true,
         inner: true,
+        prepare: bake,
+        dispose() { field?.destroy(); field = null; },
         draw(s, t, base) {
             const wins = timed.map((b) => {
                 const c = cycle(t, flowDur, b.start) ?? 0;
@@ -99,8 +111,8 @@ const staircase = (key, s0) => {
             const c7 = cycle(t, 7) ?? 0;
             const waved = e.take();
             e.run({
-                key: "stairWave", code: WAVE, textures: [layer], target: waved, noise: true,
-                uniforms: [linear(c7, [0, 6, 0, -6, 0]), linear(c7, [6, 0, -6, 0, 6]), 0, 0, slots[0], slots[1], 0, 0],
+                key: "stairWave", code: WAVE, textures: [layer, bake(s)], target: waved,
+                uniforms: [linear(c7, [0, 6, 0, -6, 0]), linear(c7, [6, 0, -6, 0, 6])],
             });
             e.release(layer);
             const out = e.take();

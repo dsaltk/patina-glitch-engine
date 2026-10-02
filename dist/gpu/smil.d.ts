@@ -1,7 +1,7 @@
 /** A number as the SVG writes it, with `d` decimals. */
 export declare const asWritten: (v: number, d?: number) => number;
 /** Where a repeating animation is in its cycle at time t, 0..1, or null
- *  before it begins — when SMIL shows the attribute's base value. */
+ *  before it begins, when SMIL shows the attribute's base value. */
 export declare function cycle(t: number, dur: number, begin?: number): number | null;
 /** calcMode="linear" over `values`. */
 export declare function linear(p: number, values: readonly number[], keyTimes?: readonly number[]): number;

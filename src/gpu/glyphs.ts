@@ -1,8 +1,8 @@
 /* Text, for the four places the composition writes it: ASCII's glyph field
  * and its twinklers, Blue Screen's stop screen, Map Collage's labels.
  *
- * WebGPU has no text, so glyphs are rasterised once by the browser — the
- * same `monospace` the SVG names, so the same face — into an atlas at the
+ * WebGPU has no text, so glyphs are rasterised once by the browser (the
+ * same `monospace` the SVG names, so the same face) into an atlas at the
  * size they will actually appear on screen, and drawn as quads. Rasterising
  * at display size rather than scaling one big atlas down is what keeps them
  * as crisp as the SVG's own text, without mipmaps.
@@ -82,7 +82,7 @@ export class Glyphs {
 
   constructor(private readonly e: Engine) {}
 
-  /** Forget every atlas — they were rasterised for the old size. */
+  /** Forget every atlas: they were rasterised for the old size. */
   reset(): void {
     for (const a of this.atlases.values()) a.tex.destroy();
     this.atlases.clear();

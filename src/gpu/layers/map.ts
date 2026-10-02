@@ -1,6 +1,6 @@
 /* Map Collage, from svg/layers/map.ts: scrolling tiles of the picture, the
- * map-editor UI over them — hairlines, crosshairs and labels, a terminal menu,
- * red registration marks that blink and jump — and a fine overlaid grain.
+ * map-editor UI over them (hairlines, crosshairs and labels, a terminal menu,
+ * red registration marks that blink and jump), and a fine overlaid grain.
  *
  * Drawn in the plan's own order into one layer, so a tile's outline lands on
  * its tile and the UI lands on all of them, then laid over the frame.
@@ -15,19 +15,19 @@ import { drawShapes, type Shape } from "../shapes.js";
 import type { TextRun } from "../glyphs.js";
 import type { PaintFactory, Scene } from "../paint.js";
 import { hexRGB } from "./common.js";
+import { bakeGrain8, pickGrain } from "./mask.js";
 
 const WHITE: [number, number, number] = [1, 1, 1];
 const RED = hexRGB("#e01030");
 
 /* The grain: feTurbulence in linearRGB, greyed and lifted, overlaid. Its
-   seed steps through eight fields every 0.55s. */
-const GRAIN = /* wgsl */ `
+   seed steps through eight fields every 0.55s; they are baked (t1, t2). */
+const GRAIN = pickGrain + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
   if (!inside(u)) { return base; }
-  let n = turb(u32(U[0].y), u, vec2f(0.9), 2, true);
-  let v = dot(n.rgb, vec3f(0.213, 0.715, 0.072)) * 0.6 + 0.2;
+  let v = grainAt(t1, t2, i.pos, U[0].zw) * 0.6 + 0.2;
   return sat4(overlayP(base, vec4f(toSRGB(vec3f(v)), 1.0) * U[0].x));
 }`;
 
@@ -118,11 +118,14 @@ const mapCollage: PaintFactory = (key, s0) => {
   };
 
   const animated = tiles.length > 0 || plan.marks !== null;
+  let grain: [GPUTexture, GPUTexture] | null = null;
+  const bake = (s: Scene) => (grain ??= bakeGrain8(s.e, grainSlots, 0.9, 2, true));
 
   return {
     key,
     animated,
     inner: false,
+    prepare(s) { if (plan.marks) bake(s); },
     draw(s: Scene, t, base) {
       const e = s.e;
       const layer = e.take();
@@ -139,13 +142,15 @@ const mapCollage: PaintFactory = (key, s0) => {
       e.release(layer);
       if (plan.marks) {
         const g = e.take();
-        const slot = discrete(cycle(t, 0.55) ?? 0, grainSlots);
-        e.run({ key: "mapGrain", code: GRAIN, textures: [out], uniforms: [Number(fx(plan.grainOp)), slot], target: g, noise: true });
+        const [ga, gb] = bake(s);
+        const k = discrete(cycle(t, 0.55) ?? 0, [0, 1, 2, 3, 4, 5, 6, 7]);
+        e.run({ key: "mapGrain", code: GRAIN, textures: [out, ga, gb], uniforms: [Number(fx(plan.grainOp)), 0, k >= 4 ? 1 : 0, k % 4], target: g });
         e.release(out);
         out = g;
       }
       return out;
     },
+    dispose() { grain?.forEach((g) => g.destroy()); grain = null; },
   };
 };
 

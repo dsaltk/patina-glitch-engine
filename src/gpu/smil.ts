@@ -15,7 +15,7 @@ import { fx } from "../svg/fmt.js";
 export const asWritten = (v: number, d = 2): number => Number(fx(v, d));
 
 /** Where a repeating animation is in its cycle at time t, 0..1, or null
- *  before it begins — when SMIL shows the attribute's base value. */
+ *  before it begins, when SMIL shows the attribute's base value. */
 export function cycle(t: number, dur: number, begin = 0): number | null {
   if (t < begin || !(dur > 0)) return null;
   const x = (t - begin) / dur;

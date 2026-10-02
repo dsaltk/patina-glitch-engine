@@ -1,13 +1,13 @@
 /* Liquid Flow, from svg/layers/liquid.ts: edge light at rest (the film) and
  * three spread-states of it carried along a flow field (the wisps), each a
- * static picture made once, animated only by opacity and travel — exactly as
- * the SVG animates them — and all gated by a soft seeded region mask.
+ * static picture made once, animated only by opacity and travel (exactly as
+ * the SVG animates them), and all gated by a soft seeded region mask.
  */
 import { planLiquidFlow, LF_SPREADS } from "../../svg/plans.js";
 import { asWritten, cycle, linear } from "../smil.js";
 import { blur } from "../ops.js";
 /* The edge light: a Laplacian of the source, its summed response cut steep
-   into a mask, the source kept where the mask is — then grown a touch. The
+   into a mask, the source kept where the mask is, then grown a touch. The
    SVG's iridescent sheen is computed and then multiplied by an alpha of 0
    before it is added, so it contributes nothing; it is left out here for the
    same reason it does not show there. */

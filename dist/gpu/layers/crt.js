@@ -8,7 +8,7 @@
  */
 import { planCrt, planScanLines } from "../../svg/plans.js";
 import { asWritten, cycle, linear } from "../smil.js";
-import { blur, COVERAGE } from "../ops.js";
+import { blur, bakeField, COVERAGE, FIELD } from "../ops.js";
 const BOOST = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
@@ -47,19 +47,24 @@ const TUBE = /* wgsl */ `
   return sat4(screenP(gain, bloom));
 }`;
 /* The tube's group over the frame: black face, the tube, static screened at
-   its opacity, the refresh dip — all at the tube's opacity. */
-const FACE = /* wgsl */ `
+   its opacity, the refresh dip, all at the tube's opacity. The static's
+   field never changes, only the cut through it, so it is baked (t2). */
+const FACE = FIELD + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
   var g = overP(vec4f(0.0, 0.0, 0.0, 1.0), at(t1, u));
   if (U[0].y > 0.0) {
-    let n = turb(u32(U[1].x), u, vec2f(0.012, 0.55), 2, true);
-    let a = sat(9.0 * dot(n.rgb, vec3f(0.34, 0.33, 0.33)) + U[0].z);
+    let a = sat(9.0 * fieldAt(t2, i.pos).r + U[0].z);
     g = sat4(screenP(g, vec4f(vec3f(232.0, 236.0, 255.0) / 255.0, 1.0) * a * U[0].y));
   }
   g = overP(g, vec4f(0.0, 0.0, 0.0, 1.0) * U[0].w);
   return overP(base, g * U[0].x);
+}`;
+const STATIC_FIELD = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let n = turbN(u32(U[0].x), user(i.pos), vec2f(0.012, 0.55), 2, true, 3u);
+  return vec4f(dot(n.rgb, vec3f(0.34, 0.33, 0.33)), 0.0, 0.0, 1.0);
 }`;
 const crtStatic = (key, s0) => {
     const p = planCrt(s0.ctx);
@@ -67,6 +72,7 @@ const crtStatic = (key, s0) => {
     const statOp = asWritten(p.stat * 0.22, 3);
     const dip = asWritten(p.fl * 0.12, 3);
     let tube = null;
+    let field = null;
     const buildTube = (s, t) => {
         const e = s.e;
         const content = s.drawStack(s.inner, t, s.main);
@@ -98,6 +104,9 @@ const crtStatic = (key, s0) => {
         prepare(s) {
             if (!s.inner.some((q) => q.animated))
                 tube = buildTube(s, 0);
+            if (p.stat > 0) {
+                field = bakeField(s.e, "crtStatic", STATIC_FIELD, [slot]);
+            }
         },
         draw(s, t, base) {
             const e = s.e;
@@ -108,61 +117,72 @@ const crtStatic = (key, s0) => {
             const flick = p.fl > 0 ? linear(cycle(t, 0.13) ?? 0, [0, dip, 0, asWritten(dip * 0.45, 3), 0]) : 0;
             const out = e.take();
             e.run({
-                key: "crtFace", code: FACE, textures: [base, tb], target: out, noise: true,
-                uniforms: [asWritten(p.op), p.stat > 0 ? statOp : 0, icept, flick, slot, 0, 0, 0],
+                key: "crtFace", code: FACE, textures: [base, tb, field ?? tb], target: out,
+                uniforms: [asWritten(p.op), p.stat > 0 ? statOp : 0, icept, flick],
             });
             if (!tube)
                 e.release(tb);
             return out;
         },
-        dispose() { tube?.destroy(); tube = null; },
+        dispose() { tube?.destroy(); field?.destroy(); tube = field = null; },
     };
 };
 /* Scan Lines: black lines every `sp`, `th` thick, with the faint noise the
-   multiply leaves between them — all in linearRGB, as that filter runs —
+   multiply leaves between them (all in linearRGB, as that filter runs),
    flickering in opacity; a second set jittering by one line; film grain
-   overlaid. Three blends, one pass. */
-const SCAN = COVERAGE + /* wgsl */ `
+   overlaid. Three blends, one pass.
+
+   Both turbulences are fixed, so they are baked once (t1): the line noise's
+   grey and alpha, and the grain's lifted grey, still in linearRGB. */
+const SCAN_FIELD = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let u = user(i.pos);
+  let n = turb(u32(U[0].x), u, vec2f(0.5, 0.05), 2, true);
+  let gr = turbN(u32(U[0].y), u, vec2f(0.9), 3, true, 3u);
+  return vec4f(dot(n.rgb, vec3f(0.213, 0.715, 0.072)), n.a, dot(gr.rgb, vec3f(0.213, 0.715, 0.072)) * 0.6 + 0.2, 1.0);
+}`;
+const SCAN = COVERAGE + FIELD + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   var c = textureLoad(t0, vec2i(i.pos.xy), 0);
   if (!inside(u)) { return c; }
+  let f = fieldAt(t1, i.pos);
   let sp = U[0].x;
   let th = U[0].y;
   let lc = barCov(u.y, sp, th);
-  let n = turb(u32(U[1].x), u, vec2f(0.5, 0.05), 2, true);
-  let gN = dot(n.rgb, vec3f(0.213, 0.715, 0.072));
-  let qb = sat(0.4 * n.a - 0.1);
+  let qb = sat(0.4 * f.g - 0.1);
   let a = lc + qb - lc * qb;
   var lin = vec4f(0.0);
-  if (a > 0.0) { lin = vec4f(toSRGB(vec3f(gN * qb * (1.0 - lc) / a)) * a, a); }
+  if (a > 0.0) { lin = vec4f(toSRGB(vec3f(f.r * qb * (1.0 - lc) / a)) * a, a); }
   c = overP(c, lin * U[0].z);
   let jc = barCov(u.y - U[0].w, sp, th);
-  c = overP(c, vec4f(0.0, 0.0, 0.0, 1.0) * jc * U[1].y);
-  let gr = turb(u32(U[1].z), u, vec2f(0.9), 3, true);
-  let gv = dot(gr.rgb, vec3f(0.213, 0.715, 0.072)) * 0.6 + 0.2;
-  return sat4(overlayP(c, vec4f(toSRGB(vec3f(gv)), 1.0) * U[1].w));
+  c = overP(c, vec4f(0.0, 0.0, 0.0, 1.0) * jc * U[1].x);
+  return sat4(overlayP(c, vec4f(toSRGB(vec3f(f.b)), 1.0) * U[1].y));
 }`;
 const scanLines = (key, s0) => {
     const p = planScanLines(s0.ctx);
     const sl = [s0.noise.slot(3), s0.noise.slot(1)];
     const op = asWritten(p.op), lo = asWritten(p.lo), hi = asWritten(p.hi);
     const sp = asWritten(p.sp);
+    let field = null;
     return {
         key,
         animated: true,
         inner: false,
+        prepare(s) { field ?? (field = bakeField(s.e, "scanField", SCAN_FIELD, [sl[0], sl[1]])); },
         draw(s, t, base) {
+            field ?? (field = bakeField(s.e, "scanField", SCAN_FIELD, [sl[0], sl[1]]));
             const flick = linear(cycle(t, 0.4) ?? 0, [op, lo, hi, lo, op, hi, lo, op]);
             const jitter = linear(cycle(t, 0.08) ?? 0, [0, sp]);
             const jop = linear(cycle(t, 0.15) ?? 0, [0.03, 0.06, 0.03]);
             const out = s.e.take();
             s.e.run({
-                key: "scan", code: SCAN, textures: [base], target: out, noise: true,
-                uniforms: [sp, asWritten(p.th), flick, jitter, sl[0], jop, sl[1], asWritten(p.grainOp)],
+                key: "scan", code: SCAN, textures: [base, field], target: out,
+                uniforms: [sp, asWritten(p.th), flick, jitter, jop, asWritten(p.grainOp), 0, 0],
             });
             return out;
         },
+        dispose() { field?.destroy(); field = null; },
     };
 };
 export const CRT = { crtStatic, scanLines };

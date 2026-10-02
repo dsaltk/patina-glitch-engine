@@ -1,7 +1,7 @@
 /* ASCII Art (dotScreen), from svg/layers/ascii.ts.
  *
  * The SVG tiles three glyph patterns, gates each by a luminance band, and
- * paints the neon-pushed picture through the union — all inside a region
+ * paints the neon-pushed picture through the union, all inside a region
  * gate that picks a colour family (or a luminance end). Here the same tiles,
  * glyph for glyph, are looked up per pixel against an atlas rasterised at
  * display size, so the letters stay crisp however large the piece is shown.
@@ -41,7 +41,7 @@ fn glyphCov(b: i32, u: vec2f) -> f32 {
   let tx = ((cx % cols) + cols) % cols;
   let ty = ((cy % rows) + rows) % rows;
   var cov = 0.0;
-  /* This cell's glyph, and the descender of the one above it — a pattern
+  /* This cell's glyph, and the descender of the one above it; a pattern
      tile clips at its own edge, so only within the tile. */
   for (var k = 0; k < 2; k++) {
     let row = ty - k;

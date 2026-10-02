@@ -7,7 +7,7 @@ export interface LookSetup {
      *  transfer on the source. Split and chain give #glitchLook; chain alone
      *  #glitchMain; split alone #laneLook. */
     render(e: Engine, src: GPUTexture, split: boolean, chain: boolean): GPUTexture;
-    /** How many chain stages contribute — buildSVG's chainParts.length, which
+    /** How many chain stages contribute: buildSVG's chainParts.length, which
      *  decides whether #srcT goes lite. */
     readonly parts: number;
 }

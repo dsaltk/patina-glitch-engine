@@ -4,11 +4,37 @@
 import { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK } from "../../svg/plans.js";
 import { fx } from "../../svg/fmt.js";
 import { asWritten, cycle, discrete } from "../smil.js";
+import { bakeField } from "../ops.js";
 import { hexRGB } from "./common.js";
 /* Noise Mask: where the cut passes, an opaque dark wash with the picture's
    own colours boosted into film grain on top. The grain's seed steps through
-   eight fields every 0.63s, which is the effect, not a flaw. */
-const NOISE = /* wgsl */ `
+   eight fields every 0.63s, which is the effect, not a flaw, and since there
+   are only eight, they are baked, four to a texture (t3, t4), and the frame
+   picks one: U[1] = (texture, channel). */
+const GRAIN8 = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let u = user(i.pos);
+  var o = vec4f(0.0);
+  for (var k = 0; k < 4; k++) {
+    let n = turbN(u32(U[1][k]), u, vec2f(U[0].x), i32(U[0].y), true, 3u);
+    o[k] = dot(n.rgb, U[0].z * vec3f(0.34, 0.33, 0.33) + U[0].w * vec3f(0.213, 0.715, 0.072));
+  }
+  return o;
+}`;
+/** Eight seeds' grain baked into two textures: the 0.34/0.33/0.33 alpha
+ *  weights (Noise Mask) or the saturate-0 grey (Map Collage). */
+export function bakeGrain8(e, slots, freq, octaves, grey) {
+    const w = grey ? [0, 1] : [1, 0];
+    return [0, 4].map((at) => bakeField(e, "grain8", GRAIN8, [freq, octaves, w[0], w[1], ...slots.slice(at, at + 4)]));
+}
+/* Which baked grain is showing at time t. */
+export const pickGrain = /* wgsl */ `
+fn grainAt(a: texture_2d<f32>, b: texture_2d<f32>, pos: vec4f, which: vec2f) -> f32 {
+  let p = vec2i(pos.xy);
+  let v = select(textureLoad(a, p, 0), textureLoad(b, p, 0), which.x > 0.5);
+  return v[i32(which.y)];
+}`;
+const NOISE = pickGrain + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
@@ -17,8 +43,7 @@ const NOISE = /* wgsl */ `
   let cut = sat3(gt.rgb * U[0].x + U[0].y);
   let m = dot(cut, vec3f(0.2125, 0.7154, 0.0721)) * gt.a;
   if (m <= 0.0) { return base; }
-  let n = turb(u32(U[1].x), u, vec2f(U[0].z), 2, true);
-  let spk = sat(14.0 * dot(n.rgb, vec3f(0.34, 0.33, 0.33)) + U[0].w);
+  let spk = sat(14.0 * grainAt(t3, t4, i.pos, U[1].xy) + U[0].w);
   let gf = unpremul(at(t2, u));
   let boosted = premul(vec4f(sat3(gf.rgb * 2.0 + 0.13), gf.a)) * spk;
   let layer = overP(vec4f(8.0 / 255.0, 8.0 / 255.0, 12.0 / 255.0, 1.0), boosted);
@@ -28,23 +53,28 @@ const SEEDS = [1, 3, 5, 7, 9, 11, 13, 15];
 const noiseMask = (key, s0) => {
     const p = planNoiseMask(s0.ctx);
     const slots = SEEDS.map((sd) => s0.noise.slot(sd));
+    let grain = null;
+    const bake = (s) => (grain ?? (grain = bakeGrain8(s.e, slots, asWritten(p.freqT / 1000, 3), 2, false)));
     return {
         key,
         animated: true,
         inner: false,
+        prepare: bake,
         draw(s, t, base) {
-            const slot = discrete(cycle(t, 0.63) ?? 0, slots);
+            const [ga, gb] = bake(s);
+            const k = discrete(cycle(t, 0.63) ?? 0, [0, 1, 2, 3, 4, 5, 6, 7]);
             const out = s.e.take();
             s.e.run({
-                key: "noiseMask", code: NOISE, textures: [base, s.gateT, s.gateFull], target: out, noise: true,
-                uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), asWritten(p.freqT / 1000, 3), asWritten(p.aIntH / 100), slot, 0, 0, 0],
+                key: "noiseMask", code: NOISE, textures: [base, s.gateT, s.gateFull, ga, gb], target: out,
+                uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), 0, asWritten(p.aIntH / 100), k >= 4 ? 1 : 0, k % 4, 0, 0],
             });
             return out;
         },
+        dispose() { grain?.forEach((g) => g.destroy()); grain = null; },
     };
 };
 /* Blue Screen: the stop screen, shown where the picture's luma falls past a
-   hard cut. The screen itself is drawn per frame — its cursor blinks. */
+   hard cut. The screen itself is drawn per frame: its cursor blinks. */
 const BLUE = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);

@@ -10,8 +10,8 @@
  * then Channel Corruption's slopes. Everything reads its plan, so a section,
  * a zone or a band is where the SVG puts it.
  *
- * Where the SVG builds a smooth function out of flood slabs and a blur — Slit
- * Scan's displacement curve, Byte Bend's shatter ramps — the shader evaluates
+ * Where the SVG builds a smooth function out of flood slabs and a blur (Slit
+ * Scan's displacement curve, Byte Bend's shatter ramps), the shader evaluates
  * the blurred staircase exactly, as a sum of error functions, instead of
  * approximating the approximation.
  */
@@ -48,7 +48,7 @@ const COLOUR = /* wgsl */ `
 
 /* Displacement Map: the picture read Scale away on each axis is its own map.
    The colour matrices that isolate a channel also force alpha to 1, so a map
-   read off the picture's edge is opaque black — a full negative pull — and
+   read off the picture's edge is opaque black, a full negative pull, and
    the flood "neutral" beneath it never shows. That is what the SVG renders,
    so it is what this renders. */
 const DISPLACE = /* wgsl */ `
@@ -82,7 +82,7 @@ const DISTORT = /* wgsl */ `
    (kind, y, h, a, b): shift (a = q, b = rot), swap (a = which), fold
    (a = teeth), smear (a = sx, b = len). Channel matrices act on
    unpremultiplied colour and the result is premultiplied by the alpha the
-   matrix produced — so the "next pixel" half of a rotation, whose matrix
+   matrix produced, so the "next pixel" half of a rotation, whose matrix
    writes alpha 0, contributes nothing, exactly as in the SVG. */
 const BB1 = /* wgsl */ `
 fn rotA(c: vec4f, r: i32) -> vec4f {
@@ -164,7 +164,7 @@ const BB2 = /* wgsl */ `
 }`;
 
 /* A staircase of n flat slabs, slab i = (lo_i, hi_i) with value g_i, blurred
-   by a Gaussian of sigma — evaluated exactly, as the sum of each slab's
+   by a Gaussian of sigma, evaluated exactly, as the sum of each slab's
    share of the kernel. */
 const ERF = /* wgsl */ `
 fn erf(x: f32) -> f32 {
@@ -177,7 +177,7 @@ fn erf(x: f32) -> f32 {
 fn cdf(x: f32, sigma: f32) -> f32 { return 0.5 * (1.0 + erf(x / (sigma * 1.41421356))); }
 `;
 
-/* Byte Bend stage 3: the shatter — two quantised ramps at two angles, each
+/* Byte Bend stage 3: the shatter: two quantised ramps at two angles, each
    cell slid rigidly by a scrambled offset. */
 const BB3 = ERF + /* wgsl */ `
 fn ramp(x: f32, span: f32, pad: f32, sigma: f32) -> f32 {
@@ -243,7 +243,7 @@ export interface LookSetup {
    *  transfer on the source. Split and chain give #glitchLook; chain alone
    *  #glitchMain; split alone #laneLook. */
   render(e: Engine, src: GPUTexture, split: boolean, chain: boolean): GPUTexture;
-  /** How many chain stages contribute — buildSVG's chainParts.length, which
+  /** How many chain stages contribute: buildSVG's chainParts.length, which
    *  decides whether #srcT goes lite. */
   readonly parts: number;
 }

@@ -1,6 +1,6 @@
 /* Windows: a clip rectangle showing a moved copy of the picture.
  *
- * Half the layers in the SVG are this one construction — a <clipPath> rect
+ * Half the layers in the SVG are this one construction, a <clipPath> rect
  * and a transformed <use> of the source or its look: Block Corrupt's stamps
  * and slabs, Data Mosh's trails, every melt drip, stream lane, staircase bar
  * and map tile. Here it is one instanced pipeline. Each window says where it
@@ -11,7 +11,7 @@
  *   and [oy, oy + wrapY) where a wrap is set
  *
  * which covers translation, reflection, a pattern tile, and the two-copy
- * treadmills — a copy one period behind the first is a wrap.
+ * treadmills; a copy one period behind the first is a wrap.
  */
 
 import { type Engine, BLEND_OVER } from "./engine.js";

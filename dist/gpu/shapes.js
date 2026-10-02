@@ -1,4 +1,4 @@
-/* Flat shapes: axis-aligned rects, optionally dashed along one axis — every
+/* Flat shapes, axis-aligned rects optionally dashed along one axis: every
  * hairline, crosshair, outline and registration mark Map Collage draws.
  * Antialiased over one device pixel, so a 1-unit line stays one unit wide
  * and smooth at any scale.

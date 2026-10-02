@@ -1,15 +1,15 @@
 /// <reference types="@webgpu/types" />
 /* The WebGPU plumbing every effect shares.
  *
- * Effects never touch the device directly. They describe a pass — WGSL, the
- * textures it reads, a handful of numbers — and the engine supplies the
+ * Effects never touch the device directly. They describe a pass (WGSL, the
+ * textures it reads, a handful of numbers) and the engine supplies the
  * pipeline, the bind group, the uniform space and the target. That keeps every
  * effect file about the effect.
  *
  * Coordinates. Everything an effect reasons about is in USER units, the same
  * units the SVG and every plan use: the artwork spans 0..sw x 0..sh. The render
  * target is k device pixels per unit, so a pass that works in user units draws
- * the same composition at any resolution — that is the whole point of the GPU
+ * the same composition at any resolution, which is the whole point of the GPU
  * path. `F.k` converts, and `user(pos)` does it for a fragment.
  *
  * Colour. Intermediate textures are rgba16float holding PREMULTIPLIED, sRGB-
@@ -56,7 +56,7 @@ fn inside(u: vec2f) -> bool {
 }
 
 /* A frame-sized texture at user coordinates, bilinear, transparent outside the
-   artwork — which is what SVG returns for a sample off the picture. */
+   artwork, which is what SVG returns for a sample off the picture. */
 fn at(t: texture_2d<f32>, u: vec2f) -> vec4f {
   if (!inside(u)) { return vec4f(0.0); }
   return textureSampleLevel(t, sL, u / F.user, 0.0);
@@ -68,8 +68,8 @@ fn atN(t: texture_2d<f32>, u: vec2f) -> vec4f {
   return textureSampleLevel(t, sN, u / F.user, 0.0);
 }
 
-/* The SOURCE image at user coordinates. With pixelated on — the canonical
-   look, image-rendering:pixelated in the SVG — each texel is a hard square,
+/* The SOURCE image at user coordinates. With pixelated on (the canonical
+   look, image-rendering:pixelated in the SVG) each texel is a hard square,
    antialiased over exactly one device pixel at its edge so it neither
    shimmers nor blurs. Off, it is a plain bilinear upscale. */
 fn srcAt(t: texture_2d<f32>, u: vec2f) -> vec4f {
@@ -183,9 +183,14 @@ fn noise2(base: u32, ch: u32, v: vec2f) -> f32 {
    against Chromium, that is where its noise sits, and with it this matches
    feTurbulence to the 8-bit value at every pixel. */
 fn turb(slot: u32, p: vec2f, freq: vec2f, octaves: i32, fractal: bool) -> vec4f {
+  return turbN(slot, p, freq, octaves, fractal, 4u);
+}
+/* The first n channels only, for a caller that needs no alpha (or no blue):
+   each channel is a whole extra noise evaluation. */
+fn turbN(slot: u32, p: vec2f, freq: vec2f, octaves: i32, fractal: bool, n: u32) -> vec4f {
   let base = slot * ${TURB_FLOATS}u;
   var out = vec4f(0.0);
-  for (var ch = 0u; ch < 4u; ch++) {
+  for (var ch = 0u; ch < n; ch++) {
     var v = (p + 0.5) * freq;
     var ratio = 1.0;
     var sum = 0.0;
@@ -284,7 +289,7 @@ export class Engine {
         for (const f of this.deferred.splice(0))
             f();
     }
-    /** Run `f` once this frame is submitted — for freeing per-frame buffers,
+    /** Run `f` once this frame is submitted, for freeing per-frame buffers,
      *  which WebGPU keeps alive until the work using them completes. */
     later(f) {
         this.deferred.push(f);

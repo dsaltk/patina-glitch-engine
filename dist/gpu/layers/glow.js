@@ -1,4 +1,4 @@
-/* Liquid Glow and Glow / Bloom, from svg/layers/glow.ts — the two layers that
+/* Liquid Glow and Glow / Bloom, from svg/layers/glow.ts: the two layers that
  * emit only light and screen it over the frame.
  */
 import { planLiquidGlow, planGlowBloom } from "../../svg/plans.js";
@@ -27,12 +27,20 @@ fn lines(u: vec2f) -> vec4f {
   let d = turb(u32(U[0].w), u, vec2f(0.018, 0.024), 1, true);
   return lines(u + U[0].z * (d.rg - 0.5));
 }`;
-/* The boil: the lines warped again by a field whose frequency drifts. */
+/* The boil: the lines warped again by a field whose frequency drifts, so it
+   cannot be baked. It is fifty units a cycle, though, so it is evaluated once
+   per user unit into a small texture and sampled smooth: the same field, at
+   a ninth of the cost on a 3x display. */
+const LG_FIELD = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let u = i.pos.xy * F.user / U[1].xy;
+  return vec4f(turbN(u32(U[0].w), u, U[0].xy, 1, true, 2u).rg, 0.0, 1.0);
+}`;
 const LG_WARP = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
-  let d = turb(u32(U[0].w), u, U[0].xy, 1, true);
-  return at(t0, u + U[0].z * (d.rg - 0.5));
+  let d = textureSampleLevel(t1, sL, u / F.user, 0.0).rg;
+  return at(t0, u + U[0].z * (d - 0.5));
 }`;
 const LG_MERGE = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
@@ -65,9 +73,13 @@ const liquidGlow = (key, s0) => {
             const c = cycle(t, asWritten(p.dDis, 1)) ?? 0;
             const fx0 = linear(c, [0.014, 0.0165, 0.014]);
             const fy0 = linear(c, [0.02, 0.0235, 0.02]);
+            const fw = Math.ceil(s.ctx.sw), fh = Math.ceil(s.ctx.sh);
+            const field = e.take("rgba16float", fw, fh);
+            e.run({ key: "lgField", code: LG_FIELD, target: field, noise: true, uniforms: [fx0, fy0, 0, animSlot, fw, fh] });
             const warp = e.take();
-            e.run({ key: "lgWarp", code: LG_WARP, textures: [linesBase], target: warp, noise: true,
-                uniforms: [fx0, fy0, asWritten(p.dispWig, 1), animSlot] });
+            e.run({ key: "lgWarp", code: LG_WARP, textures: [linesBase, field], target: warp,
+                uniforms: [0, 0, asWritten(p.dispWig, 1), 0] });
+            e.release(field);
             const b = blur(e, warp, asWritten(p.blur), asWritten(p.blur));
             const out = e.take();
             e.run({ key: "lgMerge", code: LG_MERGE, textures: [base, b, warp], target: out, uniforms: [asWritten(s.additive)] });
@@ -85,8 +97,8 @@ function rgbHex(c) {
         return c;
     return "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
 }
-/* Glow / Bloom: the bright parts of the picture as displayed — their own
-   colours, gated by luma — blurred twice and screened at two strengths. */
+/* Glow / Bloom: the bright parts of the picture as displayed (their own
+   colours, gated by luma), blurred twice and screened at two strengths. */
 const BRIGHT = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let c = at(t0, user(i.pos));

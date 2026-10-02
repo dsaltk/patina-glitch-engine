@@ -1,10 +1,10 @@
 /// <reference types="@webgpu/types" />
-/* @dsaltk/patina-glitch/gpu — the WebGPU renderer, for animation_url.
+/* @dsaltk/patina-glitch/gpu: the WebGPU renderer, for animation_url.
  *
  * The SVG from buildSVG is the artwork: it is what the contract emits, what
  * `image` points at, and what every other renderer is measured against. This
- * draws the SAME composition — the same effects, decided by the same solver,
- * laid out by the same plans — on the GPU, at the resolution it is displayed,
+ * draws the SAME composition (the same effects, decided by the same solver,
+ * laid out by the same plans) on the GPU, at the resolution it is displayed,
  * at the display's frame rate. Nothing here decides anything about how a
  * token looks; it only draws what core/ and svg/ already decided.
  *
@@ -19,12 +19,12 @@ import { Engine } from "./engine.js";
 import { Composition, type CompositionOptions } from "./scene.js";
 
 export interface RendererOptions extends CompositionOptions {
-  /** Draw the artwork's pixels as hard squares — image-rendering:pixelated,
+  /** Draw the artwork's pixels as hard squares: image-rendering:pixelated,
    *  the canonical look. Default true. */
   readonly pixelated?: boolean;
   /** Ceiling on the render target, in pixels. Default 4.2M (2048 x 2048). */
   readonly maxPixels?: number;
-  /** A device to share — a gallery drawing several pieces wants one, not
+  /** A device to share: a gallery drawing several pieces wants one, not
    *  one per canvas. Not destroyed by `destroy()` when passed in. */
   readonly device?: GPUDevice;
 }
@@ -35,7 +35,7 @@ export interface GpuRenderer {
   resize(width: number, height?: number): void;
   /** Draw one frame at `t` seconds onto the canvas. */
   render(t: number): void;
-  /** Draw the frame at `t` seconds off-screen and read it back as RGBA8 — a
+  /** Draw the frame at `t` seconds off-screen and read it back as RGBA8: a
    *  still, a thumbnail, or a test. Needs no canvas. */
   snapshot(t: number): Promise<{ width: number; height: number; data: Uint8ClampedArray }>;
   /** Animate on requestAnimationFrame from t = 0. */

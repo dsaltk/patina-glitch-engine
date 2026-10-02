@@ -12,7 +12,7 @@ import { fx } from "../svg/fmt.js";
 /** A number as the SVG writes it, with `d` decimals. */
 export const asWritten = (v, d = 2) => Number(fx(v, d));
 /** Where a repeating animation is in its cycle at time t, 0..1, or null
- *  before it begins — when SMIL shows the attribute's base value. */
+ *  before it begins, when SMIL shows the attribute's base value. */
 export function cycle(t, dur, begin = 0) {
     if (t < begin || !(dur > 0))
         return null;
