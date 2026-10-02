@@ -2,7 +2,9 @@
  *
  * Whatever this module reaches is what ends up in SSTORE2 and gets inlined into
  * the token's animation_url, so the import list here is a budget, not a
- * convenience. It must never pull in:
+ * convenience. (src/animation.ts is the same surface plus the WebGPU renderer;
+ * a contract serving the GPU animation stores that bundle instead of this
+ * one.) It must never pull in:
  *
  *   - labels.ts      human-facing strings, roughly a third of the schema
  *   - raster/        the pixel engine; SVG filters are the canonical render

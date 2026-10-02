@@ -1,8 +1,8 @@
 /* Every layer's plan, in one place.
  *
- * A plan is the part of a layer that decides things — where a drip falls,
+ * A plan is the part of a layer that decides things (where a drip falls,
  * which block is copied where, every Lehmer draw behind them, every number a
- * parameter is turned into — with the SVG string formatting left behind in
+ * parameter is turned into), with the SVG string formatting left behind in
  * the emitter. The SVG renderer and the WebGPU renderer (src/gpu) both call
  * these, so the two draw one composition rather than two that agree today.
  *

@@ -1,5 +1,5 @@
 /* The browser side of the GPU scripts: one Chromium page that can draw any
- * composition both ways — the SVG, and the WebGPU renderer off-screen — and
+ * composition both ways (the SVG, and the WebGPU renderer off-screen) and
  * measure how far apart they are.
  *
  * Used by gpu-compare.mjs (look at one) and gpu-check.mjs (sweep many).
@@ -7,13 +7,14 @@
  *
  * WebGPU runs on SwiftShader when there is no GPU. Two things about that
  * build are load-bearing here: a WebGPU canvas never presents in headless
- * Chromium, and once one is configured every async GPU call fails — so the
+ * Chromium, and once one is configured every async GPU call fails, so the
  * renderer is driven through snapshot(), which renders to a texture and
  * reads it back, and no canvas context is ever created.
  */
 
 import { chromium } from "playwright";
 import { build } from "esbuild";
+import { wgslPlugin } from "./wgsl-squeeze.mjs";
 import sharp from "sharp";
 import http from "node:http";
 import { existsSync } from "node:fs";
@@ -23,7 +24,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const W = 360, H = 475;
 
-/** A stand-in painting: sky, sun, hills, a figure, texture — enough edges,
+/** A stand-in painting: sky, sun, hills, a figure, texture: enough edges,
  *  flats and colour families for every effect to have something to bite. */
 const PAINTING = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
 <defs>
@@ -142,7 +143,9 @@ async function renderInPage({ spec, image, W, H, t, scale }) {
 
 export async function openHarness({ scale = 3, svgHi = false } = {}) {
   const [bundle, image] = await Promise.all([
-    build({ stdin: { contents: ENTRY, resolveDir: ROOT, loader: "ts" }, bundle: true, format: "iife", write: false, target: ["es2022"], logLevel: "warning" }),
+    /* With the same shader squeeze the bundles get, so what is compared is
+       what ships. */
+    build({ stdin: { contents: ENTRY, resolveDir: ROOT, loader: "ts" }, bundle: true, format: "iife", write: false, target: ["es2022"], logLevel: "warning", plugins: [wgslPlugin] }),
     artwork(),
   ]);
   const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222}</style><body><script>${bundle.outputFiles[0].text}</script>`;

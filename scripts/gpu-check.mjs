@@ -4,8 +4,8 @@
  *   node scripts/gpu-check.mjs --tokens 40     more tokens
  *
  * Each composition is drawn both ways at 1x and the mean difference reported.
- * Grain, dot masks and glyph rasterisation leave a floor — single digits on
- * the stand-in painting — so this is a tripwire, not a proof: a layer that is
+ * Grain, dot masks and glyph rasterisation leave a floor (single digits on
+ * the stand-in painting), so this is a tripwire, not a proof: a layer that is
  * mis-wired, missing or composited in the wrong place shows as tens, and
  * fails the run. Anything flagged is then looked at with gpu-compare.mjs.
  *
@@ -38,7 +38,7 @@ try {
     const d = await h.diff();
     /* A CRT at pitch 3-4 draws its phosphor dots below a pixel wide at 1x,
        and two rasterisers disagree about sub-pixel dots pixel by pixel while
-       agreeing about the picture — tokens that look identical measure ~25.
+       agreeing about the picture: tokens that look identical measure ~25.
        So the tube gets twice the room. */
     const limit = r.on.includes("crtStatic") ? LIMIT * 2 : LIMIT;
     const bad = d > limit || h.errors.length > 0;

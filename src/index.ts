@@ -9,6 +9,8 @@
  *   ./svg    filter graph to SVG      — mirrored in Solidity, no DOM
  *   ./raster the pixel engine         — build-time and web only
  *   ./react  hooks and components     — web only
+ *   ./gpu    WebGPU renderer of the same composition, for animation_url (web only)
+ *   ./animation mount(): GPU when available, the SVG otherwise (web only)
  */
 
 export * from "./core/index.js";

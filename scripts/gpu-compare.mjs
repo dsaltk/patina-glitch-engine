@@ -1,7 +1,7 @@
 /* The GPU renderer next to the SVG, by eye.
  *
- * Renders the same composition both ways in one Chromium — the SVG as the
- * canonical image, the WebGPU renderer as animation_url would draw it — and
+ * Renders the same composition both ways in one Chromium (the SVG as the
+ * canonical image, the WebGPU renderer as animation_url would draw it) and
  * writes them side by side: SVG at 1x, GPU at 1x, GPU at --scale. The SVG at
  * 1x is the size it was tuned at, so that pair should agree; the large one is
  * what the GPU path is for.

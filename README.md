@@ -32,22 +32,51 @@ made it three.
 ```
 core/    severity, PRNG, the preset solver   mirrored in Solidity, no DOM
 svg/     effects → an <svg> string           mirrored in Solidity, no DOM
+gpu/     the same composition on WebGPU      web only, for animation_url
 raster/  (removed — see below)
 react/   hooks and components                web only
 ```
 
-Subpath exports (`./core`, `./svg`, `./labels`) exist so the on-chain bundle can
-drop what a contract has no use for. `scripts/build.mjs` enforces the size
-ceiling and fails the build rather than letting an oversized bundle reach a
-deploy.
+Subpath exports (`./core`, `./svg`, `./gpu`, `./animation`, `./labels`) exist
+so the on-chain bundle can drop what a contract has no use for.
+`scripts/build.mjs` enforces each bundle's size ceiling and fails the build
+rather than letting an oversized one reach a deploy.
 
 ```
-dist/onchain.min.js      70 KB raw
-dist/onchain.min.js.gz   18 KB stored — one SSTORE2 chunk, ~$5.50 once
+dist/onchain.min.js        90 KB raw
+dist/onchain.min.js.gz     25 KB stored, 2 SSTORE2 chunks, ~5.2M gas once
+dist/animation.min.js     150 KB raw
+dist/animation.min.js.gz   47 KB stored, 2 SSTORE2 chunks, ~9.4M gas once
 ```
 
 The budget applies to the gzipped bytes because that is what goes into SSTORE2;
 the `animation_url` wrapper inflates it with `DecompressionStream`.
+
+## `image` and `animation_url`
+
+The SVG is the artwork. It is what the contract emits, what `image` points at,
+and what every other rendering is measured against.
+
+`animation_url` shows the same artwork drawn by `gpu/` on WebGPU: at the size
+it is displayed rather than the 360 x 475 the SVG was tuned at, at the
+display's frame rate, with every texel of the source a hard antialiased square
+instead of a resampled blur. It decides nothing: the solver picks the
+effects, and every layer's geometry, timing and derived numbers come from the
+same `plan*` functions the SVG emitters use (`svg/plans.ts`). A drip, a block,
+a band falls exactly where the SVG puts it.
+
+`dist/animation.min.js` is a superset of `onchain.min.js` under the same
+`PatinaGlitch` global, so a contract storing it does not also need the other.
+`PatinaGlitch.mount(el, { seed, transfers, image, width, height })` puts the
+SVG up immediately, swaps in the WebGPU canvas once a frame has rendered
+without error, and goes back to the SVG if the device is ever lost. A viewer
+without WebGPU sees the canonical image, animated by SMIL.
+
+`node scripts/animation-page.mjs --token 12 --transfers 30` writes a complete,
+self-contained `animation_url` page, the reference for how the contract
+assembles it: the gzipped bundle base64'd, inflated with `DecompressionStream`,
+run from a `<script>` element (not `eval`: the bundle is strict, and strict
+eval keeps its globals), then `mount()`.
 
 ## The determinism contract
 
@@ -106,7 +135,7 @@ that tool — Phase 4 rewired it onto this package — and they are the target t
 Solidity port has to hit.
 
 ```
-npm test    # 28 tests: determinism, rendering, filter-chain wiring
+npm test    # 45 tests: determinism, rendering, filter-chain wiring, GPU wiring
 ```
 
 ## Judging it by eye
@@ -116,7 +145,14 @@ Tests prove a filter graph is well-formed. They cannot tell you it looks right.
 ```
 node scripts/preview.mjs --token 12              # one piece across its decay arc
 node scripts/compare.mjs dotScreen density 25,55,85   # one effect across a range
+
+node scripts/gpu-compare.mjs --token 12 --transfers 30   # SVG beside the GPU, 1x and 3x
+node scripts/gpu-check.mjs                       # every effect + tokens, SVG vs GPU
 ```
+
+The GPU scripts run WebGPU on SwiftShader in headless Chromium, which is slow
+but exact. They drive the renderer through `snapshot()`, because that build of
+Chromium cannot present a WebGPU canvas.
 
 ## What happened to the raster engine
 

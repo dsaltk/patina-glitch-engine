@@ -6,9 +6,14 @@
  *
  *   dist/onchain.min.js
  *                  A single self-contained IIFE holding core + svg only — no
- *                  React, no raster engine, no labels. This is the file that
- *                  goes into SSTORE2 and is inlined into the token's
- *                  animation_url, so it has a hard size ceiling.
+ *                  React, no raster engine, no labels. The SVG renderer as a
+ *                  script, with a hard size ceiling.
+ *
+ *   dist/animation.min.js
+ *                  The same, plus the WebGPU renderer and mount(): the file
+ *                  animation_url inlines. A superset of onchain.min.js under
+ *                  the same global, so a contract that stores this one does
+ *                  not also need the other. Its own, larger ceiling.
  *
  * The budget is enforced here rather than checked by hand: going over it is a
  * deployment problem discovered at deploy time otherwise.
@@ -18,6 +23,7 @@ import { build } from "esbuild";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { rm, stat, readdir, writeFile } from "node:fs/promises";
+import { wgslPlugin } from "./wgsl-squeeze.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -40,6 +46,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ONCHAIN_LIMIT = 50 * 1024;
 const RAW_WARN = 96 * 1024;
 
+/* The animation bundle carries the GPU renderer on top: every effect's
+   shaders as WGSL text. Same reasoning, same one-time cost, a larger
+   ceiling. */
+const ANIMATION_LIMIT = 72 * 1024;
+const ANIMATION_RAW_WARN = 192 * 1024;
+
 async function main() {
   await rm(join(ROOT, "dist"), { recursive: true, force: true });
 
@@ -54,16 +66,22 @@ async function main() {
   }
   console.log("ok");
 
-  /* The on-chain bundle. Minified, no sourcemap, no external references —
+  /* The on-chain bundles. Minified, no sourcemap, no external references —
      whatever ends up here has to run from a <script> tag inlined in a data:
      URI with no network available. */
-  const onchainEntry = join(ROOT, "src/onchain.ts");
-  let onchainSize = null;
-  if (await exists(onchainEntry)) {
-    process.stdout.write("onchain bundle ... ");
+  const bundles = [
+    { entry: "src/onchain.ts", out: "onchain.min.js", limit: ONCHAIN_LIMIT, rawWarn: RAW_WARN,
+      hint: "Check that nothing pulled in labels.ts, the raster engine, or React." },
+    { entry: "src/animation.ts", out: "animation.min.js", limit: ANIMATION_LIMIT, rawWarn: ANIMATION_RAW_WARN,
+      hint: "Check that nothing pulled in labels.ts or React, and that shader strings carry the /* wgsl */ tag." },
+  ];
+  const built = [];
+  for (const bd of bundles) {
+    if (!(await exists(join(ROOT, bd.entry)))) continue;
+    process.stdout.write(`${bd.out.replace(".min.js", "")} bundle ... `);
     await build({
-      entryPoints: [onchainEntry],
-      outfile: join(ROOT, "dist/onchain.min.js"),
+      entryPoints: [join(ROOT, bd.entry)],
+      outfile: join(ROOT, "dist", bd.out),
       bundle: true,
       minify: true,
       format: "iife",
@@ -71,36 +89,39 @@ async function main() {
       target: ["es2020"],
       legalComments: "none",
       logLevel: "warning",
+      plugins: [wgslPlugin],
     });
-    onchainSize = (await stat(join(ROOT, "dist/onchain.min.js"))).size;
+    built.push(bd);
     console.log("ok");
   }
 
   const dist = await du(join(ROOT, "dist"));
   console.log(`\ndist total        ${(dist / 1024).toFixed(1)} KB`);
 
-  if (onchainSize !== null) {
-    const raw = readFileSync(join(ROOT, "dist/onchain.min.js"));
+  let over = false;
+  for (const bd of built) {
+    const raw = readFileSync(join(ROOT, "dist", bd.out));
     const gz = gzipSync(raw, { level: 9 });
-    await writeFile(join(ROOT, "dist/onchain.min.js.gz"), gz);
+    await writeFile(join(ROOT, "dist", `${bd.out}.gz`), gz);
 
-    const pct = (gz.length / ONCHAIN_LIMIT) * 100;
-    console.log(`onchain.min.js    ${(onchainSize / 1024).toFixed(1)} KB raw`);
-    console.log(`onchain.min.js.gz ${(gz.length / 1024).toFixed(1)} KB stored  ` +
-      `(${pct.toFixed(0)}% of the ${ONCHAIN_LIMIT / 1024} KB budget)`);
+    const pct = (gz.length / bd.limit) * 100;
+    const pad = (t) => t.padEnd(20);
+    console.log(`\n${pad(bd.out)}${(raw.length / 1024).toFixed(1)} KB raw`);
+    console.log(`${pad(bd.out + ".gz")}${(gz.length / 1024).toFixed(1)} KB stored  ` +
+      `(${pct.toFixed(0)}% of the ${bd.limit / 1024} KB budget)`);
     console.log(`  SSTORE2 ${Math.ceil(gz.length / 24576)} chunk(s), ` +
       `~${((gz.length * 200) / 1e6).toFixed(1)}M gas once for the whole collection`);
 
-    if (gz.length > ONCHAIN_LIMIT) {
-      console.error(`\nover budget by ${((gz.length - ONCHAIN_LIMIT) / 1024).toFixed(1)} KB gzipped.\n` +
-        `Check that nothing pulled in labels.ts, the raster engine, or React.`);
-      process.exit(1);
+    if (gz.length > bd.limit) {
+      console.error(`\n${bd.out} over budget by ${((gz.length - bd.limit) / 1024).toFixed(1)} KB gzipped.\n${bd.hint}`);
+      over = true;
     }
-    if (onchainSize > RAW_WARN) {
-      console.warn(`\nnote: raw bundle is ${(onchainSize / 1024).toFixed(1)} KB. It compresses fine, but\n` +
+    if (raw.length > bd.rawWarn) {
+      console.warn(`\nnote: raw ${bd.out} is ${(raw.length / 1024).toFixed(1)} KB. It compresses fine, but\n` +
         `every viewer inflates it before the first frame — worth watching.`);
     }
   }
+  if (over) process.exit(1);
 }
 
 const exists = (p) => stat(p).then(() => true, () => false);

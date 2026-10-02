@@ -16,6 +16,11 @@ engine originally had 18 raster effects and 1,578 lines of pixel code; all of it
 was deleted, not ported. The project drifted into a JS pixel engine once — that
 is the specific failure this rule exists to prevent.
 
+This rule governs the artwork: `core/`, `svg/`, and everything the contract
+emits. `gpu/` draws that same artwork with shaders for `animation_url`, and is
+allowed to only because it decides nothing (see below). It is not a second
+place for effect logic, and an effect is never designed around it.
+
 **2. Everything in `core/` and `svg/` must be expressible in Solidity.**
 Integer arithmetic only, bounded loops, no float in any decision that reaches
 the output. Before adding anything: can this be written in Solidity within ~2 KB
@@ -39,9 +44,55 @@ loops, no floats in any decision that reaches the output. `core/rng.ts` and
 `svg/fmt.ts` are the whole mirrored numeric surface; keep them small, because
 every line has to be reproduced exactly in `patina-contracts`.
 
-`raster/` and `react/` are the exceptions — web only, never reached by
-`src/onchain.ts`. `scripts/build.mjs` enforces the on-chain bundle's size
-ceiling and fails rather than letting an oversized bundle through.
+`raster/`, `react/` and `gpu/` are the exceptions: web only, never reached
+by `src/onchain.ts`. `scripts/build.mjs` enforces the on-chain bundles' size
+ceilings and fails rather than letting an oversized bundle through.
+
+## `gpu/`: the animation_url renderer
+
+The SVG is the token's `image`. `animation_url` shows the same composition
+drawn on WebGPU (`dist/animation.min.js`, `mount()` in `src/animation.ts`):
+evaluated at the displayed size and frame rate instead of the 360 x 475 the
+SVG was tuned at. Viewers without WebGPU get the SVG, which is the artwork,
+not a degraded copy of it.
+
+**It decides nothing.** Which effects run comes from the solver. Where every
+drip, block, band, glyph and tile falls, every Lehmer draw, every number a
+parameter turns into, comes from the `plan*` functions in `svg/layers`,
+collected in `svg/plans.ts`. Each SVG layer is a plan plus an emitter that only
+formats it; each GPU paint (`gpu/layers`) is the same plan drawn. A number the
+GPU needs that a plan does not export goes into the plan, never into the paint.
+
+**It reproduces the SVG, including what looks like a compromise.** The lane
+look that drops the treatment chain, the lite `#srcT` gate at two or more chain
+stages, the ordering and the CRT re-parenting are how the token looks, so the
+GPU follows them. Rebuilding Frequency Mod from the chained picture "because
+the GPU can afford it" drew a different artwork. What the GPU adds is
+resolution and frame rate, never a different composition.
+
+**Chromium's behaviour is the reference, measured, not assumed.** Three things
+that are not in the spec text but are in every canonical render:
+`feGaussianBlur` is the spec's three-box approximation, a no-op below
+stdDeviation 0.8; `feTurbulence` sits half a unit past the pixel centre; and a
+colour matrix that writes alpha 0 premultiplies its colour away (Liquid Flow's
+sheen, Byte Bend's next-pixel bytes). `gpu/ops.ts`, `gpu/engine.ts` and the
+layers say where each one is honoured.
+
+**After changing a layer, change its paint, and look.** Plans are shared, so
+geometry follows automatically; anything the emitter does with the numbers
+(a new primitive, a different blend) has to be mirrored in the paint.
+
+```bash
+node scripts/gpu-compare.mjs --effect <key>               # SVG beside GPU, 1x and 3x
+node scripts/gpu-compare.mjs --token 12 --transfers 30    # a real composition
+node scripts/gpu-check.mjs                                # every effect + 16 tokens
+node scripts/animation-page.mjs --token 12 --transfers 30 # the animation_url page
+```
+
+These run WebGPU on SwiftShader in headless Chromium. That build cannot
+present a WebGPU canvas, and once one is configured every async GPU call fails,
+so the scripts draw through `snapshot()`. `gpu-check` fails on outliers; grain
+and sub-pixel CRT dots leave a floor at 1x, the composition has to match.
 
 ## Generated files — never edit
 
@@ -56,8 +107,8 @@ walks `def.params` in order, one PRNG draw per decision. Append, never reorder.
 
 ```bash
 npm run codegen     # presets/*.csv -> src/core/tables.ts, validates schema
-npm run build       # -> dist/, enforces the on-chain size budget
-npm test            # 28 tests: determinism, rendering, filter-chain wiring
+npm run build       # -> dist/, enforces the on-chain size budgets
+npm test            # 45 tests: determinism, rendering, filter-chain wiring, GPU wiring
 
 node scripts/compare.mjs dotScreen density 25,55,85   # one effect, by eye
 node scripts/preview.mjs --token 12                   # one piece, whole arc
@@ -77,4 +128,5 @@ cannot tell you an effect looks right. Every visual bug so far — displacement
 never receiving the image, halftone punching black holes, ASCII covering the
 whole frame — passed the tests and was found by rendering it and looking.
 
-Use `scripts/compare.mjs` before deciding a filter change is done.
+Use `scripts/compare.mjs` before deciding a filter change is done, and
+`scripts/gpu-compare.mjs` before deciding its GPU paint is.
