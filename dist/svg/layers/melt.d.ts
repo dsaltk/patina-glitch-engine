@@ -1,7 +1,5 @@
 import { type Layer, type PlanContext } from "../context.js";
-/** One drip: a rounded window the picture slides down inside. `i` is its
- *  index in the draw sequence (skipped drips leave gaps), `durN` and `delay`
- *  are seconds, and `delay` is negative to start mid-cycle. */
+export declare function stripRect(x0: number, y0: number, w: number, h: number, ox: number, oy: number, dx: number, dy: number): string;
 export interface MeltDrip {
     readonly i: number;
     readonly xLeft: number;

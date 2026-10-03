@@ -12,6 +12,7 @@
  */
 import { fx, ix, esc } from "../fmt.js";
 import { lehmer } from "../build.js";
+import { stripRect } from "./melt.js";
 import { SRC } from "../context.js";
 const CS = "abcdefghikmnoprstuvw0123456789";
 export function planMapCollage(ctx) {
@@ -167,7 +168,10 @@ const mapCollage = {
         let parts = "";
         plan.tiles.forEach(({ x0, y0, cw, ch, pxo, pyo, gdx, gdy, c2x, c2y, durN, begin, outline }, i) => {
             const clipId = ctx.id("m", i);
-            defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}"/></clipPath>`;
+            const stripId = ctx.id("s", i);
+            /* The strip each tile can ever show; see STRIPS in melt.ts. */
+            defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}"/></clipPath>` +
+                `<clipPath id="${stripId}">${stripRect(x0, y0, cw, ch, pxo, pyo, gdx, gdy)}</clipPath>`;
             parts +=
                 /* will-change, as the melt family carries. Without it these tiles are
                    not promoted, and Blink re-rasters them on the main thread every
@@ -204,7 +208,7 @@ const mapCollage = {
                      * The tile COUNT stays at 12 rather than going back to 26, so there
                      * are half as many untreated patches as there ever were, at half the
                      * filter cost of the original. */
-                    `<g${laneLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g>` +
+                    `<g clip-path="url(#${stripId})"><g${laneLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g></g>` +
                     `</g></g></g>`;
             if (outline) {
                 parts += `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>`;

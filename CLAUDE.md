@@ -17,9 +17,9 @@ was deleted, not ported. The project drifted into a JS pixel engine once — tha
 is the specific failure this rule exists to prevent.
 
 This rule governs the artwork: `core/`, `svg/`, and everything the contract
-emits. `gpu/` draws that same artwork with shaders for `animation_url`, and is
-allowed to only because it decides nothing (see below). It is not a second
-place for effect logic, and an effect is never designed around it.
+emits. `gpu/` draws that same composition with shaders for `animation_url`,
+and is allowed to only because it decides nothing (see below). It may draw
+each decision far better than a filter graph can; it never makes one.
 
 **2. Everything in `core/` and `svg/` must be expressible in Solidity.**
 Integer arithmetic only, bounded loops, no float in any decision that reaches
@@ -63,15 +63,24 @@ collected in `svg/plans.ts`. Each SVG layer is a plan plus an emitter that only
 formats it; each GPU paint (`gpu/layers`) is the same plan drawn. A number the
 GPU needs that a plan does not export goes into the plan, never into the paint.
 
-**It reproduces the SVG, including what looks like a compromise.** The lane
-look that drops the treatment chain, the lite `#srcT` gate at two or more chain
-stages, the ordering and the CRT re-parenting are how the token looks, so the
-GPU follows them. Rebuilding Frequency Mod from the chained picture "because
-the GPU can afford it" drew a different artwork. What the GPU adds is
-resolution and frame rate, never a different composition.
+**It draws the same piece at studio quality, not a copy of the SVG.** The
+first GPU paints ported every filter primitive one for one and matched the
+SVG to the 8-bit value, which made `animation_url` exactly as flat as
+`image`. That is no longer the goal. Each paint keeps its plan's decisions
+(effects, parameters, positions, durations, compositing order, the CRT
+re-parenting, the lane look and the `#srcT` gates) and is free in how it
+draws them: linear light and HDR, mip-pyramid bloom, curl and simplex noise
+that moves continuously in time, analytic antialiasing, codec-structured
+damage, and reading the image in the shader. `docs/gpu-studio.md` has the
+cross-cutting rules (linear light, no per-frame white noise, fine periodic
+structure evaluated per device pixel, integer-aligned corruption) and the
+research behind each effect; `gpu/hq.ts` has the shared toolkit. Judge a
+paint by eye with `scripts/gpu-sheet.mjs`, at its parameter extremes and on
+a real heavy token, not by its distance from the SVG.
 
-**Chromium's behaviour is the reference, measured, not assumed.** Three things
-that are not in the spec text but are in every canonical render:
+**Chromium's behaviour is the reference where a paint still reproduces a
+primitive.** Three things that are not in the spec text but are in every
+canonical render:
 `feGaussianBlur` is the spec's three-box approximation, a no-op below
 stdDeviation 0.8; `feTurbulence` sits half a unit past the pixel centre; and a
 colour matrix that writes alpha 0 premultiplies its colour away (Liquid Flow's
@@ -83,6 +92,9 @@ geometry follows automatically; anything the emitter does with the numbers
 (a new primitive, a different blend) has to be mirrored in the paint.
 
 ```bash
+node scripts/gpu-sheet.mjs                                # every effect alone, one sheet
+node scripts/gpu-sheet.mjs --effects "edgeGlow;edgeGlow@strength=100@color=magenta"
+node scripts/gpu-sheet.mjs --token 12 --transfers 3,15,40,90   # one piece's decay arc
 node scripts/gpu-compare.mjs --effect <key>               # SVG beside GPU, 1x and 3x
 node scripts/gpu-compare.mjs --token 12 --transfers 30    # a real composition
 node scripts/gpu-check.mjs                                # every effect + 16 tokens
@@ -91,8 +103,11 @@ node scripts/animation-page.mjs --token 12 --transfers 30 # the animation_url pa
 
 These run WebGPU on SwiftShader in headless Chromium. That build cannot
 present a WebGPU canvas, and once one is configured every async GPU call fails,
-so the scripts draw through `snapshot()`. `gpu-check` fails on outliers; grain
-and sub-pixel CRT dots leave a floor at 1x, the composition has to match.
+so the scripts draw through `snapshot()`. `CHROME=<path>` points them at a
+local Chromium when the bundled one is not installed. `gpu-check` measured
+distance from the SVG, which the studio paints deliberately leave behind:
+read its numbers as a smoke test for broken passes (validation errors, a
+black frame), not as a quality bar.
 
 ## Generated files — never edit
 
@@ -118,7 +133,19 @@ node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/Tables.sol
 node scripts/gen-fixtures-sol.mjs   # -> ../patina-contracts/test/fixtures/
 ```
 
-Then `cd ../patina-contracts && forge test`. The differential test is what makes
+Then `cd ../patina-contracts && forge test`.
+
+```bash
+# what the SVG costs to paint, in the full Chromium build (not the headless
+# shell, which hides filter cost): first raster, steady frames, layer memory
+node scripts/svg-perf.mjs --tokens 2,4,6,7 --transfers 80 --display 800 --layers
+node scripts/svg-perf.mjs --token 4 --transfers 80 --patch strips --diff   # try a markup patch, pixel-diff it
+```
+
+Measure on a real GPU: `GPU=1`, and under WSL `GALLIUM_DRIVER=d3d12` with
+`MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA` (or `Intel`, the machine to worry
+about). Without it Chromium rasterises on the CPU and every filter looks ten
+to a hundred times worse than it is. The differential test is what makes
 "both render the same thing" a fact rather than an intention.
 
 ## Judging a change

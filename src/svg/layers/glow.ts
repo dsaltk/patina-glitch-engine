@@ -139,9 +139,11 @@ const glowBloom: Layer = {
       `<feComposite in="SourceGraphic" in2="mask" operator="in" result="bright"/>`;
 
     const defs =
-      `<filter id="glowFilter" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">` +
+      /* Frame-sized, like the look filters: the halo past the edge is never
+         shown, and what lights the inside is inside. */
+      `<filter id="glowFilter" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">` +
       `${lumaMask}<feGaussianBlur in="bright" stdDeviation="${fx(r)}"/></filter>` +
-      `<filter id="glowFilterSharp" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%">` +
+      `<filter id="glowFilterSharp" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">` +
       `${lumaMask}<feGaussianBlur in="bright" stdDeviation="${fx(r * 0.4)}"/></filter>`;
 
     return {

@@ -104,8 +104,17 @@ export function buildSVG(opts) {
         return out;
     };
     const hasChain = chainParts.length > 0 || colourTransfer !== "";
+    /* The look filters' region: 124% x 120% of the frame. It was 160% x 120%.
+       The margin is not waste, which is what it looks like: Byte Bend and
+       Slit Scan slide the picture out past the edge, and a later stage pulls
+       it back, so without a margin those pixels come back black (measured:
+       slivers down the sides and bands where a section slid). But the slides
+       reach about 45 units, an eighth of the width, and 30% each side was
+       double that, evaluated per instance for output nothing reads. At 12%
+       the frame is pixel-identical within resampling noise (mean |diff|
+       under 2/255 across Extreme tokens) on 22% fewer pixels a pass. */
     if (hasChain) {
-        defs += `<filter id="glitchMain" color-interpolation-filters="sRGB" x="-30%" y="-10%" width="160%" height="120%">${renderChain("SourceGraphic")}</filter>`;
+        defs += `<filter id="glitchMain" color-interpolation-filters="sRGB" x="-12%" y="-10%" width="124%" height="120%">${renderChain("SourceGraphic")}</filter>`;
     }
     const mainFilter = hasChain ? ' filter="url(#glitchMain)"' : "";
     /* Melt / Drip, Melt Streams and Staircase paint their own copies of the
@@ -128,7 +137,7 @@ export function buildSVG(opts) {
                 `<feOffset in="lkB" dx="${fx(lbx, 1)}" dy="${fx(lby, 1)}" result="lkBo"/>` +
                 `<feBlend in="lkRo" in2="lkG" mode="screen" result="lkRG"/>` +
                 `<feBlend in="lkRG" in2="lkBo" mode="screen" result="lkRGB"/>`;
-        defs += `<filter id="glitchLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">` +
+        defs += `<filter id="glitchLook" x="-12%" y="-10%" width="124%" height="120%" color-interpolation-filters="sRGB">` +
             splitPrims +
             /* The same treatment chain, but starting from the channel-split result
                rather than SourceGraphic — otherwise it would reach past the split. */
@@ -164,7 +173,7 @@ export function buildSVG(opts) {
     const laneNeeded = ["meltDrip", "meltStreams", "staircase", "mapCollage"].some(on) ||
         (chainParts.length >= 2 && LAYERS.some((l) => l.samplesTreated === true && on(l.key)));
     if (lanePrims !== "" && laneNeeded) {
-        defs += `<filter id="laneLook" x="-30%" y="-10%" width="160%" height="120%" color-interpolation-filters="sRGB">${lanePrims}</filter>`;
+        defs += `<filter id="laneLook" x="-12%" y="-10%" width="124%" height="120%" color-interpolation-filters="sRGB">${lanePrims}</filter>`;
         laneLook = ' filter="url(#laneLook)"';
     }
     /* The picture as displayed, for layers that gate on image content.
