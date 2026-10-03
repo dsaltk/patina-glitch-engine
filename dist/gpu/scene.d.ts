@@ -14,6 +14,8 @@ export interface CompositionOptions {
     /** Restrict to these effects, as BuildOptions.only does. */
     readonly only?: readonly string[];
 }
+/** The GIF clock: frames a second. */
+export declare const GIF_FPS = 12;
 export declare class Composition implements Scene {
     readonly e: Engine;
     readonly effects: Effects;

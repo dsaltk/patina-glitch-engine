@@ -9,26 +9,78 @@
 import { planMapCollage, type MapMark } from "../../svg/plans.js";
 import { fx } from "../../svg/fmt.js";
 import { asWritten, cycle, discrete } from "../smil.js";
-import { composite } from "../ops.js";
 import { drawWindows, type Win } from "../windows.js";
 import { drawShapes, type Shape } from "../shapes.js";
 import type { TextRun } from "../glyphs.js";
 import type { PaintFactory, Scene } from "../paint.js";
 import { hexRGB } from "./common.js";
-import { bakeGrain8, pickGrain } from "./mask.js";
+import { HQ } from "../hq.js";
 
 const WHITE: [number, number, number] = [1, 1, 1];
 const RED = hexRGB("#e01030");
 
-/* The grain: feTurbulence in linearRGB, greyed and lifted, overlaid. Its
-   seed steps through eight fields every 0.55s; they are baked (t1, t2). */
-const GRAIN = pickGrain + /* wgsl */ `
+/* Collage as cut paper. The SVG lays tiles flat onto the frame, which
+   reads as a grid of windows. Paper cut out and pasted down sits ON the
+   picture: every tile casts a soft drop shadow (Evan Wallace's analytic
+   erf box shadow, offset down and right), its content is printed (a touch
+   of warm paper tint, a lifted black, a little tooth), and the whole sheet
+   carries fine grain that boils at 12 frames a second rather than
+   strobing. Tiles, outlines, labels and marks are the plan's.
+
+   Shadow: U[0] = (count, blur, opacity, 0); tiles as (x, y, w, h) in s0. */
+const SHADOW = HQ + /* wgsl */ `
+fn erf7(x: vec2f) -> vec2f {
+  let s = sign(x);
+  let a = abs(x);
+  var r = 1.0 + (0.278393 + (0.230389 + 0.078108 * (a * a)) * a) * a;
+  r *= r;
+  return s - s / (r * r);
+}
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
-  if (!inside(u)) { return base; }
-  let v = grainAt(t1, t2, i.pos, U[0].zw) * 0.6 + 0.2;
-  return sat4(overlayP(base, vec4f(toSRGB(vec3f(v)), 1.0) * U[0].x));
+  let n = i32(U[0].x);
+  let sg = U[0].y;
+  let off = vec2f(1.8, 2.8);
+  var sh = 0.0;
+  for (var k = 0; k < n; k++) {
+    let r = vec4f(s0[k * 4], s0[k * 4 + 1], s0[k * 4 + 2], s0[k * 4 + 3]);
+    let lo = r.xy + off;
+    let hi = r.xy + r.zw + off;
+    if (u.x < lo.x - 3.0 * sg || u.y < lo.y - 3.0 * sg || u.x > hi.x + 3.0 * sg || u.y > hi.y + 3.0 * sg) { continue; }
+    let q = 0.5 + 0.5 * (erf7((hi - u) / (sg * 1.4142)) - erf7((lo - u) / (sg * 1.4142)));
+    let a = (q.x - 0.5) * (q.y - 0.5) * 4.0;
+    sh = max(sh, sat(a));
+  }
+  let lb = toLin(base);
+  return toEnc(vec4f(lb.rgb * (1.0 - sh * U[0].z), lb.a));
+}`;
+
+/* Print the tile layer (t1) over the frame: paper tint and tooth on the
+   tiles only, then the fine grain over everything. */
+const PRINT = HQ + /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let u = user(i.pos);
+  let base = textureLoad(t0, vec2i(i.pos.xy), 0);
+  var t = at(t1, u);
+  if (t.a > 0.0) {
+    let c = unpremul(t);
+    var l = lin3(c.rgb);
+    l = l * vec3f(0.97, 0.95, 0.9) + vec3f(0.012, 0.011, 0.01);
+    l *= 0.96 + 0.04 * snoise(vec3f(u * 1.3, 2.0));
+    t = vec4f(enc3(l) * t.a, t.a);
+  }
+  var o = overP(base, t);
+  if (U[0].x > 0.0) {
+    let fr = floor(F.time * 12.0);
+    let gp = floor(i.pos.xy / max(1.0, F.k * 0.45));
+    let g = h21(gp + fr * 31.0) + h21(gp * 1.7 + fr * 17.0 + 3.0) - 1.0;
+    let lo = toLin(o);
+    let L = lumL(lo.rgb);
+    let amp = U[0].x * 2.2 * sqrt(sat(L * (1.0 - L)) + 0.02);
+    o = toEnc(vec4f(max(vec3f(0.0), lo.rgb * (1.0 + g * amp)), lo.a));
+  }
+  return o;
 }`;
 
 type Batch =
@@ -39,7 +91,6 @@ type Batch =
 const mapCollage: PaintFactory = (key, s0) => {
   const plan = planMapCollage(s0.ctx);
   const { sw, sh } = s0.ctx;
-  const grainSlots = [4, 9, 14, 19, 24, 29, 34, 39].map((sd) => s0.noise.slot(sd));
   const tiles = plan.tiles.map((t) => ({ ...t, dur: asWritten(t.durN, 1), start: asWritten(t.begin, 1) }));
 
   /** The layer's contents at time t, as ordered batches. */
@@ -118,14 +169,15 @@ const mapCollage: PaintFactory = (key, s0) => {
   };
 
   const animated = tiles.length > 0 || plan.marks !== null;
-  let grain: [GPUTexture, GPUTexture] | null = null;
-  const bake = (s: Scene) => (grain ??= bakeGrain8(s.e, grainSlots, 0.9, 2, true));
+  const rects = new Float32Array(Math.max(1, tiles.length) * 4);
+  tiles.forEach((tl, i) => rects.set([tl.x0, tl.y0, tl.cw, tl.ch], i * 4));
+  let rectBuf: GPUBuffer | null = null;
 
   return {
     key,
     animated,
     inner: false,
-    prepare(s) { if (plan.marks) bake(s); },
+    prepare(s) { rectBuf ??= s.e.storage(rects); },
     draw(s: Scene, t, base) {
       const e = s.e;
       const layer = e.take();
@@ -137,20 +189,18 @@ const mapCollage: PaintFactory = (key, s0) => {
         first = false;
       }
       if (first) e.run({ key: "clear", code: "@fragment fn fs(i: VO) -> @location(0) vec4f { return vec4f(0.0); }", target: layer });
-      let out = e.take();
-      composite(e, base, layer, "over", 1, out);
+      rectBuf ??= e.storage(rects);
+      const shaded = e.take();
+      e.run({ key: "mapShadow", code: SHADOW, textures: [base], storage: [rectBuf], target: shaded,
+        uniforms: [tiles.length, 2.2, 0.42, 0] });
+      const out = e.take();
+      e.run({ key: "mapPrint", code: PRINT, textures: [shaded, layer], target: out,
+        uniforms: [plan.marks ? Number(fx(plan.grainOp)) : 0, 0, 0, 0] });
+      e.release(shaded);
       e.release(layer);
-      if (plan.marks) {
-        const g = e.take();
-        const [ga, gb] = bake(s);
-        const k = discrete(cycle(t, 0.55) ?? 0, [0, 1, 2, 3, 4, 5, 6, 7]);
-        e.run({ key: "mapGrain", code: GRAIN, textures: [out, ga, gb], uniforms: [Number(fx(plan.grainOp)), 0, k >= 4 ? 1 : 0, k % 4], target: g });
-        e.release(out);
-        out = g;
-      }
       return out;
     },
-    dispose() { grain?.forEach((g) => g.destroy()); grain = null; },
+    dispose() { rectBuf?.destroy(); rectBuf = null; },
   };
 };
 

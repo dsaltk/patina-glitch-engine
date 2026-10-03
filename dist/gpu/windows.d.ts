@@ -14,6 +14,10 @@ export interface Win {
     readonly oy?: number;
     readonly wrapX?: number;
     readonly wrapY?: number;
+    /** Codec damage the window decodes with (see CODEC), and its hash. 0 is
+     *  a plain copy, which is all the SVG can do. */
+    readonly mode?: number;
+    readonly hash?: number;
 }
 export declare function packWindows(wins: readonly Win[]): Float32Array<ArrayBuffer>;
 /** Paint `wins` in order over `target`. `fromSource` samples the artwork

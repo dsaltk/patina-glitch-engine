@@ -45,6 +45,9 @@ export async function createRenderer(canvas, opts) {
     const comp = new Composition(e, opts);
     const maxPx = opts.maxPixels ?? 2048 * 2048;
     const maxDim = device.limits.maxTextureDimension2D;
+    const lofi = opts.lofi ?? 2;
+    /* The output size, which the internal frame is blown up to. */
+    let outW = 0, outH = 0;
     let raf = 0;
     let t0 = 0;
     const r = {
@@ -57,13 +60,19 @@ export async function createRenderer(canvas, opts) {
                 W = Math.max(1, Math.floor(W * fit));
                 H = Math.max(1, Math.round((W * opts.height) / opts.width));
             }
-            if (W === e.W && H === e.H)
+            if (W === outW && H === outH)
                 return;
+            outW = W;
+            outH = H;
             if (canvas) {
                 canvas.width = W;
                 canvas.height = H;
             }
-            e.resize(W, H);
+            const iw = lofi > 0 ? Math.min(W, Math.round(opts.width * lofi)) : W;
+            const ih = Math.max(1, Math.round((iw * opts.height) / opts.width));
+            if (iw === e.W && ih === e.H)
+                return;
+            e.resize(iw, ih);
             comp.invalidate();
         },
         render(t) {
@@ -76,22 +85,23 @@ export async function createRenderer(canvas, opts) {
         async snapshot(t) {
             if (!e.W)
                 r.resize(canvas?.width ?? opts.width);
-            const target = e.texture(e.W, e.H, "rgba8unorm");
+            const W = outW, H = outH;
+            const target = e.texture(W, H, "rgba8unorm");
             comp.render(t, target);
-            const row = Math.ceil((e.W * 4) / 256) * 256;
-            const buf = device.createBuffer({ size: row * e.H, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+            const row = Math.ceil((W * 4) / 256) * 256;
+            const buf = device.createBuffer({ size: row * H, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
             const enc = device.createCommandEncoder();
-            enc.copyTextureToBuffer({ texture: target }, { buffer: buf, bytesPerRow: row }, [e.W, e.H]);
+            enc.copyTextureToBuffer({ texture: target }, { buffer: buf, bytesPerRow: row }, [W, H]);
             device.queue.submit([enc.finish()]);
             await buf.mapAsync(GPUMapMode.READ);
             const src = new Uint8Array(buf.getMappedRange());
-            const data = new Uint8ClampedArray(e.W * e.H * 4);
-            for (let y = 0; y < e.H; y++)
-                data.set(src.subarray(y * row, y * row + e.W * 4), y * e.W * 4);
+            const data = new Uint8ClampedArray(W * H * 4);
+            for (let y = 0; y < H; y++)
+                data.set(src.subarray(y * row, y * row + W * 4), y * W * 4);
             buf.unmap();
             buf.destroy();
             target.destroy();
-            return { width: e.W, height: e.H, data };
+            return { width: W, height: H, data };
         },
         start() {
             if (raf)

@@ -9,6 +9,10 @@ export interface RendererOptions extends CompositionOptions {
     /** A device to share: a gallery drawing several pieces wants one, not
      *  one per canvas. Not destroyed by `destroy()` when passed in. */
     readonly device?: GPUDevice;
+    /** Internal render pixels per artwork pixel. The frame is drawn at this
+     *  resolution and blown up with hard pixels: the lo-fi, GIF look is the
+     *  point, not a cost saving. Default 2; 0 renders at full display size. */
+    readonly lofi?: number;
 }
 export interface GpuRenderer {
     /** Size the render target in device pixels. The artwork's aspect ratio is

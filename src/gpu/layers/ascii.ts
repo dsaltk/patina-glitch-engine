@@ -12,6 +12,7 @@ import { asWritten, cycle, linear } from "../smil.js";
 import type { PaintFactory, Scene } from "../paint.js";
 import type { Atlas } from "../glyphs.js";
 import { hexRGB } from "./common.js";
+import { HQ } from "../hq.js";
 
 /* feFuncR type="table" over 16 entries, the interpolating kind. Tables live
    in U from `at`, four entries per vec4. */
@@ -92,13 +93,51 @@ const REGION = TABLE + /* wgsl */ `
   return vec4f(m, m, m, 1.0);
 }`;
 
-/* The group over the frame: field, twinklers, all through the region. */
-const PLACE = /* wgsl */ `
+/* The group over the frame: a terminal breaking.
+
+   Glyphs laid politely over a painting are a tech demo. Here the region is
+   cut hard, cell by cell (in or out, nothing soft), and inside it the
+   picture is all but blacked out, as if the screen dropped to text mode.
+   The glyphs carry the picture's colour crushed and pushed, with no glow.
+   And the terminal is unstable: on glitch frames (held for two, rate set by
+   Flicker) some rows of characters jump sideways by whole cells, and now
+   and then a row flashes inverted, colour ground under black letters.
+   U[0] = (backdrop rgb, flicker), U[1] = (cell w, cell h, 0, 0). */
+const PLACE = HQ + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
-  let g = overP(at(t1, u), at(t2, u));
-  return overP(base, g * at(t3, u).r);
+  let cw = U[1].x;
+  let ch = U[1].y;
+  let fl = U[0].w;
+  let fh = floor(F.time * 6.0);
+  let row = floor(u.y / ch);
+  /* Row slips, on glitch frames only. */
+  var q = u;
+  let glitch = h11(fh * 4.1 + 2.0) < 0.15 + 0.5 * fl;
+  if (glitch && h11(row * 1.37 + fh * 7.7) < 0.08 + 0.25 * fl) {
+    q.x = q.x + floor((h11(row * 3.3 + fh) - 0.5) * 12.0) * cw;
+    q.x = q.x - floor(q.x / F.user.x) * F.user.x;
+  }
+  /* The region, decided per cell. */
+  let cc = (floor(q / vec2f(cw, ch)) + 0.5) * vec2f(cw, ch);
+  /* Averaged over the neighbouring cells first, so the terminal arrives
+     in solid blocks rather than a checkerboard of single cells. */
+  var rs = 0.0;
+  for (var j = 0; j < 9; j++) {
+    let o = vec2f(f32(j % 3) - 1.0, f32(j / 3) - 1.0) * vec2f(cw * 2.0, ch);
+    rs += at(t3, cc + o).r;
+  }
+  let r = step(0.5, rs / 9.0);
+  if (r <= 0.0) { return base; }
+  let g = overP(at(t1, q), at(t2, q));
+  let gu = unpremul(g);
+  var ink = sat3(saturateM(gu.rgb, 1.8) * 1.25 + 0.06);
+  let ground = mix(U[0].xyz * 0.6, unpremul(base).rgb, 0.12);
+  var col = mix(ground, ink, g.a);
+  let inv = glitch && h11(row * 5.9 + fh * 3.1) < 0.03 + 0.06 * fl;
+  if (inv) { col = mix(ink * 0.9 + 0.1, vec3f(0.02), g.a); }
+  return vec4f(col, 1.0);
 }`;
 
 const dotScreen: PaintFactory = (key, s0) => {
@@ -150,7 +189,7 @@ const dotScreen: PaintFactory = (key, s0) => {
 
   return {
     key,
-    animated: glyphRuns.length > 0,
+    animated: true,
     inner: false,
     prepare(s) { if (!field) build(s); },
     draw(s, t, base) {
@@ -162,7 +201,9 @@ const dotScreen: PaintFactory = (key, s0) => {
         opacity: linear(cycle(t, g.dur, g.begin) ?? 0, [0, 1, 0, 1, 0], [0, 0.25, 0.5, 0.75, 1]),
       })), tw, true);
       const out = e.take();
-      e.run({ key: "asciiPlace", code: PLACE, textures: [base, field!, tw, mask!], target: out });
+      const flicker = (s.effects.dotScreen?.params.flicker as number ?? 50) / 100;
+      e.run({ key: "asciiPlace3", code: PLACE, textures: [base, field!, tw, mask!], target: out,
+        uniforms: [...hexRGB(BACKDROP), flicker, p.cellW, p.cellH, 0, 0] });
       e.release(tw);
       return out;
     },

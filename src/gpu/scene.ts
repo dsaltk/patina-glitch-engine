@@ -31,6 +31,7 @@ import { NoiseBank } from "./turbulence.js";
 import { Glyphs } from "./glyphs.js";
 import { lookSetup, type LookSetup } from "./look.js";
 import { PAINTS } from "./layers/index.js";
+import { HQ } from "./hq.js";
 import type { Paint, Scene } from "./paint.js";
 
 export interface CompositionOptions {
@@ -59,15 +60,41 @@ const OVER = /* wgsl */ `
   return overP(at(t0, u), at(t1, u));
 }`;
 
-/* To the canvas, with a whisper of dither so 16-bit gradients (bloom tails,
-   glow halos) do not band on the way down to 8 bits. */
-const PRESENT = /* wgsl */ `
-fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+/* To the canvas, through the GIF.
+
+   The look is XCOPY's, not a render engine's: the frame is drawn at a low
+   internal resolution and blown up with hard pixels, and colour is crushed
+   to a handful of levels per channel through a 4 x 4 ordered dither, so
+   gradients turn to grit. The crush belongs to the damage, so it is applied
+   only when at least one effect is on: an untouched token is the artwork,
+   shown clean.
+
+   Nothing here animates. It used to tear slices and flash the frame
+   inverted on its own clock, which put glitches on a token with every
+   effect off: the renderer deciding something, which it must not. Every
+   tear, flicker and stutter now comes from an effect's plan.
+   U[0] = (target w, target h, crush on). */
+const PRESENT = HQ + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
-  let c = textureLoad(t0, vec2i(i.pos.xy), 0);
-  let d = (hash(i.pos.xy + F.time) - 0.5) / 255.0;
-  return vec4f(sat3(c.rgb + d), 1.0);
+  let isz = vec2f(textureDimensions(t0));
+  let p = floor(i.pos.xy / U[0].xy * isz);
+  var c = textureLoad(t0, vec2i(p), 0).rgb;
+  if (U[0].z < 0.5) { return vec4f(sat3(c), 1.0); }
+  /* Crush: deep blacks, a hard S. */
+  c = sat3((c - 0.035) * 1.07);
+  c = c * c * (3.0 - 2.0 * c) * 0.35 + c * 0.65;
+  /* Ordered dither into a few levels a channel. */
+  let bx = u32(p.x) & 3u;
+  let by = u32(p.y) & 3u;
+  var bm = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  let th = (bm[by * 4u + bx] + 0.5) / 16.0;
+  let L = 6.0;
+  c = floor(c * (L - 1.0) + th) / (L - 1.0);
+  return vec4f(sat3(c), 1.0);
 }`;
+
+/** The GIF clock: frames a second. */
+export const GIF_FPS = 12;
 
 export class Composition implements Scene {
   readonly e: Engine;
@@ -210,6 +237,9 @@ export class Composition implements Scene {
   /** Render the frame at time `t` seconds into `target`. */
   render(t: number, target: GPUTexture): void {
     const e = this.e;
+    /* Time comes in GIF frames: everything steps, nothing glides. */
+    const frame = Math.floor(t * GIF_FPS);
+    t = frame / GIF_FPS;
     e.begin({ time: t });
     if (!this.prepared) this.prepare();
     let acc = this.prefix!;
@@ -220,7 +250,7 @@ export class Composition implements Scene {
       if (out !== acc && acc !== this.prefix) e.release(acc);
       acc = out;
     }
-    e.run({ key: "present", code: PRESENT, textures: [acc], target });
+    e.run({ key: "present3", code: PRESENT, textures: [acc], target, uniforms: [target.width, target.height, this.paints.length > 0 ? 1 : 0] });
     if (acc !== this.prefix) e.release(acc);
     e.end();
   }

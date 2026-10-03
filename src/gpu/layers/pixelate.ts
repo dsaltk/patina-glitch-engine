@@ -11,6 +11,7 @@ import { asWritten, cycle, discrete } from "../smil.js";
 import { blur, COVERAGE } from "../ops.js";
 import type { PaintFactory, Scene } from "../paint.js";
 import { halftoneUniforms } from "./raster.js";
+import { HQ } from "../hq.js";
 
 const LUMA = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
@@ -31,7 +32,7 @@ const DIFF = /* wgsl */ `
 
 /* U[0] = (block, dot, cut, gain), U[1] = (tint rgb, tinted), U[2] = (zone,
    bw, bh, cols), U[3] = (halftone on, rows, 0, 0), then Halftone's rects. */
-const FINAL = COVERAGE + /* wgsl */ `
+const FINAL = COVERAGE + HQ + /* wgsl */ `
 fn keep(u: vec2f) -> f32 {
   if (U[3].x < 0.5) { return 1.0; }
   let n = i32(U[4].w);
@@ -64,13 +65,39 @@ fn zone(u: vec2f) -> f32 {
   let cell = floor(u / block);
   let o = cell * block;
   let d = unpremul(at(t2, o + dt + 1.0));
-  let g = sat(U[0].w * d.r - U[0].z) * d.a;
-  var m = atN(t1, o + dt + 0.5);
+  /* Binary per cell: a cell is mosaic or it is not. The SVG's detail
+     score alone passes nearly every cell of dense line art, so it is
+     combined with a slow clustered field and cut so roughly Coverage of the
+     frame goes: the mosaic arrives in patches, busiest first. */
+  let detail = sat(U[0].w * d.r - U[0].z) * d.a;
+  let cl = smoothstep(0.22, 0.78, 0.5 + 0.7 * fbm3(vec3f((cell + 0.5) * block / 70.0, U[3].z), 2));
+  let g = step(U[3].w, 0.3 * detail + 0.7 * cl);
+  /* The cell's colour is its mean (a 3 x 3 box over the cell), not one
+     sample, so the mosaic never aliases against the art. */
+  var m = vec4f(0.0);
+  for (var j = 0; j < 9; j++) {
+    let q = o + (vec2f(f32(j % 3), f32(j / 3)) + 0.5) * block / 3.0;
+    m += at(t1, q);
+  }
+  m /= 9.0;
   if (U[1].w > 0.5) {
     let c = unpremul(m);
     m = premul(vec4f(sat3(vec3f(luma(c.rgb)) * U[1].xyz), c.a));
   }
-  var layer = m * g;
+  /* A reduced palette, ordered-dithered on half-cell sub-squares: the
+     dither is part of the mosaic's texture, crisp at any size. */
+  let sub = floor((u - o) / (block * 0.5));
+  let bi = (u32(sub.x) & 1u) + 2u * (u32(sub.y) & 1u) + 4u * (u32(cell.x) & 1u) + 8u * (u32(cell.y) & 1u);
+  var bm = array<f32, 16>(0.0, 8.0, 12.0, 4.0, 2.0, 10.0, 14.0, 6.0, 3.0, 11.0, 15.0, 7.0, 1.0, 9.0, 13.0, 5.0);
+  let th = ((bm[bi] + 0.5) / 16.0 - 0.5) * 0.7;
+  let uc = unpremul(m);
+  let lv = 6.0;
+  let qc = floor(uc.rgb * lv + 0.5 + th) / lv;
+  /* A faint bevel: each cell reads as a tile. */
+  let lc = (u - o) / block;
+  let bev = 1.0 + 0.07 * (1.0 - smoothstep(0.0, 0.12, min(lc.x, lc.y))) - 0.08 * (1.0 - smoothstep(0.0, 0.12, min(1.0 - lc.x, 1.0 - lc.y)));
+  m = premul(vec4f(sat3(qc * bev), uc.a));
+  var layer = m * g * rectCov(u, vec4f(o, block, block));
   let cols = i32(U[2].w);
   /* The flicker grid is whole cells only; the margin past it never snaps. */
   var f = 0.0;
@@ -114,7 +141,10 @@ const pixelate: PaintFactory = (key, s0) => {
       p.block, p.dot, asWritten(p.cut / 100), DETAIL_GAIN,
       ...tint,
       ZONES[p.zone] ?? 0, p.bw, p.bh, cols,
-      s.on("halftoneRegions") ? 1 : 0, rows, 0, 0,
+      s.on("halftoneRegions") ? 1 : 0, rows, (s.effects.pixelate?.params.seed as number ?? 7) * 1.37,
+      /* coverage 10..45 -> roughly 14..63% of the busy cells: the cut on
+         0.3 detail + 0.7 cluster that lets that share through. */
+      0.3 + 0.7 * (1 - Math.min(0.95, 1.4 * ((s.effects.pixelate?.params.coverage as number ?? 35) / 100))),
       ...ht,
     ];
   };

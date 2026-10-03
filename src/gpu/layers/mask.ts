@@ -9,6 +9,7 @@ import type { PaintFactory, Scene } from "../paint.js";
 import type { Engine } from "../engine.js";
 import { bakeField } from "../ops.js";
 import { hexRGB } from "./common.js";
+import { HQ } from "../hq.js";
 
 /* Noise Mask: where the cut passes, an opaque dark wash with the picture's
    own colours boosted into film grain on top. The grain's seed steps through
@@ -41,58 +42,137 @@ fn grainAt(a: texture_2d<f32>, b: texture_2d<f32>, pos: vec4f, which: vec2f) -> 
   return v[i32(which.y)];
 }`;
 
-const NOISE = pickGrain + /* wgsl */ `
+/* Noise Mask as a mezzotint.
+
+   The SVG fills the cut with a dark wash and lays the picture's boosted
+   colours over it through a turbulence speckle that steps through eight
+   fields. The idea is right (the region is rebuilt out of grain) but the
+   grain is lattice noise and the cut follows every pixel. Here the region is
+   rebuilt as a stipple: smooth value-noise grain, sized in art pixels (Grain
+   is its size, never under 1.5 device pixels so it never fizzes), inked
+   where the grain clears a level. As in the SVG the region is REPLACED by
+   a near-black ground and the picture survives only in the specks, so the
+   density is Amount's (sparse at low amounts, as the SVG's speckle cut
+   is), nudged by the picture's brightness so the specks still hold some
+   tone. The dots carry the picture's colour, boosted. The gate is the SVG's
+   luminance cut, softened over a few art pixels so the region has an edge
+   rather than a pixel staircase, and the grain re-rolls 12 times a second,
+   film's boil rather than a strobe. */
+const NOISE = HQ + /* wgsl */ `
+fn vnoise(p: vec2f, s: f32) -> f32 {
+  let i = floor(p);
+  let f = p - i;
+  let w = f * f * (3.0 - 2.0 * f);
+  let a = h21(i + s);
+  let b = h21(i + vec2f(1.0, 0.0) + s);
+  let c = h21(i + vec2f(0.0, 1.0) + s);
+  let d = h21(i + vec2f(1.0, 1.0) + s);
+  return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+}
+fn cutAt(u: vec2f) -> f32 {
+  let gt = unpremul(at(t1, u));
+  let cut = sat3(gt.rgb * U[0].x + U[0].y);
+  return dot(cut, vec3f(0.2125, 0.7154, 0.0721)) * gt.a;
+}
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
+  let gs = max(U[0].z, 1.5 / F.k);
+  let fr = floor(F.time * 12.0);
+  let q = u / gs + h22(vec2f(fr, 3.0)) * 97.0;
+  let n = 0.6 * vnoise(q, fr * 1.7) + 0.4 * vnoise(q * 2.03 + 11.0, fr * 2.9);
+  /* fwidth before any branch: derivatives need uniform control flow. */
+  let aa = fwidth(n) * 0.9 + 1e-4;
   if (!inside(u)) { return base; }
-  let gt = unpremul(at(t1, u));
-  let cut = sat3(gt.rgb * U[0].x + U[0].y);
-  let m = dot(cut, vec3f(0.2125, 0.7154, 0.0721)) * gt.a;
+  /* The cut, averaged over a small disc and re-sharpened: an edge, not a
+     staircase. */
+  var m = cutAt(u) * 0.4;
+  let r = 1.2;
+  m += (cutAt(u + vec2f(r, 0.0)) + cutAt(u - vec2f(r, 0.0)) + cutAt(u + vec2f(0.0, r)) + cutAt(u - vec2f(0.0, r))) * 0.15;
+  m = smoothstep(0.25, 0.75, m);
   if (m <= 0.0) { return base; }
-  let spk = sat(14.0 * grainAt(t3, t4, i.pos, U[1].xy) + U[0].w);
   let gf = unpremul(at(t2, u));
-  let boosted = premul(vec4f(sat3(gf.rgb * 2.0 + 0.13), gf.a)) * spk;
-  let layer = overP(vec4f(8.0 / 255.0, 8.0 / 255.0, 12.0 / 255.0, 1.0), boosted);
-  return overP(base, layer * m);
+  let L = luma(gf.rgb);
+  let level = 1.0 - sat(U[0].w + 0.25 * (L - 0.5));
+  let dt = smoothstep(level - aa, level + aa, n);
+  let ink = sat3(gf.rgb * 1.5 + 0.08);
+  let ground = vec3f(8.0, 8.0, 12.0) / 255.0;
+  let col = mix(ground, ink, dt);
+  return overP(base, vec4f(col, 1.0) * m);
 }`;
-
-const SEEDS = [1, 3, 5, 7, 9, 11, 13, 15];
 
 const noiseMask: PaintFactory = (key, s0) => {
   const p = planNoiseMask(s0.ctx);
-  const slots = SEEDS.map((sd) => s0.noise.slot(sd));
-  let grain: [GPUTexture, GPUTexture] | null = null;
-  const bake = (s: Scene) => (grain ??= bakeGrain8(s.e, slots, asWritten(p.freqT / 1000, 3), 2, false));
   return {
     key,
     animated: true,
     inner: false,
-    prepare: bake,
-    draw(s, t, base) {
-      const [ga, gb] = bake(s);
-      const k = discrete(cycle(t, 0.63) ?? 0, [0, 1, 2, 3, 4, 5, 6, 7]);
+    draw(s, _t, base) {
       const out = s.e.take();
+      /* freqT 350..1400 thousandths of a cycle per unit -> grain of
+         2.9..0.7 art px. Amount biases the stipple's density. */
+      const gs = 1000 / p.freqT;
       s.e.run({
-        key: "noiseMask", code: NOISE, textures: [base, s.gateT, s.gateFull, ga, gb], target: out,
-        uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), 0, asWritten(p.aIntH / 100), k >= 4 ? 1 : 0, k % 4, 0, 0],
+        key: "noiseMask2", code: NOISE, textures: [base, s.gateT, s.gateFull], target: out,
+        /* amount 0..1 -> a speck density of about 8..55%. */
+        uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), gs, 0.08 + 0.47 * p.amount],
       });
       return out;
     },
-    dispose() { grain?.forEach((g) => g.destroy()); grain = null; },
   };
 };
 
 /* Blue Screen: the stop screen, shown where the picture's luma falls past a
    hard cut. The screen itself is drawn per frame: its cursor blinks. */
-const BLUE = /* wgsl */ `
+/* The screen breaks through in text mode. A stop screen is an 80 x 25
+   character display, so the cut is taken per character cell (the cell's
+   average luma, from five taps), not per pixel: the crash arrives in
+   blocks of text cells, as a framebuffer fails. Cells near the threshold
+   are dithered by a 4x4 Bayer matrix on the cell grid, so the boundary is
+   ragged and digital instead of a contour. The fill bleeds a little to the
+   right and its edge picks up a faint chroma delay, so the blue sits IN
+   the video signal rather than pasted over it. U[0] = (slope, icept,
+   cell w, cell h). */
+const BLUE = HQ + /* wgsl */ `
+fn cellCut(c: vec2f) -> f32 {
+  let cw = U[0].zw;
+  let o = c * cw;
+  var l = 0.0;
+  l += luma(unpremul(at(t1, o + cw * vec2f(0.5, 0.5))).rgb) * 0.4;
+  l += luma(unpremul(at(t1, o + cw * vec2f(0.2, 0.25))).rgb) * 0.15;
+  l += luma(unpremul(at(t1, o + cw * vec2f(0.8, 0.25))).rgb) * 0.15;
+  l += luma(unpremul(at(t1, o + cw * vec2f(0.2, 0.75))).rgb) * 0.15;
+  l += luma(unpremul(at(t1, o + cw * vec2f(0.8, 0.75))).rgb) * 0.15;
+  return sat(l * U[0].x + U[0].y);
+}
+fn bayer(c: vec2f) -> f32 {
+  let x = u32(c.x) & 3u;
+  let y = u32(c.y) & 3u;
+  var m = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  return (m[y * 4u + x] + 0.5) / 16.0;
+}
+fn cellOn(c: vec2f) -> f32 {
+  let v = cellCut(c);
+  return step(bayer(c), smoothstep(0.2, 0.8, v));
+}
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
   if (!inside(u)) { return base; }
-  let l = luma(unpremul(at(t1, u)).rgb);
-  let m = dot(vec3f(sat(l * U[0].x + U[0].y)), vec3f(0.2125, 0.7154, 0.0721));
-  return overP(base, at(t2, u) * m);
+  let cw = U[0].zw;
+  let c = floor(u / cw);
+  let f = u / cw - c;
+  let m0 = cellOn(c);
+  /* Bleed: the cell to the left spills a short way into this one. */
+  let left = cellOn(c - vec2f(1.0, 0.0));
+  let bleed = left * (1.0 - smoothstep(0.0, 0.35, f.x)) * 0.55;
+  let m = max(m0, bleed);
+  if (m <= 0.0) { return base; }
+  var scr = at(t2, u);
+  /* The edge's chroma delay: red lags behind the blue. */
+  let edge = abs(m0 - left) * (1.0 - smoothstep(0.0, 0.25, f.x));
+  scr = vec4f(scr.r * (1.0 - edge * 0.6), scr.g, min(1.0, scr.b + edge * 0.15), scr.a);
+  return overP(base, scr * m);
 }`;
 
 const SCREEN = /* wgsl */ `
@@ -142,8 +222,10 @@ const blueScreen: PaintFactory = (key, s0) => {
         ], screen);
       }
       const out = e.take();
-      e.run({ key: "blueScreen", code: BLUE, textures: [base, s.gateT, screen], target: out,
-        uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3))] });
+      /* Text cells: the stop screen's own character size. */
+      const fs = p.text ? p.text.fs : Math.max(6, s.ctx.sw * 0.0245);
+      e.run({ key: "blueScreen2", code: BLUE, textures: [base, s.gateT, screen], target: out,
+        uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), fs * 0.6, fs * 1.1] });
       e.release(screen);
       return out;
     },

@@ -99,12 +99,14 @@ async function renderInPage({ spec, image, W, H, t, scale }) {
   box.style.cssText = "display:flex;gap:8px;align-items:flex-start;padding:8px;background:#222";
   document.body.appendChild(box);
 
-  const svgHost = document.createElement("div");
-  svgHost.innerHTML = P.buildSVG({ image, width: W, height: H, effects, only });
-  box.appendChild(svgHost);
-  const svg = svgHost.querySelector("svg");
-  svg.pauseAnimations();
-  svg.setCurrentTime(t);
+  if (!spec.gpuOnly) {
+    const svgHost = document.createElement("div");
+    svgHost.innerHTML = P.buildSVG({ image, width: W, height: H, effects, only });
+    box.appendChild(svgHost);
+    const svg = svgHost.querySelector("svg");
+    svg.pauseAnimations();
+    svg.setCurrentTime(t);
+  }
 
   if (spec.svgHi) {
     const hi = document.createElement("div");
@@ -135,13 +137,13 @@ async function renderInPage({ spec, image, W, H, t, scale }) {
     r.destroy();
   };
   const t0 = performance.now();
-  await mk(W);
+  if (!spec.gpuOnly) await mk(W);
   const t1 = performance.now();
-  if (scale > 1) await mk(W * scale);
+  if (scale > 1 || spec.gpuOnly) await mk(Math.round(W * scale));
   return { on, effects: Object.fromEntries(on.map((k) => [k, effects[k].params])), ms1: Math.round(t1 - t0), msN: Math.round(performance.now() - t1) };
 }
 
-export async function openHarness({ scale = 3, svgHi = false } = {}) {
+export async function openHarness({ scale = 3, svgHi = false, gpuOnly = false } = {}) {
   const [bundle, image] = await Promise.all([
     /* With the same shader squeeze the bundles get, so what is compared is
        what ships. */
@@ -150,13 +152,14 @@ export async function openHarness({ scale = 3, svgHi = false } = {}) {
   ]);
   const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222}</style><body><script>${bundle.outputFiles[0].text}</script>`;
   const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html"); r.end(html); }).listen(0);
-  const exe = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
+  /* CHROME=<path> picks a browser when the bundled one is not installed. */
+  const exe = process.env.CHROME ?? "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
   const browser = await chromium.launch({
     headless: true,
     executablePath: existsSync(exe) ? exe : undefined,
     args: ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-unsafe-swiftshader"],
   });
-  const page = await browser.newPage({ viewport: { width: W * (2 + scale * (svgHi ? 2 : 1)) + 60, height: H * Math.max(1, scale) + 20 } });
+  const page = await browser.newPage({ viewport: { width: Math.ceil(W * (2 + scale * (svgHi ? 2 : 1)) + 60), height: Math.ceil(H * Math.max(1, scale) + 20) } });
   const errors = [];
   page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(e.message));
@@ -166,7 +169,7 @@ export async function openHarness({ scale = 3, svgHi = false } = {}) {
     page,
     errors,
     /** Draw `spec` at time t. Returns which effects ran and how long it took. */
-    render: (spec, t = 0) => page.evaluate(renderInPage, { spec: { ...spec, svgHi }, image, W, H, t, scale }),
+    render: (spec, t = 0) => page.evaluate(renderInPage, { spec: { ...spec, svgHi, gpuOnly }, image, W, H, t, scale }),
     /** Mean absolute difference, 0-255, between the SVG and the GPU at 1x. */
     async diff() {
       const a = await (await page.$("body > div > div > svg")).screenshot();

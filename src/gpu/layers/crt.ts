@@ -8,191 +8,241 @@
  */
 
 import { planCrt, planScanLines } from "../../svg/plans.js";
-import { asWritten, cycle, linear } from "../smil.js";
-import { blur, bakeField, COVERAGE, FIELD } from "../ops.js";
+import { HQ, bloom } from "../hq.js";
 import type { Paint, PaintFactory } from "../paint.js";
 
-const BOOST = /* wgsl */ `
+/* CRT Static, as a tube is built.
+
+   The SVG boosts the picture, multiplies it by a triad of dots in sRGB,
+   blurs a copy for bloom and screens snow over the lot. Here the tube is
+   modelled in the order light actually goes through one:
+
+   SIGNAL (static unless something inside the tube animates): the picture
+   and everything re-parented into the tube, in linear light, with
+   misconvergence that grows toward the corners (real guns converge in the
+   centre and drift at the edges); a slight saturation boost.
+
+   HALATION: a pyramid bloom of the signal, light scattering in the glass.
+   It is added AFTER the mask, unmasked, because it lives in the glass, not
+   on the phosphor.
+
+   FACE (every frame): snow added to the signal, horizontally correlated
+   (streaks a few samples long, re-rolled 30 times a second, with sparse
+   bright sparkles), so it goes through beam and mask like the picture
+   does; the beam, a generalised Gaussian per scan line whose width grows
+   with each channel's brightness (dark lines are thin and crisp, bright
+   ones swell to fill the gap, and saturated red reads fatter than blue);
+   the slot mask, evaluated per device pixel, antialiased, its contrast
+   faded where its stripes would fall under ~2.5 device pixels and moire,
+   and weakened on highlights so they bleach toward white as phosphor
+   saturates; then halation, a 1/f brightness wander and a soft hum bar
+   rolling up the screen in place of the SVG's strobe.
+
+   Dot size, glow, shift, static and flicker keep their meaning: pitch,
+   halation, convergence error, snow, flicker depth. */
+const SIGNAL = HQ + /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
-  let r = at(t0, u + vec2f(U[0].x, 0.0));
-  let g = at(t0, u);
-  let b = at(t0, u - U[0].xy);
-  let c = unpremul(vec4f(r.r, g.g, b.b, 1.0 - (1.0 - r.a) * (1.0 - g.a) * (1.0 - b.a)));
-  return premul(vec4f(sat3(sat3(saturateM(c.rgb, 1.4)) * 1.15), c.a));
+  let c = F.user * 0.5;
+  let rr = length((u - c) / c);
+  let k = 0.2 + 0.8 * rr * rr;
+  let d = vec2f(U[0].x, U[0].y) * k;
+  let r = toLin(at(t0, u + d));
+  let g = toLin(at(t0, u));
+  let b = toLin(at(t0, u - d));
+  var col = vec3f(r.r, g.g, b.b);
+  let l = lumL(col);
+  col = max(vec3f(0.0), mix(vec3f(l), col, 1.25)) * 1.1;
+  return vec4f(col, 1.0);
 }`;
 
-/* The phosphor: the boosted picture multiplied by the staggered R/G/B triad.
-   U[0] = (P, tile height, r, 0); U[1] = (P/6, P/2, 5P/6, 2P/3); U[2] = (P/3,
-   cy1, cy2, 0). Dots are antialiased over one device pixel. */
-const PHOSPHOR = /* wgsl */ `
-fn spot(l: vec2f, c: vec2f, r: f32) -> f32 { return clamp(0.5 - (length(l - c) - r) * F.k, 0.0, 1.0); }
-@fragment fn fs(i: VO) -> @location(0) vec4f {
-  let u = user(i.pos);
-  let P = U[0].x;
-  let th = U[0].y;
-  let r = U[0].z;
-  let l = vec2f(u.x - floor(u.x / P) * P, u.y - floor(u.y / th) * th);
-  let cy1 = U[2].y;
-  let cy2 = U[2].z;
-  let red = max(spot(l, vec2f(U[1].x, cy1), r), spot(l, vec2f(U[1].w, cy2), r));
-  let grn = max(max(spot(l, vec2f(U[1].y, cy1), r), spot(l, vec2f(0.0, cy2), r)), spot(l, vec2f(P, cy2), r));
-  let blu = max(spot(l, vec2f(U[1].z, cy1), r), spot(l, vec2f(U[2].x, cy2), r));
-  let triad = vec4f(red, grn, blu, 1.0);
-  return sat4(multiplyP(at(t0, u), triad));
-}`;
-
-const TUBE = /* wgsl */ `
-@fragment fn fs(i: VO) -> @location(0) vec4f {
-  let u = user(i.pos);
-  let p = unpremul(at(t0, u));
-  let gain = premul(vec4f(sat3(p.rgb * 3.0), p.a));
-  let b = unpremul(at(t1, u));
-  let bloom = premul(vec4f(sat3(sat3(saturateM(b.rgb, 1.5)) * U[0].x), sat(b.a * U[0].y)));
-  return sat4(screenP(gain, bloom));
-}`;
-
-/* The tube's group over the frame: black face, the tube, static screened at
-   its opacity, the refresh dip, all at the tube's opacity. The static's
-   field never changes, only the cut through it, so it is baked (t2). */
-const FACE = FIELD + /* wgsl */ `
+const FACE = HQ + /* wgsl */ `
+fn snow(u: vec2f, line: f32, fr: f32) -> f32 {
+  let sx = u.x / 1.6;
+  let x0 = floor(sx);
+  let a = h21(vec2f(x0 + fr * 613.0, line));
+  let b = h21(vec2f(x0 + 1.0 + fr * 613.0, line));
+  let n = mix(a, b, smoothstep(0.0, 1.0, fract(sx))) - 0.5;
+  let sparkle = step(0.9985, h21(vec2f(x0 * 3.1 + fr * 97.0, line * 1.7)));
+  return n * 1.6 + sparkle * 2.5;
+}
+fn beam(c: f32, d: f32) -> f32 {
+  let sg = mix(0.2, 0.46, sqrt(sat(c)));
+  let w = exp(-pow(abs(d) / sg, 2.4));
+  /* Partly compensate the darkening, as a real tube's brighter beam does. */
+  return w * mix(1.0, 1.0 / (sg * 1.7), 0.65);
+}
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
   let base = textureLoad(t0, vec2i(i.pos.xy), 0);
-  var g = overP(vec4f(0.0, 0.0, 0.0, 1.0), at(t1, u));
-  if (U[0].y > 0.0) {
-    let a = sat(9.0 * fieldAt(t2, i.pos).r + U[0].z);
-    g = sat4(screenP(g, vec4f(vec3f(232.0, 236.0, 255.0) / 255.0, 1.0) * a * U[0].y));
-  }
-  g = overP(g, vec4f(0.0, 0.0, 0.0, 1.0) * U[0].w);
-  return overP(base, g * U[0].x);
-}`;
+  let P = U[0].x;
+  let row = U[0].y;
+  let op = U[0].z;
+  let stat = U[0].w;
+  let t = F.time;
+  var c = at(t1, u).rgb;
 
-const STATIC_FIELD = /* wgsl */ `
-@fragment fn fs(i: VO) -> @location(0) vec4f {
-  let n = turbN(u32(U[0].x), user(i.pos), vec2f(0.012, 0.55), 2, true, 3u);
-  return vec4f(dot(n.rgb, vec3f(0.34, 0.33, 0.33)), 0.0, 0.0, 1.0);
+  /* Snow, in the signal. */
+  let line = floor(u.y / (row * 0.5));
+  if (stat > 0.0) {
+    let fr = floor(t * 30.0);
+    let jit = (h21(vec2f(line, fr)) - 0.5) * step(0.6, stat) * stat * 2.0;
+    let n = snow(u + vec2f(jit, 0.0), line, fr);
+    c = max(vec3f(0.0), c + vec3f(n) * stat * 0.11);
+  }
+
+  /* Beam: scan lines at half the cell height. */
+  let lp = row * 0.5;
+  let d = fract(u.y / lp) - 0.5;
+  var lit = vec3f(c.r * beam(c.r, d), c.g * beam(c.g, d), c.b * beam(c.b, d));
+  let lpx = lp * F.k;
+  lit = mix(c, lit, smoothstep(1.6, 3.0, lpx));
+
+  /* Slot mask: three stripes per P, rows staggered by half a cell. */
+  let col = floor(u.x / P);
+  let yy = u.y + select(0.0, row * 0.5, (i32(col) & 1) == 1);
+  let ly = fract(yy / row) * row;
+  let lx = u.x - col * P;
+  let sw = P / 3.0;
+  let px = 1.0 / F.k;
+  let vy = smoothstep(0.0, px, ly - row * 0.06) * smoothstep(0.0, px, row * 0.94 - ly);
+  var m = vec3f(0.0);
+  for (var j = 0; j < 3; j++) {
+    let x0 = f32(j) * sw + sw * 0.1;
+    let x1 = f32(j + 1) * sw - sw * 0.1;
+    let h = smoothstep(-px * 0.5, px * 0.5, lx - x0) * smoothstep(-px * 0.5, px * 0.5, x1 - lx);
+    m[j] = h * vy;
+  }
+  let L = lumL(lit);
+  let strength = 0.9 * (1.0 - 0.6 * smoothstep(0.45, 1.0, L)) * smoothstep(2.0, 3.5, sw * F.k);
+  lit = lit * mix(vec3f(1.0), m * 2.5, strength);
+
+  /* Halation, unmasked, in the glass. */
+  lit += atC(t2, u).rgb * U[1].x;
+
+  /* 1/f wander and a soft hum bar rolling up the screen. */
+  let fl = U[1].y;
+  let wander = 1.0 + fl * 0.07 * (0.6 * snoise(vec3f(t * 1.3, 0.0, 3.0)) + 0.4 * snoise(vec3f(t * 4.7, 1.0, 5.0)));
+  let v = u.y / F.user.y;
+  let hb = fract(v + t * 0.23) - 0.5;
+  let hum = 1.0 - fl * 0.14 * exp(-hb * hb / 0.012);
+  lit *= wander * hum;
+
+  /* Corners fall off, as the glass curves away. */
+  let q = (u / F.user - 0.5) * 2.0;
+  lit *= 1.0 - 0.18 * pow(dot(q * q, vec2f(0.5)), 1.5);
+
+  /* Per-channel roll-off: a fully driven red phosphor is red, not white,
+     so unlike the bloom's shoulder this one never desaturates. */
+  let o = select(lit, 0.8 + 0.2 * (1.0 - exp(-(lit - 0.8) / 0.2)), lit > vec3f(0.8));
+  let tubeC = vec4f(enc3(o), 1.0);
+  return tubeC * op + base * (1.0 - op);
 }`;
 
 const crtStatic: PaintFactory = (key, s0) => {
   const p = planCrt(s0.ctx);
-  const slot = s0.noise.slot(2);
-  const statOp = asWritten(p.stat * 0.22, 3);
-  const dip = asWritten(p.fl * 0.12, 3);
-  let tube: GPUTexture | null = null;
-  let field: GPUTexture | null = null;
+  let signal: GPUTexture | null = null;
+  let halo: GPUTexture | null = null;
 
-  const buildTube = (s: Parameters<Paint["draw"]>[0], t: number): GPUTexture => {
+  const build = (s: Parameters<Paint["draw"]>[0], t: number) => {
     const e = s.e;
     const content = s.drawStack(s.inner, t, s.main);
-    const boost = e.take();
-    e.run({ key: "crtBoost", code: BOOST, textures: [content], uniforms: [asWritten(p.sx), asWritten(p.sy)], target: boost });
+    const sig = e.take();
+    e.run({ key: "crtSignal", code: SIGNAL, textures: [content], uniforms: [p.sx * 0.6, p.sy * 0.3], target: sig });
     if (content !== s.main) e.release(content);
-    const ph = e.take();
-    e.run({
-      key: "crtPhosphor", code: PHOSPHOR, textures: [boost], target: ph,
-      uniforms: [p.P, asWritten(p.rowH * 2), asWritten(p.r), 0,
-        asWritten(p.P / 6), asWritten(p.P / 2), asWritten((5 * p.P) / 6), asWritten((2 * p.P) / 3),
-        asWritten(p.P / 3), asWritten(p.cy1), asWritten(p.cy2), 0],
-    });
-    e.release(boost);
-    const sigma = asWritten(p.P * (0.3 + p.glowP * 0.55));
-    const bl = blur(e, ph, sigma, sigma);
-    const out = e.take();
-    e.run({ key: "crtTube", code: TUBE, textures: [ph, bl], target: out,
-      uniforms: [asWritten(p.bloomSlope), asWritten(0.5 + p.glowP * 0.5)] });
-    e.release(ph);
-    e.release(bl);
-    return out;
+    const h = bloom(e, sig, { threshold: 0.35, knee: 0.3, levels: 6, spread: 0.75 });
+    return { sig, h };
   };
 
+  let still = false;
   return {
     key,
     animated: true,
     inner: false,
     prepare(s) {
-      if (!s.inner.some((q) => q.animated)) tube = buildTube(s, 0);
-      if (p.stat > 0) {
-        field = bakeField(s.e, "crtStatic", STATIC_FIELD, [slot]);
-      }
+      still = !s.inner.some((q) => q.animated);
+      if (still) ({ sig: signal, h: halo } = build(s, 0));
     },
     draw(s, t, base) {
       const e = s.e;
-      const tb = tube ?? buildTube(s, t);
-      /* Static's cut slides -5.22 -> -5.52 -> -5.22 every 0.9s; the dip is
-         0, d, 0, 0.45d, 0 every 0.13s. */
-      const icept = linear(cycle(t, 0.9) ?? 0, [-5.22, -5.52, -5.22]);
-      const flick = p.fl > 0 ? linear(cycle(t, 0.13) ?? 0, [0, dip, 0, asWritten(dip * 0.45, 3), 0]) : 0;
+      const cur = still && signal ? { sig: signal, h: halo! } : build(s, t);
       const out = e.take();
       e.run({
-        key: "crtFace", code: FACE, textures: [base, tb, field ?? tb], target: out,
-        uniforms: [asWritten(p.op), p.stat > 0 ? statOp : 0, icept, flick],
+        key: "crtFace2", code: FACE, textures: [base, cur.sig, cur.h], target: out,
+        uniforms: [p.P, p.rowH * 2, p.op, p.stat, 0.02 + 0.16 * p.glowP, p.fl, 0, 0],
       });
-      if (!tube) e.release(tb);
+      if (!still) { e.release(cur.sig); e.release(cur.h); }
       return out;
     },
-    dispose() { tube?.destroy(); field?.destroy(); tube = field = null; },
+    dispose() { signal?.destroy(); halo?.destroy(); signal = halo = null; },
   };
 };
 
-/* Scan Lines: black lines every `sp`, `th` thick, with the faint noise the
-   multiply leaves between them (all in linearRGB, as that filter runs),
-   flickering in opacity; a second set jittering by one line; film grain
-   overlaid. Three blends, one pass.
+/* Scan Lines as a beam draws them.
 
-   Both turbulences are fixed, so they are baked once (t1): the line noise's
-   grey and alpha, and the grain's lifted grey, still in linearRGB. */
-const SCAN_FIELD = /* wgsl */ `
+   The SVG lays flat black bars over the frame and strobes their opacity.
+   A real raster line is a beam: a soft generalised Gaussian whose width
+   grows with brightness, per channel, so shadows show thin crisp lines
+   with dark gaps and highlights swell until the gap all but closes, and a
+   saturated red reads fatter than its blue. That is what makes scan lines
+   read as a display instead of a grille laid over a picture.
+
+   Spacing is the line period and thickness the beam's width at full
+   brightness, as before; opacity mixes the beamed picture over the flat
+   one. The beam is partly mean-compensated, so the frame does not simply
+   go darker, and the pattern fades to its mean where a line would span
+   under three device pixels, which is what keeps it free of moire at any
+   display size. In place of the strobe: a slow 1/f wander of the beam
+   current and a fine grain held for two refreshes, at 30 Hz. */
+const SCAN = HQ + /* wgsl */ `
+fn beam(c: f32, d: f32, smin: f32, smax: f32) -> f32 {
+  let sg = mix(smin, smax, sqrt(sat(c)));
+  let w = exp(-pow(abs(d) / sg, 2.2));
+  return w * mix(1.0, 1.0 / (sg * 1.75), 0.55);
+}
 @fragment fn fs(i: VO) -> @location(0) vec4f {
   let u = user(i.pos);
-  let n = turb(u32(U[0].x), u, vec2f(0.5, 0.05), 2, true);
-  let gr = turbN(u32(U[0].y), u, vec2f(0.9), 3, true, 3u);
-  return vec4f(dot(n.rgb, vec3f(0.213, 0.715, 0.072)), n.a, dot(gr.rgb, vec3f(0.213, 0.715, 0.072)) * 0.6 + 0.2, 1.0);
-}`;
-
-const SCAN = COVERAGE + FIELD + /* wgsl */ `
-@fragment fn fs(i: VO) -> @location(0) vec4f {
-  let u = user(i.pos);
-  var c = textureLoad(t0, vec2i(i.pos.xy), 0);
-  if (!inside(u)) { return c; }
-  let f = fieldAt(t1, i.pos);
+  let base = textureLoad(t0, vec2i(i.pos.xy), 0);
+  if (!inside(u)) { return base; }
   let sp = U[0].x;
-  let th = U[0].y;
-  let lc = barCov(u.y, sp, th);
-  let qb = sat(0.4 * f.g - 0.1);
-  let a = lc + qb - lc * qb;
-  var lin = vec4f(0.0);
-  if (a > 0.0) { lin = vec4f(toSRGB(vec3f(f.r * qb * (1.0 - lc) / a)) * a, a); }
-  c = overP(c, lin * U[0].z);
-  let jc = barCov(u.y - U[0].w, sp, th);
-  c = overP(c, vec4f(0.0, 0.0, 0.0, 1.0) * jc * U[1].x);
-  return sat4(overlayP(c, vec4f(toSRGB(vec3f(f.b)), 1.0) * U[1].y));
+  let smax = U[0].y;
+  let smin = smax * 0.45;
+  let op = U[0].z;
+  let lb = toLin(base);
+  let a = max(lb.a, 1e-4);
+  let c = lb.rgb / a;
+  let d = fract(u.y / sp) - 0.5;
+  var lit = vec3f(beam(c.r, d, smin, smax), beam(c.g, d, smin, smax), beam(c.b, d, smin, smax)) * c;
+  /* A little light always fills the gap: halation in the glass. */
+  lit = lit + c * 0.06;
+  lit = mix(c, lit, smoothstep(2.0, 3.5, sp * F.k));
+  let t = F.time;
+  let wander = 1.0 + 0.035 * (0.6 * snoise(vec3f(t * 0.9, 2.0, 0.0)) + 0.4 * snoise(vec3f(t * 3.1, 4.0, 1.0)));
+  let fr = floor(t * 30.0);
+  let g = (h21(floor(i.pos.xy / max(1.0, F.k * 0.6)) + fr * 17.0) - 0.5) * U[0].w;
+  var o = mix(c, lit * wander, op);
+  o = max(vec3f(0.0), o * (1.0 + g));
+  o = select(o, 0.85 + 0.15 * (1.0 - exp(-(o - 0.85) / 0.15)), o > vec3f(0.85));
+  return vec4f(enc3(o) * lb.a, lb.a);
 }`;
 
 const scanLines: PaintFactory = (key, s0) => {
   const p = planScanLines(s0.ctx);
-  const sl = [s0.noise.slot(3), s0.noise.slot(1)] as const;
-  const op = asWritten(p.op), lo = asWritten(p.lo), hi = asWritten(p.hi);
-  const sp = asWritten(p.sp);
-  let field: GPUTexture | null = null;
+  const prm = s0.effects.scanLines!.params;
+  const thick = (prm.thickness as number ?? 1);
   return {
     key,
     animated: true,
     inner: false,
-    prepare(s) { field ??= bakeField(s.e, "scanField", SCAN_FIELD, [sl[0], sl[1]]); },
-    draw(s, t, base) {
-      field ??= bakeField(s.e, "scanField", SCAN_FIELD, [sl[0], sl[1]]);
-      const flick = linear(cycle(t, 0.4) ?? 0, [op, lo, hi, lo, op, hi, lo, op]);
-      const jitter = linear(cycle(t, 0.08) ?? 0, [0, sp]);
-      const jop = linear(cycle(t, 0.15) ?? 0, [0.03, 0.06, 0.03]);
+    draw(s, _t, base) {
+      /* thickness 1..10 -> beam sigma 0.22..0.48 of a period at full
+         brightness. */
+      const smax = 0.22 + 0.029 * (thick - 1);
       const out = s.e.take();
-      s.e.run({
-        key: "scan", code: SCAN, textures: [base, field], target: out,
-        uniforms: [sp, asWritten(p.th), flick, jitter, jop, asWritten(p.grainOp), 0, 0],
-      });
+      s.e.run({ key: "scan2", code: SCAN, textures: [base], target: out,
+        uniforms: [p.sp, smax, Math.min(1, p.op * 1.15), p.grainOp * 0.6] });
       return out;
     },
-    dispose() { field?.destroy(); field = null; },
   };
 };
 
