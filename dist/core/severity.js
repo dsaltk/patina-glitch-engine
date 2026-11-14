@@ -32,4 +32,10 @@ export const levelCode = (l) => LEVEL_CODES[l];
 export function appliesAt(levels, level) {
     return levels.includes(levelCode(level));
 }
+/** May this token's owner switch Bloom on? Only once it has run out of
+ *  categories: Extreme, i.e. past the last band (51+ transfers). The
+ *  contract asks the same question of the same table. */
+export function canBloom(transfers) {
+    return severityFor(transfers) === SEVERITY_BANDS.length;
+}
 //# sourceMappingURL=severity.js.map

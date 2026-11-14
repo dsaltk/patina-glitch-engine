@@ -15,7 +15,7 @@ export {
 export type { Rng } from "./rng.js";
 
 export {
-  severityFor, levelName, levelCode, appliesAt,
+  severityFor, canBloom, levelName, levelCode, appliesAt,
   LEVEL_NAMES, LEVEL_CODES,
 } from "./severity.js";
 export type { Level, LevelName } from "./severity.js";

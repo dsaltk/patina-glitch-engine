@@ -12,6 +12,7 @@
 import { fx, ix, escAttr, clamp } from "./fmt.js";
 import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL, } from "./context.js";
 import { LAYERS } from "./layers/index.js";
+import { bloomMarkup } from "./bloom.js";
 /** Channel-isolating colour matrices, shared by the base split and the CRT. */
 const CH = {
     r: "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0",
@@ -336,7 +337,24 @@ export function buildSVG(opts) {
        backdrop in both contexts. */
     return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${ix(sw)} ${ix(sh)}" width="${ix(sw)}" height="${ix(sh)}" style="image-rendering:pixelated;isolation:isolate">` +
         `<defs>${defs}</defs>` +
-        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>${layers}${overlays}</svg>`;
+        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="${BACKDROP}"/>${layers}${overlays}` +
+        /* Last, and outside every filter and the tube: the flowers grow on the
+           damage rather than being part of it. Laid out on the artwork's NATIVE
+           frame, because that is the frame the contract plans it on — an editor
+           working at 2x must show the same flowers in the same places, not a
+           garden re-rolled for a larger canvas. On chain scale is 1 and there is
+           no wrapper. */
+        bloomAt(opts.bloom, sw, sh, scale) + `</svg>`;
+}
+function bloomAt(b, sw, sh, scale) {
+    if (!b)
+        return "";
+    if (scale === 1)
+        return bloomMarkup(b, sw, sh);
+    /* #srcImg is laid out at the working size, so inside the native-frame
+       wrapper it is scaled back down to meet the flowers it colours. */
+    return `<g transform="scale(${fx(scale, 4)})">` +
+        bloomMarkup(b, Math.round(sw / scale), Math.round(sh / scale), "#srcImg", ` transform="scale(${fx(1 / scale, 4)})"`) + `</g>`;
 }
 function makeContext(key, base) {
     return {

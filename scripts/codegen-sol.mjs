@@ -35,6 +35,12 @@ const tuning = await import(pathToFileURL(join(ROOT, "presets/tuning.mjs")).href
    this. */
 const L = await import(pathToFileURL(join(ROOT, "dist/svg/layers/index.js")).href);
 
+/* Bloom's drawings, palette and weights come off the engine module itself,
+   so the contract cannot hold a garden the engine would not draw. */
+const B = await import(pathToFileURL(join(ROOT, "dist/svg/bloom.js")).href);
+/* Written as a single-quoted Solidity literal, so it must hold no ' and no \. */
+if (/['\\]/.test(B.BLOOM_DEFS)) throw new Error("BLOOM_DEFS cannot be a Solidity literal");
+
 const KEYS = S.EFFECT_KEYS;
 const IDX = Object.fromEntries(KEYS.map((k, i) => [k, i]));
 
@@ -267,6 +273,24 @@ ${lit("PAIR_CAPS", pairCaps)}
 ${lit("CAP", tuning.CAP)}${lit("SHAPE_CAP", tuning.SHAPE_CAP)}${lit("SHAPE_MIN", tuning.SHAPE_MIN)}${lit("SHAPE_DAMP", tuning.SHAPE_DAMP)}
     /// Upper bound of each severity band by transfer count; the last is open.
 ${lit("SEVERITY_BANDS", tuning.SEVERITY_BANDS)}
+    /* ── bloom ──────────────────────────────────────────────────────────── */
+    /// From src/svg/bloom.ts. The schedule, the growth curve and the palette
+    /// are the engine's; Bloom.sol only walks them.
+    uint256 internal constant BLOOM_SLOTS = ${B.BLOOM_SLOTS};
+    uint256 internal constant BLOOM_OPEN_DAYS = ${B.BLOOM_OPEN_DAYS};
+    uint256 internal constant BLOOM_TURN = ${B.BLOOM_TURN};
+    uint256 internal constant BLOOM_TURN_DAY = ${B.BLOOM_TURN_DAY};
+    uint256 internal constant BLOOM_LATE_STEP = ${B.BLOOM_LATE_STEP};
+    uint256 internal constant BLOOM_SPREAD = ${B.BLOOM_SPREAD};
+    uint256 internal constant BLOOM_MAX_PCT = ${B.BLOOM_MAX_PCT};
+    uint256 internal constant BLOOM_PAUSE_DAYS = ${B.BLOOM_PAUSE_DAYS};
+    uint32 internal constant BLOOM_SALT = 0x${(B.BLOOM_SALT >>> 0).toString(16)};
+    /// Flower type per draw; repeats are weights.
+${lit("BLOOM_TYPES", B.BLOOM_TYPES)}    /// Petal tone per draw (0 pale, 1 bloom, 2 vivid); repeats are weights.
+${lit("BLOOM_TONES", B.BLOOM_TONES)}
+    /// The eight flower drawings, instanced per flower.
+    bytes internal constant BLOOM_DEFS = '${B.BLOOM_DEFS}';
+
     /* ── readers ────────────────────────────────────────────────────────── */
 
     function u8(bytes memory b, uint256 i) internal pure returns (uint256) {

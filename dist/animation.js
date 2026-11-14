@@ -20,14 +20,65 @@
 import { severityFor } from "./core/severity.js";
 import { generateForToken } from "./core/generate.js";
 import { buildSVG } from "./svg/build.js";
+import { bloomSVG, bloomDusk } from "./svg/bloom.js";
 import { createRenderer } from "./gpu/index.js";
 export { severityFor, generateForToken, buildSVG };
 /** The SVG for a token, exactly as onchain.ts renders it. */
-export function render(seed, transfers, image, width, height) {
-    return buildSVG({ image, width, height, effects: effectsFor(seed, transfers) });
+export function render(seed, transfers, image, width, height, bloom) {
+    return buildSVG({ image, width, height, effects: effectsFor(seed, transfers), bloom });
 }
 export function effectsFor(seed, transfers) {
     return generateForToken(seed, transfers, severityFor(transfers));
+}
+/**
+ * Everything bloom lays over a GPU-drawn frame, as elements to put on top of
+ * the canvas inside a positioned box the canvas fills.
+ *
+ * The garden itself is not drawn on the GPU: it is a few hundred small
+ * vector shapes painted after everything else and outside every effect,
+ * which the browser's own SVG renderer already does crisply at any size, so
+ * it rides over the canvas as its own SVG.
+ *
+ * The dusk cannot ride inside that SVG: a saturation blend in it blends only
+ * with the SVG's own content and never reaches the canvas. So it is two
+ * plain boxes laid directly over the canvas, which a CSS blend DOES reach —
+ * the same drain and darkness, at the same amounts, from the same
+ * bloomDusk the SVG's rects come from. Nothing here decides anything.
+ *
+ * Exported so the authoring tool's GPU view shows exactly this, rather than
+ * a second copy of it.
+ */
+export function bloomOverlay(b, width, height, image) {
+    const fill = (e) => {
+        e.style.position = "absolute";
+        e.style.inset = "0";
+        e.style.width = "100%";
+        e.style.height = "100%";
+        e.style.pointerEvents = "none";
+    };
+    const out = [];
+    const { drain, dark } = bloomDusk(b.days);
+    if (drain > 0 || dark > 0) {
+        const sat = document.createElement("div");
+        fill(sat);
+        sat.style.background = "#808080";
+        sat.style.mixBlendMode = "saturation";
+        sat.style.opacity = String(drain / 100);
+        const shade = document.createElement("div");
+        fill(shade);
+        shade.style.background = "#07040b";
+        shade.style.opacity = String(dark / 100);
+        out.push(sat, shade);
+    }
+    const host = document.createElement("div");
+    host.innerHTML = bloomSVG(b, width, height, image);
+    const garden = host.firstElementChild;
+    fill(garden);
+    /* The SVG is the only child of a wrapper, so the wrapper can carry it as
+       an HTMLElement like the rest. */
+    fill(host);
+    out.push(host);
+    return out;
 }
 /**
  * Show a token in `el`, filling it at the artwork's aspect ratio.
@@ -49,7 +100,7 @@ export async function mount(el, o) {
         return [Math.max(1, Math.floor(o.width * s)), Math.max(1, Math.floor(o.height * s))];
     };
     const svgHost = document.createElement("div");
-    svgHost.innerHTML = buildSVG({ image: o.image, width: o.width, height: o.height, effects });
+    svgHost.innerHTML = buildSVG({ image: o.image, width: o.width, height: o.height, effects, bloom: o.bloom });
     const svg = svgHost.firstElementChild;
     const sizeSvg = () => {
         const [w, h] = fit();
@@ -95,8 +146,18 @@ export async function mount(el, o) {
             device.destroy();
             return svgMounted;
         }
+        /* Bloom rides over the canvas: the dusk, then the garden. See
+           bloomOverlay. */
+        let stage = canvas;
+        if (o.bloom) {
+            const wrap = document.createElement("div");
+            wrap.style.position = "relative";
+            wrap.style.lineHeight = "0";
+            wrap.append(canvas, ...bloomOverlay(o.bloom, o.width, o.height, o.image));
+            stage = wrap;
+        }
         ro.disconnect();
-        el.replaceChildren(canvas);
+        el.replaceChildren(stage);
         const ro2 = new ResizeObserver(sizeCanvas);
         ro2.observe(el);
         gpu.start();

@@ -28,9 +28,12 @@ export { severityFor, generateForToken, buildSVG };
  * and base64'd by the contract. Width and height are the artwork's own, since
  * the token renders at native size and `scale` is therefore 1.
  */
-export function render(seed, transfers, image, width, height) {
+export function render(seed, transfers, image, width, height, 
+/** The garden, for a token whose owner switched Bloom on: the contract's
+ *  bloomState(id) gives the days and the days left asleep. */
+bloom) {
     const effects = generateForToken(seed, transfers, severityFor(transfers));
-    return buildSVG({ image, width, height, effects });
+    return buildSVG({ image, width, height, effects, bloom });
 }
 /** The effect set alone, for callers that want to inspect rather than render. */
 export function effectsFor(seed, transfers) {

@@ -94,3 +94,52 @@ await writeFile(OUT, "0x" + bytes.map((b) => b.toString(16).padStart(2, "0")).jo
 
 console.log(`wrote ${count} vectors to ${OUT}`);
 console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.length / 1024).toFixed(0)} KB total`);
+
+/* ── bloom ────────────────────────────────────────────────────────────────
+ *
+ * The garden is compared as bytes, not as parameters: its whole output is
+ * markup, so the honest check is that both sides write the same string.
+ * Each record carries the inputs and the sha256 of the engine's markup, which
+ * the test recomputes with the precompile.
+ *
+ * Record layout, 45 bytes:
+ *   [0..3]   seed      uint32 BE   (tokenSeed(id))
+ *   [4..5]   days      uint16 BE
+ *   [6]      sleep     uint8   (days left asleep, 0-30)
+ *   [7..8]   width     uint16 BE
+ *   [9..10]  height    uint16 BE
+ *   [11..12] flowers   uint16 BE   (planBloom's length, for a readable failure)
+ *   [13..44] sha256 of bloomMarkup
+ *
+ * The ages straddle every boundary in the curve: day 0, a flower's last
+ * opening day and its first open one, the turn at day 1,000, the last slot,
+ * and the growth ceiling. Odd frame sizes catch a scale that rounds to zero
+ * and a spread that clamps at the edge. */
+{
+  const { createHash } = await import("node:crypto");
+  const svg = await import(pathToFileURL(join(ROOT, "dist/svg/index.js")).href);
+  const DAYS = [0, 1, 3, 20, 21, 22, 45, 99, 365, 730, 999, 1000, 1001, 1500, 2198, 2199, 3000, 9000];
+  const SIZES = [[360, 475], [480, 640], [300, 300], [17, 23]];
+  const rec = [];
+  let k = 0;
+  for (const days of DAYS) {
+    for (const [w, h] of SIZES) {
+      const id = 1 + ((k * 37) % 400);
+      const seed = core.tokenSeed(id);
+      const sleep = [0, 30, 0, 17, 0, 1][k % 6];
+      const markup = svg.bloomMarkup({ seed, days, sleep }, w, h);
+      const n = svg.planBloom(seed, days, w, h).length;
+      const sha = createHash("sha256").update(markup).digest();
+      rec.push(
+        (seed >>> 24) & 0xff, (seed >>> 16) & 0xff, (seed >>> 8) & 0xff, seed & 0xff,
+        (days >> 8) & 0xff, days & 0xff, sleep,
+        (w >> 8) & 0xff, w & 0xff, (h >> 8) & 0xff, h & 0xff,
+        (n >> 8) & 0xff, n & 0xff, ...sha,
+      );
+      k++;
+    }
+  }
+  const bloomOut = join(dirname(OUT), "bloom.hex");
+  await writeFile(bloomOut, "0x" + rec.map((b) => b.toString(16).padStart(2, "0")).join(""));
+  console.log(`wrote ${k} bloom vectors to ${bloomOut}`);
+}

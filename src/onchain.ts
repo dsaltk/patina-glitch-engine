@@ -21,9 +21,10 @@ import { severityFor } from "./core/severity.js";
 import { generateForToken } from "./core/generate.js";
 import type { Effects } from "./core/generate.js";
 import { buildSVG } from "./svg/build.js";
+import type { BloomState } from "./svg/bloom.js";
 
 export { severityFor, generateForToken, buildSVG };
-export type { Effects };
+export type { Effects, BloomState };
 
 /**
  * The whole on-chain contract in one call: what does token `seed` look like
@@ -39,9 +40,12 @@ export function render(
   image: string,
   width: number,
   height: number,
+  /** The garden, for a token whose owner switched Bloom on: the contract's
+   *  bloomState(id) gives the days and the days left asleep. */
+  bloom?: BloomState,
 ): string {
   const effects = generateForToken(seed, transfers, severityFor(transfers));
-  return buildSVG({ image, width, height, effects });
+  return buildSVG({ image, width, height, effects, bloom });
 }
 
 /** The effect set alone, for callers that want to inspect rather than render. */

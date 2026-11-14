@@ -109,6 +109,27 @@ distance from the SVG, which the studio paints deliberately leave behind:
 read its numbers as a smoke test for broken passes (validation errors, a
 black frame), not as a quality bar.
 
+## Bloom
+
+`src/svg/bloom.ts` is the garden that grows over a token whose owner switched
+Bloom on (see `../CLAUDE.md`). Mirrored in `patina-contracts/src/Bloom.sol`
+and compared there **as bytes**, so any change to the markup, the curve or
+the drawings needs `node scripts/codegen-sol.mjs` (the constants and the
+drawings go into `Tables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the
+vectors go into `test/fixtures/bloom.hex`).
+
+```bash
+node scripts/bloom-sheet.mjs --coverage                 # how much of the frame, by age
+node scripts/bloom-sheet.mjs --tokens 4,77 --days 30,365,1000,2000
+```
+
+The garden is planned on the artwork's native frame even when the editor
+works at another scale, so the tool shows the flowers the contract will
+draw. `gpu/` does not paint it: `mount()` lays `bloomOverlay` over the
+canvas — the dusk as two CSS-blended boxes (a blend inside an SVG cannot
+reach a canvas beside it), then the garden as its own SVG. The tool's GPU
+view uses the same function rather than its own copy.
+
 ## Generated files — never edit
 
 - `src/core/tables.ts` ← `scripts/codegen.mjs` from `presets/*.csv`

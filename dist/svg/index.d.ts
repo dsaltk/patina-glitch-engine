@@ -7,4 +7,6 @@ export { LAYERS, BUILTIN, missingLayers, orphanLayers } from "./layers/index.js"
 export * as plans from "./plans.js";
 export { planContext } from "./build.js";
 export type { PlanContext } from "./context.js";
+export { bloomMarkup, bloomSVG, planBloom, bloomDay, bloomCount, bloomPct, BLOOM_SLOTS, BLOOM_OPEN_DAYS, BLOOM_PAUSE_DAYS, BLOOM_SALT, BLOOM_TYPES, BLOOM_TONES, BLOOM_DEFS, BLOOM_BLUR, BLOOM_TONE_FILTERS, BLOOM_SHADE, BLOOM_REACH, BLOOM_SETTLE_DAYS, BLOOM_DUSK_DRAIN, BLOOM_DUSK_DARK, bloomDusk, duskMarkup, bloomStage, BLOOM_BUD_DAYS, BLOOM_CUP_DAYS, BLOOM_STAGGER, BLOOM_TURN, BLOOM_TURN_DAY, BLOOM_LATE_STEP, BLOOM_SPREAD, BLOOM_EARLY_MAX, BLOOM_LATE_SPREAD, BLOOM_MAX_PCT, } from "./bloom.js";
+export type { BloomState, Flower } from "./bloom.js";
 //# sourceMappingURL=index.d.ts.map

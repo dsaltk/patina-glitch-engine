@@ -1,6 +1,7 @@
 import type { Effects } from "../core/generate.js";
 import { clamp } from "./fmt.js";
 import { type Layer, type PlanContext } from "./context.js";
+import { type BloomState } from "./bloom.js";
 export interface BuildOptions {
     /** The artwork, as a data: URI. On-chain this is the SSTORE2 bytes,
      *  base64'd and wrapped by the contract. */
@@ -12,6 +13,8 @@ export interface BuildOptions {
     readonly scale?: number;
     /** Restrict to these layers. Used by the editor to preview one effect. */
     readonly only?: readonly string[];
+    /** The garden, once the owner has switched Bloom on. Absent means none. */
+    readonly bloom?: BloomState | undefined;
 }
 export declare function buildSVG(opts: BuildOptions): string;
 /** The enabled layers in compositing order: `order` first, registry position

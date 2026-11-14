@@ -1,4 +1,6 @@
 export * from "./core/index.js";
 export { buildSVG, LAYERS, missingLayers, orphanLayers } from "./svg/index.js";
 export type { BuildOptions, Layer, LayerContext, Emission } from "./svg/index.js";
+export { bloomMarkup, bloomSVG, planBloom, bloomDay, bloomCount, bloomPct, BLOOM_SLOTS, BLOOM_OPEN_DAYS, BLOOM_PAUSE_DAYS, } from "./svg/index.js";
+export type { BloomState, Flower } from "./svg/index.js";
 //# sourceMappingURL=index.d.ts.map

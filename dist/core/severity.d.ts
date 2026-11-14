@@ -15,4 +15,8 @@ export declare const levelCode: (l: Level) => string;
  *  Plain substring test: codegen already expanded any authored "X" to "SMHE",
  *  so there is no wildcard to handle here or in the Solidity port. */
 export declare function appliesAt(levels: string, level: Level): boolean;
+/** May this token's owner switch Bloom on? Only once it has run out of
+ *  categories: Extreme, i.e. past the last band (51+ transfers). The
+ *  contract asks the same question of the same table. */
+export declare function canBloom(transfers: number): boolean;
 //# sourceMappingURL=severity.d.ts.map
