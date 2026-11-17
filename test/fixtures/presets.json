@@ -94,7 +94,8 @@
      "target": "bright",
      "threshold": 81,
      "amount": 20,
-     "grain": 99
+     "grain": 99,
+     "color": "mono"
     }
    }
   },
@@ -119,7 +120,8 @@
      "target": "bright",
      "threshold": 94,
      "amount": 17,
-     "grain": 98
+     "grain": 98,
+     "color": "mono"
     }
    }
   },
@@ -174,7 +176,8 @@
      "target": "bright",
      "threshold": 84,
      "amount": 21,
-     "grain": 96
+     "grain": 96,
+     "color": "mono"
     }
    }
   },
@@ -201,7 +204,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 20,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -229,7 +233,8 @@
      "target": "bright",
      "threshold": 95,
      "amount": 30,
-     "grain": 81
+     "grain": 81,
+     "color": "mono"
     }
    }
   },
@@ -254,7 +259,8 @@
      "target": "bright",
      "threshold": 84,
      "amount": 26,
-     "grain": 83
+     "grain": 83,
+     "color": "mono"
     }
    }
   },
@@ -325,7 +331,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 20,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -372,7 +379,8 @@
      "target": "bright",
      "threshold": 86,
      "amount": 1,
-     "grain": 80
+     "grain": 80,
+     "color": "mono"
     }
    }
   },
@@ -497,7 +505,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 9,
-     "grain": 98
+     "grain": 98,
+     "color": "mono"
     }
    }
   },
@@ -522,7 +531,8 @@
      "target": "bright",
      "threshold": 90,
      "amount": 26,
-     "grain": 89
+     "grain": 89,
+     "color": "mono"
     }
    }
   },
@@ -628,7 +638,8 @@
      "target": "bright",
      "threshold": 84,
      "amount": 22,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -676,7 +687,8 @@
      "target": "bright",
      "threshold": 84,
      "amount": 23,
-     "grain": 80
+     "grain": 80,
+     "color": "mono"
     }
    }
   },
@@ -725,7 +737,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 22,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -801,7 +814,8 @@
      "target": "bright",
      "threshold": 88,
      "amount": 17,
-     "grain": 89
+     "grain": 89,
+     "color": "mono"
     }
    }
   },
@@ -976,7 +990,8 @@
      "target": "bright",
      "threshold": 87,
      "amount": 23,
-     "grain": 96
+     "grain": 96,
+     "color": "mono"
     }
    }
   },
@@ -1067,7 +1082,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 6,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 35,
@@ -1097,7 +1113,8 @@
      "target": "bright",
      "threshold": 86,
      "amount": 6,
-     "grain": 92
+     "grain": 92,
+     "color": "mono"
     }
    }
   },
@@ -1170,7 +1187,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 2,
-     "grain": 92
+     "grain": 92,
+     "color": "mono"
     }
    }
   },
@@ -1275,7 +1293,8 @@
      "target": "bright",
      "threshold": 94,
      "amount": 22,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -1350,7 +1369,8 @@
      "target": "bright",
      "threshold": 86,
      "amount": 3,
-     "grain": 93
+     "grain": 93,
+     "color": "mono"
     }
    }
   },
@@ -1374,7 +1394,8 @@
      "target": "bright",
      "threshold": 84,
      "amount": 4,
-     "grain": 91
+     "grain": 91,
+     "color": "mono"
     }
    }
   },
@@ -1451,7 +1472,8 @@
      "target": "bright",
      "threshold": 87,
      "amount": 18,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -1475,7 +1497,8 @@
      "target": "bright",
      "threshold": 82,
      "amount": 9,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -1550,7 +1573,8 @@
      "target": "bright",
      "threshold": 92,
      "amount": 30,
-     "grain": 90
+     "grain": 90,
+     "color": "mono"
     }
    }
   },
@@ -1645,7 +1669,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 8,
-     "grain": 91
+     "grain": 91,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 30,
@@ -1668,7 +1693,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 20,
-     "grain": 89
+     "grain": 89,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 26,
@@ -1863,7 +1889,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 2,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -1892,7 +1919,8 @@
      "target": "bright",
      "threshold": 95,
      "amount": 26,
-     "grain": 96
+     "grain": 96,
+     "color": "mono"
     }
    }
   },
@@ -1918,7 +1946,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 20,
-     "grain": 100
+     "grain": 100,
+     "color": "mono"
     }
    }
   },
@@ -1945,7 +1974,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 21,
-     "grain": 87
+     "grain": 87,
+     "color": "mono"
     }
    }
   },
@@ -1969,7 +1999,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 13,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -1995,7 +2026,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 2,
-     "grain": 81
+     "grain": 81,
+     "color": "mono"
     }
    }
   },
@@ -2036,7 +2068,8 @@
      "target": "bright",
      "threshold": 88,
      "amount": 3,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -2063,7 +2096,8 @@
      "target": "bright",
      "threshold": 86,
      "amount": 29,
-     "grain": 100
+     "grain": 100,
+     "color": "mono"
     }
    }
   },
@@ -2159,7 +2193,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 10,
-     "grain": 96
+     "grain": 96,
+     "color": "mono"
     }
    }
   },
@@ -2212,7 +2247,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 14,
-     "grain": 100
+     "grain": 100,
+     "color": "mono"
     }
    }
   },
@@ -2262,7 +2298,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 12,
-     "grain": 87
+     "grain": 87,
+     "color": "mono"
     }
    }
   },
@@ -2765,7 +2802,8 @@
      "target": "bright",
      "threshold": 91,
      "amount": 23,
-     "grain": 91
+     "grain": 91,
+     "color": "mono"
     }
    }
   },
@@ -2936,7 +2974,8 @@
      "target": "bright",
      "threshold": 91,
      "amount": 28,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -2959,7 +2998,8 @@
      "target": "bright",
      "threshold": 92,
      "amount": 29,
-     "grain": 89
+     "grain": 89,
+     "color": "mono"
     }
    }
   },
@@ -3139,7 +3179,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 21,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     }
    }
   },
@@ -3245,7 +3286,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 8,
-     "grain": 90
+     "grain": 90,
+     "color": "mono"
     }
    }
   },
@@ -3347,7 +3389,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 3,
-     "grain": 81
+     "grain": 81,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 23,
@@ -3380,7 +3423,8 @@
      "target": "bright",
      "threshold": 86,
      "amount": 9,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -3404,7 +3448,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 23,
-     "grain": 87
+     "grain": 87,
+     "color": "mono"
     }
    }
   },
@@ -3500,7 +3545,8 @@
      "target": "bright",
      "threshold": 88,
      "amount": 19,
-     "grain": 81
+     "grain": 81,
+     "color": "mono"
     }
    }
   },
@@ -3572,7 +3618,8 @@
      "target": "bright",
      "threshold": 95,
      "amount": 10,
-     "grain": 89
+     "grain": 89,
+     "color": "mono"
     }
    }
   },
@@ -3701,7 +3748,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 24,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
@@ -3887,7 +3935,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 15,
-     "grain": 98
+     "grain": 98,
+     "color": "mono"
     }
    }
   },
@@ -4087,7 +4136,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 4,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -4133,7 +4183,8 @@
      "target": "bright",
      "threshold": 94,
      "amount": 12,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -4189,7 +4240,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 25,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -4216,7 +4268,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 1,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -4316,7 +4369,8 @@
      "target": "bright",
      "threshold": 83,
      "amount": 1,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 36,
@@ -4422,7 +4476,8 @@
      "target": "bright",
      "threshold": 88,
      "amount": 4,
-     "grain": 81
+     "grain": 81,
+     "color": "mono"
     }
    }
   },
@@ -4448,7 +4503,8 @@
      "target": "bright",
      "threshold": 84,
      "amount": 5,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     }
    }
   },
@@ -4470,7 +4526,8 @@
      "target": "bright",
      "threshold": 91,
      "amount": 12,
-     "grain": 97
+     "grain": 97,
+     "color": "mono"
     }
    }
   },
@@ -4495,7 +4552,8 @@
      "target": "bright",
      "threshold": 91,
      "amount": 25,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     }
    }
   },
@@ -4540,7 +4598,8 @@
      "target": "bright",
      "threshold": 81,
      "amount": 2,
-     "grain": 92
+     "grain": 92,
+     "color": "mono"
     }
    }
   },
@@ -4566,7 +4625,8 @@
      "target": "bright",
      "threshold": 88,
      "amount": 10,
-     "grain": 90
+     "grain": 90,
+     "color": "mono"
     }
    }
   },
@@ -4588,7 +4648,8 @@
      "target": "bright",
      "threshold": 90,
      "amount": 29,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -4637,7 +4698,8 @@
      "target": "bright",
      "threshold": 88,
      "amount": 20,
-     "grain": 99
+     "grain": 99,
+     "color": "mono"
     }
    }
   },
@@ -4661,7 +4723,8 @@
      "target": "bright",
      "threshold": 90,
      "amount": 10,
-     "grain": 92
+     "grain": 92,
+     "color": "mono"
     }
    }
   },
@@ -4762,7 +4825,8 @@
      "target": "bright",
      "threshold": 87,
      "amount": 10,
-     "grain": 90
+     "grain": 90,
+     "color": "mono"
     }
    }
   },
@@ -4792,7 +4856,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 21,
-     "grain": 87
+     "grain": 87,
+     "color": "mono"
     }
    }
   },
@@ -5209,7 +5274,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 21,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
@@ -5400,7 +5466,8 @@
      "target": "bright",
      "threshold": 93,
      "amount": 6,
-     "grain": 94
+     "grain": 94,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 26,
@@ -5577,7 +5644,8 @@
      "target": "bright",
      "threshold": 91,
      "amount": 27,
-     "grain": 90
+     "grain": 90,
+     "color": "mono"
     }
    }
   },
@@ -5748,7 +5816,8 @@
      "target": "bright",
      "threshold": 95,
      "amount": 3,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -5854,7 +5923,8 @@
      "target": "bright",
      "threshold": 80,
      "amount": 29,
-     "grain": 86
+     "grain": 86,
+     "color": "mono"
     }
    }
   },
@@ -5874,7 +5944,8 @@
      "target": "bright",
      "threshold": 95,
      "amount": 26,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 24,
@@ -5988,7 +6059,8 @@
      "target": "bright",
      "threshold": 92,
      "amount": 14,
-     "grain": 98
+     "grain": 98,
+     "color": "mono"
     }
    }
   },
@@ -6012,7 +6084,8 @@
      "target": "bright",
      "threshold": 86,
      "amount": 25,
-     "grain": 95
+     "grain": 95,
+     "color": "mono"
     }
    }
   },
@@ -6036,7 +6109,8 @@
      "target": "bright",
      "threshold": 80,
      "amount": 1,
-     "grain": 100
+     "grain": 100,
+     "color": "mono"
     }
    }
   },
@@ -6162,7 +6236,8 @@
      "target": "bright",
      "threshold": 91,
      "amount": 9,
-     "grain": 96
+     "grain": 96,
+     "color": "mono"
     }
    }
   },
@@ -6209,7 +6284,8 @@
      "target": "bright",
      "threshold": 89,
      "amount": 3,
-     "grain": 93
+     "grain": 93,
+     "color": "mono"
     }
    }
   },
@@ -6234,7 +6310,8 @@
      "target": "bright",
      "threshold": 80,
      "amount": 19,
-     "grain": 88
+     "grain": 88,
+     "color": "mono"
     }
    }
   },
@@ -6289,7 +6366,7 @@
   {
    "level": 1,
    "seed": 1323026454,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "colorChannel": {
      "redBoost": 1,
@@ -6319,18 +6396,19 @@
      "target": "bright",
      "threshold": 78,
      "amount": 23,
-     "grain": 78
+     "grain": 78,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 1053844157,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": -11,
-     "redY": 6,
+     "redX": 11,
+     "redY": -6,
      "blueX": -12,
      "blueY": -5
     },
@@ -6356,7 +6434,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 12,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
@@ -6529,7 +6608,7 @@
   {
    "level": 1,
    "seed": 3334665800,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "dataMosh": {
      "blockSize": 19,
@@ -6554,19 +6633,20 @@
      "target": "bright",
      "threshold": 82,
      "amount": 12,
-     "grain": 79
+     "grain": 79,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 36,
+     "intensity": 48,
      "radius": 10,
-     "threshold": 145
+     "threshold": 111
     }
    }
   },
   {
    "level": 1,
    "seed": 620756476,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "slitScan": {
      "amplitude": 7,
@@ -6597,7 +6677,8 @@
      "target": "bright",
      "threshold": 79,
      "amount": 2,
-     "grain": 72
+     "grain": 72,
+     "color": "cyan"
     }
    }
   },
@@ -6826,10 +6907,10 @@
   {
    "level": 1,
    "seed": 1393212407,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -7,
+     "redX": 7,
      "redY": 5,
      "blueX": 15,
      "blueY": 4
@@ -6854,7 +6935,8 @@
      "target": "bright",
      "threshold": 81,
      "amount": 21,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
@@ -7121,7 +7203,7 @@
   {
    "level": 1,
    "seed": 1423273285,
-   "draws": 45,
+   "draws": 46,
    "effects": {
     "scanLines": {
      "spacing": 10,
@@ -7148,7 +7230,8 @@
      "target": "bright",
      "threshold": 78,
      "amount": 22,
-     "grain": 80
+     "grain": 80,
+     "color": "mono"
     }
    }
   },
@@ -7193,12 +7276,12 @@
   {
    "level": 1,
    "seed": 2669220006,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "rgbShift": {
      "redX": 9,
-     "redY": 7,
-     "blueX": -9,
+     "redY": -7,
+     "blueX": 9,
      "blueY": 2
     },
     "colorChannel": {
@@ -7224,7 +7307,8 @@
      "target": "bright",
      "threshold": 82,
      "amount": 23,
-     "grain": 69
+     "grain": 69,
+     "color": "cyan"
     }
    }
   },
@@ -7379,13 +7463,13 @@
   {
    "level": 1,
    "seed": 3903379213,
-   "draws": 44,
+   "draws": 45,
    "effects": {
     "rgbShift": {
-     "redX": -14,
-     "redY": 6,
-     "blueX": -13,
-     "blueY": 4
+     "redX": 14,
+     "redY": -6,
+     "blueX": 13,
+     "blueY": -4
     },
     "scanLines": {
      "spacing": 10,
@@ -7407,7 +7491,8 @@
      "target": "bright",
      "threshold": 78,
      "amount": 11,
-     "grain": 66
+     "grain": 66,
+     "color": "mono"
     }
    }
   },
@@ -7555,12 +7640,12 @@
   {
    "level": 1,
    "seed": 3885664142,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
-     "redX": -7,
+     "redX": 7,
      "redY": 6,
-     "blueX": 13,
+     "blueX": -13,
      "blueY": -3
     },
     "crtStatic": {
@@ -7587,7 +7672,8 @@
      "target": "bright",
      "threshold": 80,
      "amount": 7,
-     "grain": 69
+     "grain": 69,
+     "color": "mono"
     }
    }
   },
@@ -7670,7 +7756,7 @@
   {
    "level": 1,
    "seed": 3845627623,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "colorChannel": {
      "redBoost": -4,
@@ -7693,12 +7779,13 @@
      "target": "bright",
      "threshold": 70,
      "amount": 23,
-     "grain": 80
+     "grain": 80,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 34,
-     "radius": 12,
-     "threshold": 145
+     "intensity": 54,
+     "radius": 10,
+     "threshold": 129
     }
    }
   },
@@ -7846,13 +7933,13 @@
   {
    "level": 1,
    "seed": 3676372279,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -13,
+     "redX": 13,
      "redY": 7,
      "blueX": 10,
-     "blueY": 7
+     "blueY": -7
     },
     "scanLines": {
      "spacing": 14,
@@ -7876,7 +7963,8 @@
      "target": "bright",
      "threshold": 73,
      "amount": 18,
-     "grain": 80
+     "grain": 80,
+     "color": "mono"
     }
    }
   },
@@ -7921,13 +8009,13 @@
   {
    "level": 1,
    "seed": 2240994193,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
      "redX": 7,
      "redY": 6,
-     "blueX": 14,
-     "blueY": -6
+     "blueX": -14,
+     "blueY": 6
     },
     "scanLines": {
      "spacing": 14,
@@ -7948,7 +8036,8 @@
      "target": "bright",
      "threshold": 65,
      "amount": 16,
-     "grain": 72
+     "grain": 72,
+     "color": "cyan"
     }
    }
   },
@@ -8100,7 +8189,7 @@
   {
    "level": 1,
    "seed": 1923623308,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "colorChannel": {
      "redBoost": 4,
@@ -8131,7 +8220,8 @@
      "target": "bright",
      "threshold": 77,
      "amount": 11,
-     "grain": 72
+     "grain": 72,
+     "color": "mono"
     }
    }
   },
@@ -8173,7 +8263,7 @@
   {
    "level": 1,
    "seed": 2321906953,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "scanLines": {
      "spacing": 16,
@@ -8202,7 +8292,8 @@
      "target": "bright",
      "threshold": 71,
      "amount": 18,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
@@ -8278,7 +8369,7 @@
   {
    "level": 1,
    "seed": 4289322347,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "scanLines": {
      "spacing": 14,
@@ -8304,12 +8395,13 @@
      "target": "bright",
      "threshold": 72,
      "amount": 25,
-     "grain": 74
+     "grain": 74,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 34,
-     "radius": 12,
-     "threshold": 151
+     "intensity": 55,
+     "radius": 10,
+     "threshold": 110
     }
    }
   },
@@ -8387,10 +8479,10 @@
   {
    "level": 1,
    "seed": 1234903032,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": 10,
+     "redX": -10,
      "redY": -2,
      "blueX": -8,
      "blueY": -5
@@ -8411,12 +8503,13 @@
      "target": "bright",
      "threshold": 82,
      "amount": 27,
-     "grain": 72
+     "grain": 72,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 37,
-     "radius": 6,
-     "threshold": 156
+     "intensity": 30,
+     "radius": 11,
+     "threshold": 142
     }
    }
   },
@@ -8458,7 +8551,7 @@
   {
    "level": 1,
    "seed": 4235263149,
-   "draws": 44,
+   "draws": 45,
    "effects": {
     "halftoneRegions": {
      "regionCount": 4,
@@ -8485,7 +8578,8 @@
      "target": "bright",
      "threshold": 75,
      "amount": 29,
-     "grain": 73
+     "grain": 73,
+     "color": "cyan"
     }
    }
   },
@@ -8636,13 +8730,13 @@
   {
    "level": 1,
    "seed": 1635251278,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
      "redX": -11,
      "redY": -4,
      "blueX": -8,
-     "blueY": -2
+     "blueY": 2
     },
     "colorChannel": {
      "redBoost": 2,
@@ -8663,14 +8757,15 @@
      "target": "bright",
      "threshold": 83,
      "amount": 25,
-     "grain": 66
+     "grain": 66,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 4151588379,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "colorChannel": {
      "redBoost": 5,
@@ -8696,19 +8791,20 @@
      "target": "bright",
      "threshold": 67,
      "amount": 25,
-     "grain": 84
+     "grain": 84,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 954277328,
-   "draws": 54,
+   "draws": 55,
    "effects": {
     "rgbShift": {
      "redX": -11,
-     "redY": -4,
-     "blueX": 11,
+     "redY": 4,
+     "blueX": -11,
      "blueY": -5
     },
     "colorChannel": {
@@ -8733,7 +8829,8 @@
      "target": "bright",
      "threshold": 69,
      "amount": 19,
-     "grain": 72
+     "grain": 72,
+     "color": "mono"
     }
    }
   },
@@ -8844,13 +8941,13 @@
   {
    "level": 1,
    "seed": 345047790,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": 13,
+     "redX": -13,
      "redY": -6,
-     "blueX": -15,
-     "blueY": 7
+     "blueX": 15,
+     "blueY": -7
     },
     "mirror": {
      "mode": "vertical",
@@ -8870,7 +8967,8 @@
      "target": "bright",
      "threshold": 74,
      "amount": 8,
-     "grain": 82
+     "grain": 82,
+     "color": "cyan"
     }
    }
   },
@@ -9097,7 +9195,7 @@
   {
    "level": 1,
    "seed": 663166466,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "crtStatic": {
      "opacity": 28,
@@ -9125,7 +9223,8 @@
      "target": "bright",
      "threshold": 72,
      "amount": 17,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
@@ -9234,7 +9333,7 @@
   {
    "level": 1,
    "seed": 2495171647,
-   "draws": 43,
+   "draws": 44,
    "effects": {
     "scanLines": {
      "spacing": 15,
@@ -9264,7 +9363,8 @@
      "target": "bright",
      "threshold": 71,
      "amount": 27,
-     "grain": 67
+     "grain": 67,
+     "color": "cyan"
     }
    }
   },
@@ -9340,12 +9440,12 @@
   {
    "level": 1,
    "seed": 3975845895,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "rgbShift": {
      "redX": -14,
-     "redY": -3,
-     "blueX": 7,
+     "redY": 3,
+     "blueX": -7,
      "blueY": -7
     },
     "colorChannel": {
@@ -9371,20 +9471,21 @@
      "target": "bright",
      "threshold": 77,
      "amount": 8,
-     "grain": 77
+     "grain": 77,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 2241940170,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -10,
-     "redY": 5,
-     "blueX": -14,
-     "blueY": 6
+     "redX": 10,
+     "redY": -5,
+     "blueX": 14,
+     "blueY": -6
     },
     "halftoneRegions": {
      "regionCount": 5,
@@ -9408,14 +9509,15 @@
      "target": "bright",
      "threshold": 74,
      "amount": 15,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 1432063185,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "scanLines": {
      "spacing": 14,
@@ -9442,19 +9544,20 @@
      "target": "bright",
      "threshold": 84,
      "amount": 1,
-     "grain": 69
+     "grain": 69,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 1879614850,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
      "redX": 9,
-     "redY": 4,
-     "blueX": -13,
+     "redY": -4,
+     "blueX": 13,
      "blueY": 6
     },
     "crtStatic": {
@@ -9483,20 +9586,21 @@
      "target": "bright",
      "threshold": 84,
      "amount": 18,
-     "grain": 66
+     "grain": 66,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 2229701632,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "rgbShift": {
      "redX": -9,
      "redY": -3,
-     "blueX": -7,
-     "blueY": 6
+     "blueX": 7,
+     "blueY": -6
     },
     "colorChannel": {
      "redBoost": 10,
@@ -9521,7 +9625,8 @@
      "target": "bright",
      "threshold": 69,
      "amount": 9,
-     "grain": 75
+     "grain": 75,
+     "color": "mono"
     }
    }
   },
@@ -9568,13 +9673,13 @@
   {
    "level": 1,
    "seed": 2853657606,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
      "redX": -8,
      "redY": -6,
      "blueX": -14,
-     "blueY": -6
+     "blueY": 6
     },
     "mirror": {
      "mode": "vertical",
@@ -9594,7 +9699,8 @@
      "target": "bright",
      "threshold": 69,
      "amount": 16,
-     "grain": 71
+     "grain": 71,
+     "color": "mono"
     }
    }
   },
@@ -9637,12 +9743,12 @@
   {
    "level": 1,
    "seed": 213892032,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
      "redX": -10,
      "redY": -4,
-     "blueX": -15,
+     "blueX": 15,
      "blueY": 4
     },
     "slitScan": {
@@ -9669,7 +9775,8 @@
      "target": "bright",
      "threshold": 69,
      "amount": 13,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     }
    }
   },
@@ -9709,13 +9816,13 @@
   {
    "level": 1,
    "seed": 1402176171,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "rgbShift": {
      "redX": 9,
-     "redY": 3,
-     "blueX": -13,
-     "blueY": 2
+     "redY": -3,
+     "blueX": 13,
+     "blueY": -2
     },
     "colorChannel": {
      "redBoost": -2,
@@ -9732,19 +9839,20 @@
      "target": "bright",
      "threshold": 70,
      "amount": 28,
-     "grain": 79
+     "grain": 79,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 50,
-     "radius": 11,
-     "threshold": 147
+     "intensity": 49,
+     "radius": 10,
+     "threshold": 157
     }
    }
   },
   {
    "level": 1,
    "seed": 332337708,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": -10,
@@ -9770,12 +9878,13 @@
      "target": "bright",
      "threshold": 70,
      "amount": 7,
-     "grain": 85
+     "grain": 85,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 46,
-     "radius": 10,
-     "threshold": 121
+     "intensity": 47,
+     "radius": 7,
+     "threshold": 126
     }
    }
   },
@@ -9853,12 +9962,12 @@
   {
    "level": 1,
    "seed": 3444644625,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -14,
+     "redX": 14,
      "redY": 6,
-     "blueX": 15,
+     "blueX": -15,
      "blueY": -3
     },
     "colorChannel": {
@@ -9883,14 +9992,15 @@
      "target": "bright",
      "threshold": 72,
      "amount": 10,
-     "grain": 71
+     "grain": 71,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 3903630130,
-   "draws": 42,
+   "draws": 43,
    "effects": {
     "scanLines": {
      "spacing": 11,
@@ -9916,7 +10026,8 @@
      "target": "bright",
      "threshold": 65,
      "amount": 26,
-     "grain": 65
+     "grain": 65,
+     "color": "mono"
     }
    }
   },
@@ -9962,7 +10073,7 @@
   {
    "level": 1,
    "seed": 93641601,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "crtStatic": {
      "opacity": 58,
@@ -9987,12 +10098,13 @@
      "target": "bright",
      "threshold": 77,
      "amount": 13,
-     "grain": 85
+     "grain": 85,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 48,
-     "radius": 12,
-     "threshold": 115
+     "intensity": 52,
+     "radius": 6,
+     "threshold": 131
     }
    }
   },
@@ -10036,13 +10148,13 @@
   {
    "level": 1,
    "seed": 2532677511,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": -9,
-     "redY": 3,
-     "blueX": -8,
-     "blueY": 6
+     "redX": 9,
+     "redY": -3,
+     "blueX": 8,
+     "blueY": -6
     },
     "meltDrip": {
      "intensity": 36,
@@ -10062,12 +10174,13 @@
      "target": "bright",
      "threshold": 74,
      "amount": 22,
-     "grain": 65
+     "grain": 65,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 8,
-     "threshold": 162
+     "intensity": 39,
+     "radius": 11,
+     "threshold": 125
     }
    }
   },
@@ -10156,7 +10269,7 @@
   {
    "level": 1,
    "seed": 2587805564,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "crtStatic": {
      "opacity": 43,
@@ -10186,7 +10299,8 @@
      "target": "bright",
      "threshold": 65,
      "amount": 23,
-     "grain": 68
+     "grain": 68,
+     "color": "mono"
     }
    }
   },
@@ -10301,7 +10415,7 @@
   {
    "level": 1,
    "seed": 3200839099,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "scanLines": {
      "spacing": 16,
@@ -10328,12 +10442,13 @@
      "target": "bright",
      "threshold": 75,
      "amount": 17,
-     "grain": 70
+     "grain": 70,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 35,
-     "radius": 6,
-     "threshold": 148
+     "intensity": 31,
+     "radius": 10,
+     "threshold": 156
     }
    }
   },
@@ -10420,13 +10535,13 @@
   {
    "level": 1,
    "seed": 1293493973,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
-     "redX": -11,
+     "redX": 11,
      "redY": 7,
      "blueX": 10,
-     "blueY": 4
+     "blueY": -4
     },
     "colorChannel": {
      "redBoost": 1,
@@ -10441,12 +10556,13 @@
      "target": "bright",
      "threshold": 71,
      "amount": 30,
-     "grain": 75
+     "grain": 75,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 43,
-     "radius": 6,
-     "threshold": 161
+     "intensity": 31,
+     "radius": 11,
+     "threshold": 127
     }
    }
   },
@@ -10490,7 +10606,7 @@
   {
    "level": 1,
    "seed": 2307682489,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "crtStatic": {
      "opacity": 50,
@@ -10522,7 +10638,8 @@
      "target": "bright",
      "threshold": 73,
      "amount": 8,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -10561,12 +10678,12 @@
   {
    "level": 1,
    "seed": 1836116874,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": 15,
-     "redY": -4,
-     "blueX": 11,
+     "redX": -15,
+     "redY": 4,
+     "blueX": -11,
      "blueY": -2
     },
     "mirror": {
@@ -10586,19 +10703,20 @@
      "target": "bright",
      "threshold": 68,
      "amount": 19,
-     "grain": 72
+     "grain": 72,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 54,
-     "radius": 6,
-     "threshold": 126
+     "intensity": 31,
+     "radius": 7,
+     "threshold": 161
     }
    }
   },
   {
    "level": 1,
    "seed": 1403155884,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "crtStatic": {
      "opacity": 38,
@@ -10628,19 +10746,20 @@
      "target": "bright",
      "threshold": 73,
      "amount": 7,
-     "grain": 80
+     "grain": 80,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 1261018666,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "rgbShift": {
      "redX": 15,
-     "redY": 6,
-     "blueX": -8,
+     "redY": -6,
+     "blueX": 8,
      "blueY": 6
     },
     "colorChannel": {
@@ -10666,14 +10785,15 @@
      "target": "bright",
      "threshold": 78,
      "amount": 9,
-     "grain": 78
+     "grain": 78,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 2044038694,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "slitScan": {
      "amplitude": 9,
@@ -10697,12 +10817,13 @@
      "target": "bright",
      "threshold": 76,
      "amount": 21,
-     "grain": 70
+     "grain": 70,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 11,
-     "threshold": 127
+     "intensity": 51,
+     "radius": 7,
+     "threshold": 160
     }
    }
   },
@@ -10814,7 +10935,7 @@
   {
    "level": 1,
    "seed": 3209407719,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "scanLines": {
      "spacing": 14,
@@ -10840,7 +10961,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 19,
-     "grain": 68
+     "grain": 68,
+     "color": "cyan"
     }
    }
   },
@@ -10887,7 +11009,7 @@
   {
    "level": 1,
    "seed": 2811287431,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "colorChannel": {
      "redBoost": 6,
@@ -10920,7 +11042,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 24,
-     "grain": 80
+     "grain": 80,
+     "color": "cyan"
     }
    }
   },
@@ -10997,7 +11120,7 @@
   {
    "level": 1,
    "seed": 547151792,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "dataMosh": {
      "blockSize": 30,
@@ -11024,19 +11147,20 @@
      "target": "bright",
      "threshold": 81,
      "amount": 22,
-     "grain": 78
+     "grain": 78,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 36,
+     "intensity": 53,
      "radius": 12,
-     "threshold": 163
+     "threshold": 151
     }
    }
   },
   {
    "level": 1,
    "seed": 284500152,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "colorChannel": {
      "redBoost": 0,
@@ -11067,14 +11191,15 @@
      "target": "bright",
      "threshold": 78,
      "amount": 28,
-     "grain": 69
+     "grain": 69,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 867098099,
-   "draws": 54,
+   "draws": 55,
    "effects": {
     "crtStatic": {
      "opacity": 57,
@@ -11103,11 +11228,12 @@
      "target": "bright",
      "threshold": 79,
      "amount": 17,
-     "grain": 85
+     "grain": 85,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 46,
-     "radius": 7,
+     "intensity": 33,
+     "radius": 12,
      "threshold": 166
     }
    }
@@ -11115,13 +11241,13 @@
   {
    "level": 1,
    "seed": 2352291618,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": -15,
+     "redX": 15,
      "redY": 7,
-     "blueX": 15,
-     "blueY": -6
+     "blueX": -15,
+     "blueY": 6
     },
     "scanLines": {
      "spacing": 11,
@@ -11141,14 +11267,15 @@
      "target": "bright",
      "threshold": 75,
      "amount": 28,
-     "grain": 75
+     "grain": 75,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 4280568143,
-   "draws": 42,
+   "draws": 43,
    "effects": {
     "dataMosh": {
      "blockSize": 23,
@@ -11174,14 +11301,15 @@
      "target": "bright",
      "threshold": 83,
      "amount": 24,
-     "grain": 74
+     "grain": 74,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 578100999,
-   "draws": 44,
+   "draws": 45,
    "effects": {
     "scanLines": {
      "spacing": 11,
@@ -11207,7 +11335,8 @@
      "target": "bright",
      "threshold": 85,
      "amount": 21,
-     "grain": 72
+     "grain": 72,
+     "color": "cyan"
     }
    }
   },
@@ -11257,7 +11386,7 @@
   {
    "level": 1,
    "seed": 2536232341,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "colorChannel": {
      "redBoost": 8,
@@ -11286,18 +11415,19 @@
      "target": "bright",
      "threshold": 70,
      "amount": 19,
-     "grain": 68
+     "grain": 68,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 559442784,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -8,
-     "redY": 6,
+     "redX": 8,
+     "redY": -6,
      "blueX": -10,
      "blueY": -3
     },
@@ -11321,7 +11451,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 17,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     }
    }
   },
@@ -11363,7 +11494,7 @@
   {
    "level": 1,
    "seed": 3156464378,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "scanLines": {
      "spacing": 15,
@@ -11384,12 +11515,13 @@
      "target": "bright",
      "threshold": 85,
      "amount": 2,
-     "grain": 83
+     "grain": 83,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 40,
-     "radius": 7,
-     "threshold": 139
+     "intensity": 37,
+     "radius": 9,
+     "threshold": 111
     }
    }
   },
@@ -11430,7 +11562,7 @@
   {
    "level": 1,
    "seed": 3903570745,
-   "draws": 44,
+   "draws": 45,
    "effects": {
     "mirror": {
      "mode": "vertical",
@@ -11457,7 +11589,8 @@
      "target": "bright",
      "threshold": 76,
      "amount": 17,
-     "grain": 80
+     "grain": 80,
+     "color": "cyan"
     }
    }
   },
@@ -11544,7 +11677,7 @@
   {
    "level": 1,
    "seed": 2468663321,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "vhsTracking": {
      "intensity": 28,
@@ -11565,12 +11698,13 @@
      "target": "bright",
      "threshold": 76,
      "amount": 10,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 32,
-     "radius": 12,
-     "threshold": 159
+     "intensity": 54,
+     "radius": 11,
+     "threshold": 111
     }
    }
   },
@@ -11833,12 +11967,12 @@
   {
    "level": 1,
    "seed": 3234066294,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": 7,
-     "redY": -3,
-     "blueX": 12,
+     "redX": -7,
+     "redY": 3,
+     "blueX": -12,
      "blueY": -3
     },
     "colorChannel": {
@@ -11862,7 +11996,8 @@
      "target": "bright",
      "threshold": 71,
      "amount": 15,
-     "grain": 71
+     "grain": 71,
+     "color": "cyan"
     }
    }
   },
@@ -11939,7 +12074,7 @@
   {
    "level": 1,
    "seed": 2173231199,
-   "draws": 43,
+   "draws": 44,
    "effects": {
     "vhsTracking": {
      "intensity": 30,
@@ -11960,12 +12095,13 @@
      "target": "bright",
      "threshold": 80,
      "amount": 7,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 36,
-     "radius": 11,
-     "threshold": 141
+     "intensity": 48,
+     "radius": 9,
+     "threshold": 165
     }
    }
   },
@@ -12117,7 +12253,7 @@
   {
    "level": 1,
    "seed": 1030048796,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "crtStatic": {
      "opacity": 58,
@@ -12148,14 +12284,15 @@
      "target": "bright",
      "threshold": 69,
      "amount": 19,
-     "grain": 82
+     "grain": 82,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 538854888,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "dataMosh": {
      "blockSize": 29,
@@ -12182,7 +12319,8 @@
      "target": "bright",
      "threshold": 71,
      "amount": 19,
-     "grain": 71
+     "grain": 71,
+     "color": "mono"
     }
    }
   },
@@ -12296,11 +12434,11 @@
   {
    "level": 1,
    "seed": 1009838524,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "rgbShift": {
-     "redX": -13,
-     "redY": 6,
+     "redX": 13,
+     "redY": -6,
      "blueX": -10,
      "blueY": -5
     },
@@ -12323,14 +12461,15 @@
      "target": "bright",
      "threshold": 85,
      "amount": 12,
-     "grain": 69
+     "grain": 69,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 287676347,
-   "draws": 43,
+   "draws": 44,
    "effects": {
     "halftoneRegions": {
      "regionCount": 4,
@@ -12352,12 +12491,13 @@
      "target": "bright",
      "threshold": 85,
      "amount": 4,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 34,
-     "radius": 6,
-     "threshold": 152
+     "intensity": 30,
+     "radius": 10,
+     "threshold": 156
     }
    }
   },
@@ -12437,12 +12577,12 @@
   {
    "level": 1,
    "seed": 2471828169,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": 11,
-     "redY": -6,
-     "blueX": 15,
+     "redX": -11,
+     "redY": 6,
+     "blueX": -15,
      "blueY": -2
     },
     "slitScan": {
@@ -12468,20 +12608,21 @@
      "target": "bright",
      "threshold": 76,
      "amount": 1,
-     "grain": 83
+     "grain": 83,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 1,
    "seed": 289140825,
-   "draws": 50,
+   "draws": 51,
    "effects": {
     "rgbShift": {
-     "redX": -14,
-     "redY": 7,
+     "redX": 14,
+     "redY": -7,
      "blueX": -14,
-     "blueY": -2
+     "blueY": 2
     },
     "blockCorrupt": {
      "density": 20,
@@ -12504,20 +12645,21 @@
      "target": "bright",
      "threshold": 81,
      "amount": 17,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 586610507,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "rgbShift": {
      "redX": -10,
      "redY": -7,
-     "blueX": -15,
-     "blueY": 5
+     "blueX": 15,
+     "blueY": -5
     },
     "colorChannel": {
      "redBoost": 8,
@@ -12542,18 +12684,19 @@
      "target": "bright",
      "threshold": 79,
      "amount": 6,
-     "grain": 75
+     "grain": 75,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 1794954634,
-   "draws": 54,
+   "draws": 55,
    "effects": {
     "rgbShift": {
      "redX": -10,
-     "redY": -4,
+     "redY": 4,
      "blueX": 13,
      "blueY": 5
     },
@@ -12580,7 +12723,8 @@
      "target": "bright",
      "threshold": 79,
      "amount": 24,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     }
    }
   },
@@ -12700,7 +12844,7 @@
   {
    "level": 1,
    "seed": 1090320352,
-   "draws": 45,
+   "draws": 46,
    "effects": {
     "colorChannel": {
      "redBoost": 3,
@@ -12727,14 +12871,15 @@
      "target": "bright",
      "threshold": 83,
      "amount": 23,
-     "grain": 73
+     "grain": 73,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 3073695418,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "dataMosh": {
      "blockSize": 23,
@@ -12763,14 +12908,15 @@
      "target": "bright",
      "threshold": 82,
      "amount": 13,
-     "grain": 78
+     "grain": 78,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 967803762,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "colorChannel": {
      "redBoost": 10,
@@ -12793,25 +12939,26 @@
      "target": "bright",
      "threshold": 78,
      "amount": 3,
-     "grain": 72
+     "grain": 72,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 53,
-     "radius": 12,
-     "threshold": 128
+     "intensity": 55,
+     "radius": 8,
+     "threshold": 120
     }
    }
   },
   {
    "level": 1,
    "seed": 3825518630,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
-     "redX": -15,
+     "redX": 15,
      "redY": 4,
-     "blueX": 12,
-     "blueY": -3
+     "blueX": -12,
+     "blueY": 3
     },
     "colorChannel": {
      "redBoost": -2,
@@ -12829,12 +12976,13 @@
      "target": "bright",
      "threshold": 71,
      "amount": 10,
-     "grain": 82
+     "grain": 82,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 48,
-     "radius": 7,
-     "threshold": 131
+     "intensity": 36,
+     "radius": 8,
+     "threshold": 114
     }
    }
   },
@@ -12885,7 +13033,7 @@
   {
    "level": 1,
    "seed": 4243427833,
-   "draws": 45,
+   "draws": 46,
    "effects": {
     "halftoneRegions": {
      "regionCount": 4,
@@ -12908,12 +13056,13 @@
      "target": "bright",
      "threshold": 69,
      "amount": 18,
-     "grain": 78
+     "grain": 78,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 43,
-     "radius": 7,
-     "threshold": 147
+     "intensity": 34,
+     "radius": 10,
+     "threshold": 138
     }
    }
   },
@@ -13030,13 +13179,13 @@
   {
    "level": 1,
    "seed": 625564190,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
      "redX": 10,
-     "redY": 6,
+     "redY": -6,
      "blueX": -15,
-     "blueY": -7
+     "blueY": 7
     },
     "halftoneRegions": {
      "regionCount": 2,
@@ -13062,7 +13211,8 @@
      "target": "bright",
      "threshold": 70,
      "amount": 26,
-     "grain": 80
+     "grain": 80,
+     "color": "cyan"
     }
    }
   },
@@ -13142,7 +13292,7 @@
   {
    "level": 1,
    "seed": 3978835333,
-   "draws": 42,
+   "draws": 43,
    "effects": {
     "colorChannel": {
      "redBoost": 3,
@@ -13166,7 +13316,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 30,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
@@ -13246,7 +13397,7 @@
   {
    "level": 1,
    "seed": 1705737983,
-   "draws": 43,
+   "draws": 44,
    "effects": {
     "vhsTracking": {
      "intensity": 28,
@@ -13271,7 +13422,8 @@
      "target": "bright",
      "threshold": 80,
      "amount": 5,
-     "grain": 68
+     "grain": 68,
+     "color": "cyan"
     }
    }
   },
@@ -13351,13 +13503,13 @@
   {
    "level": 1,
    "seed": 724114806,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
      "redX": 10,
-     "redY": 5,
+     "redY": -5,
      "blueX": -7,
-     "blueY": -7
+     "blueY": 7
     },
     "slitScan": {
      "amplitude": 10,
@@ -13378,7 +13530,8 @@
      "target": "bright",
      "threshold": 75,
      "amount": 29,
-     "grain": 82
+     "grain": 82,
+     "color": "cyan"
     }
    }
   },
@@ -13500,13 +13653,13 @@
   {
    "level": 1,
    "seed": 2269903936,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": -10,
+     "redX": 10,
      "redY": 3,
      "blueX": 14,
-     "blueY": 5
+     "blueY": -5
     },
     "halftoneRegions": {
      "regionCount": 2,
@@ -13529,20 +13682,21 @@
      "target": "bright",
      "threshold": 72,
      "amount": 22,
-     "grain": 82
+     "grain": 82,
+     "color": "mono"
     }
    }
   },
   {
    "level": 1,
    "seed": 2188142814,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
      "redX": 13,
      "redY": 5,
-     "blueX": 15,
-     "blueY": -5
+     "blueX": -15,
+     "blueY": 5
     },
     "mirror": {
      "mode": "vertical",
@@ -13566,7 +13720,8 @@
      "target": "bright",
      "threshold": 72,
      "amount": 27,
-     "grain": 65
+     "grain": 65,
+     "color": "cyan"
     }
    }
   },
@@ -13606,12 +13761,12 @@
   {
    "level": 1,
    "seed": 4027171758,
-   "draws": 57,
+   "draws": 58,
    "effects": {
     "rgbShift": {
-     "redX": 9,
+     "redX": -9,
      "redY": -2,
-     "blueX": -8,
+     "blueX": 8,
      "blueY": 6
     },
     "scanLines": {
@@ -13638,7 +13793,8 @@
      "target": "bright",
      "threshold": 81,
      "amount": 8,
-     "grain": 80
+     "grain": 80,
+     "color": "cyan"
     }
    }
   },
@@ -13677,10 +13833,10 @@
   {
    "level": 1,
    "seed": 3483403643,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "rgbShift": {
-     "redX": -9,
+     "redX": 9,
      "redY": 2,
      "blueX": 7,
      "blueY": 4
@@ -13705,7 +13861,8 @@
      "target": "bright",
      "threshold": 76,
      "amount": 6,
-     "grain": 75
+     "grain": 75,
+     "color": "mono"
     }
    }
   },
@@ -13959,7 +14116,7 @@
   {
    "level": 1,
    "seed": 3954340353,
-   "draws": 51,
+   "draws": 52,
    "effects": {
     "crtStatic": {
      "opacity": 22,
@@ -13986,19 +14143,20 @@
      "target": "bright",
      "threshold": 72,
      "amount": 22,
-     "grain": 78
+     "grain": 78,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 41,
-     "radius": 11,
-     "threshold": 133
+     "intensity": 51,
+     "radius": 8,
+     "threshold": 129
     }
    }
   },
   {
    "level": 1,
    "seed": 4118411636,
-   "draws": 47,
+   "draws": 48,
    "effects": {
     "halftoneRegions": {
      "regionCount": 4,
@@ -14021,25 +14179,26 @@
      "target": "bright",
      "threshold": 72,
      "amount": 13,
-     "grain": 85
+     "grain": 85,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 32,
-     "radius": 11,
-     "threshold": 115
+     "intensity": 49,
+     "radius": 6,
+     "threshold": 161
     }
    }
   },
   {
    "level": 1,
    "seed": 2906502680,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": -14,
+     "redX": 14,
      "redY": 7,
      "blueX": 11,
-     "blueY": 3
+     "blueY": -3
     },
     "dataMosh": {
      "blockSize": 19,
@@ -14055,24 +14214,25 @@
      "target": "bright",
      "threshold": 81,
      "amount": 19,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 30,
-     "radius": 7,
-     "threshold": 149
+     "intensity": 37,
+     "radius": 10,
+     "threshold": 119
     }
    }
   },
   {
    "level": 1,
    "seed": 963559258,
-   "draws": 46,
+   "draws": 47,
    "effects": {
     "rgbShift": {
      "redX": -15,
-     "redY": -6,
-     "blueX": 14,
+     "redY": 6,
+     "blueX": -14,
      "blueY": -6
     },
     "colorChannel": {
@@ -14098,7 +14258,8 @@
      "target": "bright",
      "threshold": 65,
      "amount": 22,
-     "grain": 79
+     "grain": 79,
+     "color": "mono"
     }
    }
   },
@@ -14142,11 +14303,11 @@
   {
    "level": 1,
    "seed": 54106662,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 9,
-     "redY": -7,
+     "redX": -9,
+     "redY": 7,
      "blueX": 12,
      "blueY": 4
     },
@@ -14174,7 +14335,8 @@
      "target": "bright",
      "threshold": 72,
      "amount": 25,
-     "grain": 76
+     "grain": 76,
+     "color": "cyan"
     }
    }
   },
@@ -14254,7 +14416,7 @@
   {
    "level": 1,
    "seed": 3734561594,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": 13,
@@ -14281,7 +14443,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 10,
-     "grain": 80
+     "grain": 80,
+     "color": "cyan"
     }
    }
   },
@@ -14325,13 +14488,13 @@
   {
    "level": 1,
    "seed": 4182427447,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": 8,
-     "redY": 3,
-     "blueX": -15,
-     "blueY": 4
+     "redY": -3,
+     "blueX": 15,
+     "blueY": -4
     },
     "dataMosh": {
      "blockSize": 29,
@@ -14352,7 +14515,8 @@
      "target": "bright",
      "threshold": 65,
      "amount": 21,
-     "grain": 74
+     "grain": 74,
+     "color": "cyan"
     }
    }
   },
@@ -14541,12 +14705,12 @@
   {
    "level": 1,
    "seed": 1636273190,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
-     "redX": 12,
+     "redX": -12,
      "redY": -3,
-     "blueX": -13,
+     "blueX": 13,
      "blueY": 7
     },
     "scanLines": {
@@ -14565,12 +14729,13 @@
      "target": "bright",
      "threshold": 84,
      "amount": 18,
-     "grain": 81
+     "grain": 81,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 30,
-     "radius": 6,
-     "threshold": 150
+     "intensity": 33,
+     "radius": 10,
+     "threshold": 165
     }
    }
   },
@@ -14691,7 +14856,7 @@
   {
    "level": 1,
    "seed": 3496270328,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "staircase": {
      "blockSize": 18,
@@ -14722,7 +14887,8 @@
      "target": "bright",
      "threshold": 72,
      "amount": 29,
-     "grain": 65
+     "grain": 65,
+     "color": "cyan"
     }
    }
   },
@@ -14914,12 +15080,12 @@
   {
    "level": 1,
    "seed": 3759351407,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
-     "redX": 12,
+     "redX": -12,
      "redY": -4,
-     "blueX": -11,
+     "blueX": 11,
      "blueY": 4
     },
     "meltDrip": {
@@ -14949,7 +15115,8 @@
      "target": "bright",
      "threshold": 81,
      "amount": 27,
-     "grain": 72
+     "grain": 72,
+     "color": "cyan"
     }
    }
   },
@@ -14994,13 +15161,13 @@
   {
    "level": 1,
    "seed": 3354759888,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
      "redX": -11,
-     "redY": -4,
+     "redY": 4,
      "blueX": 15,
-     "blueY": 7
+     "blueY": -7
     },
     "meltDrip": {
      "intensity": 31,
@@ -15021,24 +15188,25 @@
      "target": "bright",
      "threshold": 85,
      "amount": 17,
-     "grain": 83
+     "grain": 83,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 9,
-     "threshold": 148
+     "intensity": 43,
+     "radius": 10,
+     "threshold": 130
     }
    }
   },
   {
    "level": 1,
    "seed": 2764051148,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": 14,
      "redY": 7,
-     "blueX": 10,
+     "blueX": -10,
      "blueY": -4
     },
     "colorChannel": {
@@ -15054,12 +15222,13 @@
      "target": "bright",
      "threshold": 72,
      "amount": 16,
-     "grain": 71
+     "grain": 71,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 43,
-     "radius": 10,
-     "threshold": 133
+     "intensity": 45,
+     "radius": 8,
+     "threshold": 160
     }
    }
   },
@@ -15235,7 +15404,7 @@
   {
    "level": 1,
    "seed": 1957181405,
-   "draws": 43,
+   "draws": 44,
    "effects": {
     "halftoneRegions": {
      "regionCount": 4,
@@ -15262,7 +15431,8 @@
      "target": "bright",
      "threshold": 73,
      "amount": 4,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     }
    }
   },
@@ -15344,11 +15514,11 @@
   {
    "level": 2,
    "seed": 3675145676,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": -24,
-     "redY": 12,
+     "redX": 24,
+     "redY": -12,
      "blueX": -27,
      "blueY": -12
     },
@@ -15394,12 +15564,13 @@
      "target": "bright",
      "threshold": 67,
      "amount": 12,
-     "grain": 59
+     "grain": 59,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 45,
-     "radius": 10,
-     "threshold": 89
+     "intensity": 46,
+     "radius": 13,
+     "threshold": 83
     }
    }
   },
@@ -15471,13 +15642,13 @@
   {
    "level": 2,
    "seed": 3082645032,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
      "redX": -32,
      "redY": -8,
-     "blueX": -24,
-     "blueY": 15
+     "blueX": 24,
+     "blueY": -15
     },
     "dataMosh": {
      "blockSize": 36,
@@ -15526,12 +15697,13 @@
      "target": "bright",
      "threshold": 62,
      "amount": 24,
-     "grain": 57
+     "grain": 57,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 68,
-     "radius": 18,
-     "threshold": 72
+     "intensity": 64,
+     "radius": 10,
+     "threshold": 87
     }
    }
   },
@@ -15592,12 +15764,12 @@
   {
    "level": 2,
    "seed": 3883622515,
-   "draws": 72,
+   "draws": 73,
    "effects": {
     "rgbShift": {
      "redX": 32,
      "redY": 15,
-     "blueX": 32,
+     "blueX": -32,
      "blueY": -16
     },
     "scanLines": {
@@ -15655,19 +15827,20 @@
      "target": "bright",
      "threshold": 57,
      "amount": 27,
-     "grain": 64
+     "grain": 64,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 1481637073,
-   "draws": 66,
+   "draws": 67,
    "effects": {
     "rgbShift": {
-     "redX": 31,
+     "redX": -31,
      "redY": -11,
-     "blueX": -34,
+     "blueX": 34,
      "blueY": 11
     },
     "crtStatic": {
@@ -15711,25 +15884,26 @@
      "target": "bright",
      "threshold": 52,
      "amount": 14,
-     "grain": 69
+     "grain": 69,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 47,
-     "radius": 13,
-     "threshold": 81
+     "intensity": 52,
+     "radius": 12,
+     "threshold": 120
     }
    }
   },
   {
    "level": 2,
    "seed": 114854936,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
-     "redX": -26,
+     "redX": 26,
      "redY": 14,
-     "blueX": 34,
-     "blueY": -14
+     "blueX": -34,
+     "blueY": 14
     },
     "crtStatic": {
      "opacity": 80,
@@ -15775,12 +15949,13 @@
      "target": "bright",
      "threshold": 59,
      "amount": 1,
-     "grain": 65
+     "grain": 65,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 50,
-     "radius": 14,
-     "threshold": 90
+     "intensity": 54,
+     "radius": 13,
+     "threshold": 94
     }
    }
   },
@@ -15825,13 +16000,13 @@
   {
    "level": 2,
    "seed": 1625912898,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
      "redX": 34,
      "redY": 15,
      "blueX": 25,
-     "blueY": 14
+     "blueY": -14
     },
     "scanLines": {
      "spacing": 9,
@@ -15881,19 +16056,20 @@
      "target": "bright",
      "threshold": 53,
      "amount": 29,
-     "grain": 55
+     "grain": 55,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 3787795383,
-   "draws": 72,
+   "draws": 73,
    "effects": {
     "rgbShift": {
-     "redX": 23,
+     "redX": -23,
      "redY": -12,
-     "blueX": -21,
+     "blueX": 21,
      "blueY": 12
     },
     "scanLines": {
@@ -15942,25 +16118,26 @@
      "target": "bright",
      "threshold": 63,
      "amount": 3,
-     "grain": 50
+     "grain": 50,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
-     "radius": 15,
-     "threshold": 81
+     "intensity": 57,
+     "radius": 12,
+     "threshold": 104
     }
    }
   },
   {
    "level": 2,
    "seed": 2363933701,
-   "draws": 60,
+   "draws": 61,
    "effects": {
     "rgbShift": {
-     "redX": 33,
+     "redX": -33,
      "redY": -16,
-     "blueX": -20,
-     "blueY": 11
+     "blueX": 20,
+     "blueY": -11
     },
     "scanLines": {
      "spacing": 7,
@@ -16006,7 +16183,8 @@
      "target": "bright",
      "threshold": 56,
      "amount": 7,
-     "grain": 50
+     "grain": 50,
+     "color": "pink"
     }
    }
   },
@@ -16088,7 +16266,7 @@
   {
    "level": 2,
    "seed": 3069560379,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": 26,
@@ -16140,12 +16318,13 @@
      "target": "bright",
      "threshold": 55,
      "amount": 2,
-     "grain": 52
+     "grain": 52,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 12,
-     "threshold": 109
+     "intensity": 50,
+     "radius": 17,
+     "threshold": 119
     }
    }
   },
@@ -16222,10 +16401,10 @@
   {
    "level": 2,
    "seed": 597436912,
-   "draws": 74,
+   "draws": 75,
    "effects": {
     "rgbShift": {
-     "redX": -22,
+     "redX": 22,
      "redY": 8,
      "blueX": 30,
      "blueY": 12
@@ -16279,12 +16458,13 @@
      "target": "bright",
      "threshold": 61,
      "amount": 19,
-     "grain": 70
+     "grain": 70,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 54,
+     "intensity": 67,
      "radius": 19,
-     "threshold": 120
+     "threshold": 90
     }
    }
   },
@@ -16365,12 +16545,12 @@
   {
    "level": 2,
    "seed": 2349182027,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
-     "redX": 34,
-     "redY": -14,
-     "blueX": 19,
+     "redX": -34,
+     "redY": 14,
+     "blueX": -19,
      "blueY": -7
     },
     "slitScan": {
@@ -16414,12 +16594,13 @@
      "target": "bright",
      "threshold": 69,
      "amount": 8,
-     "grain": 53
+     "grain": 53,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 20,
-     "threshold": 105
+     "intensity": 70,
+     "radius": 16,
+     "threshold": 122
     }
    }
   },
@@ -16528,11 +16709,11 @@
   {
    "level": 2,
    "seed": 633949716,
-   "draws": 69,
+   "draws": 70,
    "effects": {
     "rgbShift": {
      "redX": 22,
-     "redY": 12,
+     "redY": -12,
      "blueX": -32,
      "blueY": -10
     },
@@ -16579,19 +16760,20 @@
      "target": "bright",
      "threshold": 64,
      "amount": 13,
-     "grain": 51
+     "grain": 51,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 63,
-     "radius": 10,
-     "threshold": 103
+     "intensity": 46,
+     "radius": 16,
+     "threshold": 126
     }
    }
   },
   {
    "level": 2,
    "seed": 3279140837,
-   "draws": 72,
+   "draws": 73,
    "effects": {
     "slitScan": {
      "amplitude": 13,
@@ -16655,7 +16837,8 @@
      "target": "bright",
      "threshold": 59,
      "amount": 25,
-     "grain": 65
+     "grain": 65,
+     "color": "mono"
     }
    }
   },
@@ -16714,12 +16897,12 @@
   {
    "level": 2,
    "seed": 1622297722,
-   "draws": 76,
+   "draws": 77,
    "effects": {
     "rgbShift": {
-     "redX": -20,
-     "redY": 16,
-     "blueX": -21,
+     "redX": 20,
+     "redY": -16,
+     "blueX": 21,
      "blueY": 12
     },
     "crtStatic": {
@@ -16780,20 +16963,21 @@
      "target": "bright",
      "threshold": 61,
      "amount": 9,
-     "grain": 60
+     "grain": 60,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 2,
    "seed": 3951066318,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
      "redX": 24,
-     "redY": 8,
+     "redY": -8,
      "blueX": -26,
-     "blueY": -7
+     "blueY": 7
     },
     "scanLines": {
      "spacing": 7,
@@ -16845,20 +17029,21 @@
      "target": "bright",
      "threshold": 59,
      "amount": 25,
-     "grain": 51
+     "grain": 51,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 1617556078,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": -32,
      "redY": -8,
      "blueX": -26,
-     "blueY": -14
+     "blueY": 14
     },
     "scanLines": {
      "spacing": 9,
@@ -16902,12 +17087,13 @@
      "target": "bright",
      "threshold": 68,
      "amount": 16,
-     "grain": 67
+     "grain": 67,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 62,
-     "radius": 11,
-     "threshold": 103
+     "intensity": 47,
+     "radius": 16,
+     "threshold": 73
     }
    }
   },
@@ -17046,13 +17232,13 @@
   {
    "level": 2,
    "seed": 1807880330,
-   "draws": 59,
+   "draws": 60,
    "effects": {
     "rgbShift": {
-     "redX": -26,
-     "redY": 15,
+     "redX": 26,
+     "redY": -15,
      "blueX": -30,
-     "blueY": -10
+     "blueY": 10
     },
     "scanLines": {
      "spacing": 9,
@@ -17094,24 +17280,25 @@
      "target": "bright",
      "threshold": 70,
      "amount": 21,
-     "grain": 64
+     "grain": 64,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 50,
-     "radius": 13,
-     "threshold": 97
+     "intensity": 52,
+     "radius": 14,
+     "threshold": 88
     }
    }
   },
   {
    "level": 2,
    "seed": 249388110,
-   "draws": 73,
+   "draws": 74,
    "effects": {
     "rgbShift": {
      "redX": 30,
      "redY": 8,
-     "blueX": 31,
+     "blueX": -31,
      "blueY": -9
     },
     "crtStatic": {
@@ -17161,22 +17348,23 @@
      "target": "bright",
      "threshold": 55,
      "amount": 13,
-     "grain": 59
+     "grain": 59,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 55,
+     "intensity": 61,
      "radius": 16,
-     "threshold": 104
+     "threshold": 116
     }
    }
   },
   {
    "level": 2,
    "seed": 1876878556,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
-     "redX": -27,
+     "redX": 27,
      "redY": 8,
      "blueX": 34,
      "blueY": 9
@@ -17220,25 +17408,26 @@
      "target": "bright",
      "threshold": 58,
      "amount": 7,
-     "grain": 70
+     "grain": 70,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 60,
-     "radius": 20,
-     "threshold": 99
+     "intensity": 70,
+     "radius": 15,
+     "threshold": 88
     }
    }
   },
   {
    "level": 2,
    "seed": 3365744349,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": -25,
+     "redX": 25,
      "redY": 8,
      "blueX": 18,
-     "blueY": 9
+     "blueY": -9
     },
     "scanLines": {
      "spacing": 10,
@@ -17290,7 +17479,8 @@
      "target": "bright",
      "threshold": 60,
      "amount": 9,
-     "grain": 53
+     "grain": 53,
+     "color": "mono"
     }
    }
   },
@@ -17346,12 +17536,12 @@
   {
    "level": 2,
    "seed": 1324229268,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
      "redX": 34,
      "redY": 13,
-     "blueX": 33,
+     "blueX": -33,
      "blueY": -11
     },
     "scanLines": {
@@ -17406,7 +17596,8 @@
      "target": "bright",
      "threshold": 56,
      "amount": 27,
-     "grain": 56
+     "grain": 56,
+     "color": "acid"
     }
    }
   },
@@ -17474,13 +17665,13 @@
   {
    "level": 2,
    "seed": 2994884260,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
      "redX": -28,
-     "redY": -8,
-     "blueX": 28,
-     "blueY": -14
+     "redY": 8,
+     "blueX": -28,
+     "blueY": 14
     },
     "scanLines": {
      "spacing": 6,
@@ -17520,24 +17711,25 @@
      "target": "bright",
      "threshold": 63,
      "amount": 1,
-     "grain": 54
+     "grain": 54,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 66,
-     "radius": 20,
-     "threshold": 102
+     "intensity": 69,
+     "radius": 15,
+     "threshold": 91
     }
    }
   },
   {
    "level": 2,
    "seed": 1414251180,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": -30,
-     "redY": -16,
-     "blueX": 19,
+     "redY": 16,
+     "blueX": -19,
      "blueY": -8
     },
     "slitScan": {
@@ -17588,18 +17780,19 @@
      "target": "bright",
      "threshold": 54,
      "amount": 20,
-     "grain": 54
+     "grain": 54,
+     "color": "mono"
     }
    }
   },
   {
    "level": 2,
    "seed": 4086106613,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
-     "redX": -29,
-     "redY": 8,
+     "redX": 29,
+     "redY": -8,
      "blueX": -34,
      "blueY": -15
     },
@@ -17647,12 +17840,13 @@
      "target": "bright",
      "threshold": 64,
      "amount": 5,
-     "grain": 62
+     "grain": 62,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 53,
-     "radius": 11,
-     "threshold": 115
+     "intensity": 48,
+     "radius": 18,
+     "threshold": 81
     }
    }
   },
@@ -17767,13 +17961,13 @@
   {
    "level": 2,
    "seed": 3158906389,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": -24,
-     "redY": -8,
-     "blueX": 30,
-     "blueY": -9
+     "redY": 8,
+     "blueX": -30,
+     "blueY": 9
     },
     "crtStatic": {
      "opacity": 82,
@@ -17820,19 +18014,20 @@
      "target": "bright",
      "threshold": 58,
      "amount": 9,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 46,
-     "radius": 19,
-     "threshold": 107
+     "intensity": 67,
+     "radius": 16,
+     "threshold": 93
     }
    }
   },
   {
    "level": 2,
    "seed": 2562581139,
-   "draws": 60,
+   "draws": 61,
    "effects": {
     "scanLines": {
      "spacing": 10,
@@ -17887,12 +18082,13 @@
      "target": "bright",
      "threshold": 62,
      "amount": 20,
-     "grain": 60
+     "grain": 60,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 59,
-     "radius": 14,
-     "threshold": 118
+     "intensity": 56,
+     "radius": 18,
+     "threshold": 115
     }
    }
   },
@@ -17938,12 +18134,12 @@
   {
    "level": 2,
    "seed": 3394790324,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
-     "redX": 21,
-     "redY": -16,
-     "blueX": 20,
+     "redX": -21,
+     "redY": 16,
+     "blueX": -20,
      "blueY": -11
     },
     "scanLines": {
@@ -18000,14 +18196,15 @@
      "target": "bright",
      "threshold": 53,
      "amount": 15,
-     "grain": 61
+     "grain": 61,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 2255066752,
-   "draws": 58,
+   "draws": 59,
    "effects": {
     "rgbShift": {
      "redX": -29,
@@ -18056,17 +18253,18 @@
      "target": "bright",
      "threshold": 55,
      "amount": 28,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     }
    }
   },
   {
    "level": 2,
    "seed": 3184484039,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
-     "redX": -32,
+     "redX": 32,
      "redY": 13,
      "blueX": 32,
      "blueY": 10
@@ -18118,12 +18316,13 @@
      "target": "bright",
      "threshold": 56,
      "amount": 8,
-     "grain": 68
+     "grain": 68,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 53,
+     "intensity": 49,
      "radius": 11,
-     "threshold": 80
+     "threshold": 92
     }
    }
   },
@@ -18222,12 +18421,12 @@
   {
    "level": 2,
    "seed": 1617043425,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": 22,
      "redY": 10,
-     "blueX": 22,
+     "blueX": -22,
      "blueY": -11
     },
     "scanLines": {
@@ -18255,25 +18454,26 @@
      "target": "bright",
      "threshold": 54,
      "amount": 21,
-     "grain": 68
+     "grain": 68,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 47,
-     "radius": 19,
-     "threshold": 102
+     "intensity": 67,
+     "radius": 15,
+     "threshold": 115
     }
    }
   },
   {
    "level": 2,
    "seed": 787620070,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
      "redX": 27,
      "redY": 13,
      "blueX": 19,
-     "blueY": 14
+     "blueY": -14
     },
     "scanLines": {
      "spacing": 9,
@@ -18323,7 +18523,8 @@
      "target": "bright",
      "threshold": 61,
      "amount": 1,
-     "grain": 50
+     "grain": 50,
+     "color": "acid"
     }
    }
   },
@@ -18448,12 +18649,12 @@
   {
    "level": 2,
    "seed": 1030122349,
-   "draws": 59,
+   "draws": 60,
    "effects": {
     "rgbShift": {
-     "redX": 33,
-     "redY": -15,
-     "blueX": 25,
+     "redX": -33,
+     "redY": 15,
+     "blueX": -25,
      "blueY": -10
     },
     "scanLines": {
@@ -18496,12 +18697,13 @@
      "target": "bright",
      "threshold": 52,
      "amount": 26,
-     "grain": 70
+     "grain": 70,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 65,
-     "radius": 15,
-     "threshold": 125
+     "intensity": 58,
+     "radius": 20,
+     "threshold": 101
     }
    }
   },
@@ -18775,10 +18977,10 @@
   {
    "level": 2,
    "seed": 498803233,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
-     "redX": 23,
+     "redX": -23,
      "redY": -14,
      "blueX": -21,
      "blueY": -9
@@ -18834,7 +19036,8 @@
      "target": "bright",
      "threshold": 57,
      "amount": 4,
-     "grain": 65
+     "grain": 65,
+     "color": "pink"
     }
    }
   },
@@ -18965,12 +19168,12 @@
   {
    "level": 2,
    "seed": 3822697427,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
      "redX": 28,
-     "redY": 8,
-     "blueX": -30,
+     "redY": -8,
+     "blueX": 30,
      "blueY": 7
     },
     "colorChannel": {
@@ -19011,17 +19214,18 @@
      "target": "bright",
      "threshold": 53,
      "amount": 11,
-     "grain": 60
+     "grain": 60,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 2305309293,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": 29,
+     "redX": -29,
      "redY": -16,
      "blueX": -22,
      "blueY": -16
@@ -19077,7 +19281,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 9,
-     "grain": 65
+     "grain": 65,
+     "color": "pink"
     }
    }
   },
@@ -19134,10 +19339,10 @@
   {
    "level": 2,
    "seed": 718517598,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
-     "redX": 25,
+     "redX": -25,
      "redY": -8,
      "blueX": -23,
      "blueY": -12
@@ -19174,24 +19379,25 @@
      "target": "bright",
      "threshold": 64,
      "amount": 5,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 51,
-     "radius": 12,
-     "threshold": 92
+     "intensity": 50,
+     "radius": 14,
+     "threshold": 102
     }
    }
   },
   {
    "level": 2,
    "seed": 4116708162,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
-     "redX": 20,
-     "redY": -13,
-     "blueX": 28,
+     "redX": -20,
+     "redY": 13,
+     "blueX": -28,
      "blueY": -13
     },
     "scanLines": {
@@ -19222,24 +19428,25 @@
      "target": "bright",
      "threshold": 67,
      "amount": 18,
-     "grain": 59
+     "grain": 59,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 59,
-     "radius": 19,
-     "threshold": 117
+     "intensity": 66,
+     "radius": 18,
+     "threshold": 112
     }
    }
   },
   {
    "level": 2,
    "seed": 2264003651,
-   "draws": 66,
+   "draws": 67,
    "effects": {
     "rgbShift": {
-     "redX": 18,
+     "redX": -18,
      "redY": -7,
-     "blueX": -22,
+     "blueX": 22,
      "blueY": 10
     },
     "scanLines": {
@@ -19288,14 +19495,15 @@
      "target": "bright",
      "threshold": 50,
      "amount": 27,
-     "grain": 58
+     "grain": 58,
+     "color": "acid"
     }
    }
   },
   {
    "level": 2,
    "seed": 959469847,
-   "draws": 61,
+   "draws": 62,
    "effects": {
     "scanLines": {
      "spacing": 10,
@@ -19343,25 +19551,26 @@
      "target": "bright",
      "threshold": 52,
      "amount": 4,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 45,
-     "radius": 13,
-     "threshold": 101
+     "intensity": 53,
+     "radius": 15,
+     "threshold": 128
     }
    }
   },
   {
    "level": 2,
    "seed": 3346538926,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": 30,
      "redY": 12,
-     "blueX": 24,
-     "blueY": -7
+     "blueX": -24,
+     "blueY": 7
     },
     "scanLines": {
      "spacing": 9,
@@ -19404,25 +19613,26 @@
      "target": "bright",
      "threshold": 50,
      "amount": 29,
-     "grain": 69
+     "grain": 69,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 67,
-     "radius": 15,
-     "threshold": 127
+     "intensity": 57,
+     "radius": 20,
+     "threshold": 110
     }
    }
   },
   {
    "level": 2,
    "seed": 1371595173,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": 23,
+     "redX": -23,
      "redY": -9,
-     "blueX": -18,
-     "blueY": 16
+     "blueX": 18,
+     "blueY": -16
     },
     "colorChannel": {
      "redBoost": -23,
@@ -19461,12 +19671,13 @@
      "target": "bright",
      "threshold": 64,
      "amount": 2,
-     "grain": 56
+     "grain": 56,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 54,
-     "radius": 11,
-     "threshold": 94
+     "intensity": 48,
+     "radius": 14,
+     "threshold": 122
     }
    }
   },
@@ -19767,12 +19978,12 @@
   {
    "level": 2,
    "seed": 1826099503,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
      "redX": 23,
      "redY": 11,
-     "blueX": 22,
+     "blueX": -22,
      "blueY": -14
     },
     "scanLines": {
@@ -19825,7 +20036,8 @@
      "target": "bright",
      "threshold": 68,
      "amount": 23,
-     "grain": 64
+     "grain": 64,
+     "color": "pink"
     }
    }
   },
@@ -19866,11 +20078,11 @@
   {
    "level": 2,
    "seed": 229499629,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": 19,
-     "redY": 9,
+     "redY": -9,
      "blueX": -34,
      "blueY": -15
     },
@@ -19922,7 +20134,8 @@
      "target": "bright",
      "threshold": 65,
      "amount": 18,
-     "grain": 51
+     "grain": 51,
+     "color": "pink"
     }
    }
   },
@@ -20057,12 +20270,12 @@
   {
    "level": 2,
    "seed": 3563684583,
-   "draws": 69,
+   "draws": 70,
    "effects": {
     "rgbShift": {
-     "redX": -33,
+     "redX": 33,
      "redY": 12,
-     "blueX": 21,
+     "blueX": -21,
      "blueY": -11
     },
     "scanLines": {
@@ -20110,25 +20323,26 @@
      "target": "bright",
      "threshold": 60,
      "amount": 4,
-     "grain": 67
+     "grain": 67,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 66,
-     "radius": 17,
-     "threshold": 87
+     "intensity": 63,
+     "radius": 13,
+     "threshold": 92
     }
    }
   },
   {
    "level": 2,
    "seed": 1642355099,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": 29,
-     "redY": -15,
+     "redX": -29,
+     "redY": 15,
      "blueX": 28,
-     "blueY": 7
+     "blueY": -7
     },
     "colorChannel": {
      "redBoost": 12,
@@ -20170,12 +20384,13 @@
      "target": "bright",
      "threshold": 52,
      "amount": 13,
-     "grain": 65
+     "grain": 65,
+     "color": "acid"
     },
     "glowBloom": {
      "intensity": 64,
-     "radius": 18,
-     "threshold": 102
+     "radius": 15,
+     "threshold": 112
     }
    }
   },
@@ -20283,11 +20498,11 @@
   {
    "level": 2,
    "seed": 1951316114,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": 31,
-     "redY": 9,
+     "redY": -9,
      "blueX": -23,
      "blueY": -16
     },
@@ -20341,20 +20556,21 @@
      "target": "bright",
      "threshold": 68,
      "amount": 4,
-     "grain": 50
+     "grain": 50,
+     "color": "acid"
     }
    }
   },
   {
    "level": 2,
    "seed": 3480915367,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
-     "redX": 32,
+     "redX": -32,
      "redY": -13,
      "blueX": -29,
-     "blueY": -16
+     "blueY": 16
     },
     "crtStatic": {
      "opacity": 75,
@@ -20400,12 +20616,13 @@
      "target": "bright",
      "threshold": 67,
      "amount": 1,
-     "grain": 67
+     "grain": 67,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 45,
-     "radius": 11,
-     "threshold": 128
+     "intensity": 48,
+     "radius": 20,
+     "threshold": 112
     }
    }
   },
@@ -20595,13 +20812,13 @@
   {
    "level": 2,
    "seed": 4062783602,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": -26,
-     "redY": -10,
-     "blueX": 29,
-     "blueY": -11
+     "redY": 10,
+     "blueX": -29,
+     "blueY": 11
     },
     "crtStatic": {
      "opacity": 91,
@@ -20652,20 +20869,21 @@
      "target": "bright",
      "threshold": 57,
      "amount": 16,
-     "grain": 54
+     "grain": 54,
+     "color": "mono"
     }
    }
   },
   {
    "level": 2,
    "seed": 2715115921,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": -23,
-     "redY": 7,
+     "redX": 23,
+     "redY": -7,
      "blueX": -32,
-     "blueY": -14
+     "blueY": 14
     },
     "slitScan": {
      "amplitude": 17,
@@ -20706,25 +20924,26 @@
      "target": "bright",
      "threshold": 62,
      "amount": 28,
-     "grain": 54
+     "grain": 54,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
+     "intensity": 62,
      "radius": 17,
-     "threshold": 109
+     "threshold": 75
     }
    }
   },
   {
    "level": 2,
    "seed": 1704775461,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
      "redX": -21,
-     "redY": -13,
-     "blueX": 22,
-     "blueY": -9
+     "redY": 13,
+     "blueX": -22,
+     "blueY": 9
     },
     "scanLines": {
      "spacing": 7,
@@ -20776,20 +20995,21 @@
      "target": "bright",
      "threshold": 57,
      "amount": 3,
-     "grain": 59
+     "grain": 59,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 2,
    "seed": 457918866,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": 20,
      "redY": 10,
      "blueX": 23,
-     "blueY": 8
+     "blueY": -8
     },
     "slitScan": {
      "amplitude": 11,
@@ -20833,12 +21053,13 @@
      "target": "bright",
      "threshold": 55,
      "amount": 27,
-     "grain": 63
+     "grain": 63,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 60,
-     "radius": 20,
-     "threshold": 120
+     "intensity": 70,
+     "radius": 19,
+     "threshold": 112
     }
    }
   },
@@ -20906,12 +21127,12 @@
   {
    "level": 2,
    "seed": 414797198,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
-     "redX": 19,
+     "redX": -19,
      "redY": -14,
-     "blueX": -34,
+     "blueX": 34,
      "blueY": 8
     },
     "scanLines": {
@@ -20968,19 +21189,20 @@
      "target": "bright",
      "threshold": 55,
      "amount": 8,
-     "grain": 60
+     "grain": 60,
+     "color": "acid"
     }
    }
   },
   {
    "level": 2,
    "seed": 3100428679,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
-     "redX": -21,
+     "redX": 21,
      "redY": 13,
-     "blueX": 28,
+     "blueX": -28,
      "blueY": -12
     },
     "crtStatic": {
@@ -21029,23 +21251,24 @@
      "target": "bright",
      "threshold": 60,
      "amount": 2,
-     "grain": 63
+     "grain": 63,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 68,
-     "radius": 15,
-     "threshold": 107
+     "intensity": 57,
+     "radius": 16,
+     "threshold": 74
     }
    }
   },
   {
    "level": 2,
    "seed": 2710194203,
-   "draws": 69,
+   "draws": 70,
    "effects": {
     "rgbShift": {
-     "redX": -20,
-     "redY": 11,
+     "redX": 20,
+     "redY": -11,
      "blueX": -24,
      "blueY": -10
     },
@@ -21096,12 +21319,13 @@
      "target": "bright",
      "threshold": 55,
      "amount": 7,
-     "grain": 56
+     "grain": 56,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 45,
-     "radius": 18,
-     "threshold": 120
+     "intensity": 66,
+     "radius": 19,
+     "threshold": 72
     }
    }
   },
@@ -21216,13 +21440,13 @@
   {
    "level": 2,
    "seed": 257451698,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
      "redX": 28,
-     "redY": 14,
-     "blueX": -18,
-     "blueY": 10
+     "redY": -14,
+     "blueX": 18,
+     "blueY": -10
     },
     "colorChannel": {
      "redBoost": -17,
@@ -21271,12 +21495,13 @@
      "target": "bright",
      "threshold": 53,
      "amount": 26,
-     "grain": 64
+     "grain": 64,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 57,
-     "radius": 13,
-     "threshold": 100
+     "intensity": 53,
+     "radius": 15,
+     "threshold": 116
     }
    }
   },
@@ -21390,13 +21615,13 @@
   {
    "level": 2,
    "seed": 1396098344,
-   "draws": 73,
+   "draws": 74,
    "effects": {
     "rgbShift": {
      "redX": 22,
-     "redY": 13,
+     "redY": -13,
      "blueX": -34,
-     "blueY": -16
+     "blueY": 16
     },
     "scanLines": {
      "spacing": 9,
@@ -21447,25 +21672,26 @@
      "target": "bright",
      "threshold": 66,
      "amount": 13,
-     "grain": 63
+     "grain": 63,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 70,
+     "intensity": 46,
      "radius": 10,
-     "threshold": 73
+     "threshold": 102
     }
    }
   },
   {
    "level": 2,
    "seed": 574307408,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
-     "redX": -22,
-     "redY": 16,
+     "redX": 22,
+     "redY": -16,
      "blueX": -25,
-     "blueY": -7
+     "blueY": 7
     },
     "scanLines": {
      "spacing": 6,
@@ -21512,20 +21738,21 @@
      "target": "bright",
      "threshold": 61,
      "amount": 4,
-     "grain": 65
+     "grain": 65,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 2,
    "seed": 935553218,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
      "redX": -24,
-     "redY": -8,
+     "redY": 8,
      "blueX": 34,
-     "blueY": 12
+     "blueY": -12
     },
     "colorChannel": {
      "redBoost": 4,
@@ -21570,23 +21797,24 @@
      "target": "bright",
      "threshold": 70,
      "amount": 29,
-     "grain": 65
+     "grain": 65,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 62,
-     "radius": 10,
-     "threshold": 82
+     "intensity": 46,
+     "radius": 12,
+     "threshold": 70
     }
    }
   },
   {
    "level": 2,
    "seed": 2568246284,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
      "redX": -34,
-     "redY": -7,
+     "redY": 7,
      "blueX": 28,
      "blueY": 12
     },
@@ -21641,12 +21869,13 @@
      "target": "bright",
      "threshold": 51,
      "amount": 27,
-     "grain": 55
+     "grain": 55,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 10,
-     "threshold": 123
+     "intensity": 45,
+     "radius": 19,
+     "threshold": 72
     }
    }
   },
@@ -21791,7 +22020,7 @@
   {
    "level": 2,
    "seed": 1938568185,
-   "draws": 74,
+   "draws": 75,
    "effects": {
     "rgbShift": {
      "redX": 18,
@@ -21846,12 +22075,13 @@
      "target": "bright",
      "threshold": 58,
      "amount": 12,
-     "grain": 53
+     "grain": 53,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
-     "radius": 13,
-     "threshold": 98
+     "intensity": 53,
+     "radius": 15,
+     "threshold": 120
     }
    }
   },
@@ -21912,7 +22142,7 @@
   {
    "level": 2,
    "seed": 3741028215,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
      "redX": 26,
@@ -21964,19 +22194,20 @@
      "target": "bright",
      "threshold": 64,
      "amount": 27,
-     "grain": 58
+     "grain": 58,
+     "color": "acid"
     }
    }
   },
   {
    "level": 2,
    "seed": 2261273472,
-   "draws": 57,
+   "draws": 58,
    "effects": {
     "rgbShift": {
      "redX": 33,
      "redY": 16,
-     "blueX": 30,
+     "blueX": -30,
      "blueY": -12
     },
     "scanLines": {
@@ -22020,18 +22251,19 @@
      "target": "bright",
      "threshold": 58,
      "amount": 13,
-     "grain": 59
+     "grain": 59,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 1612394467,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": -20,
-     "redY": -8,
+     "redY": 8,
      "blueX": 28,
      "blueY": 7
     },
@@ -22078,22 +22310,23 @@
      "target": "bright",
      "threshold": 59,
      "amount": 10,
-     "grain": 69
+     "grain": 69,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 67,
-     "radius": 11,
-     "threshold": 119
+     "intensity": 49,
+     "radius": 18,
+     "threshold": 70
     }
    }
   },
   {
    "level": 2,
    "seed": 694579950,
-   "draws": 59,
+   "draws": 60,
    "effects": {
     "rgbShift": {
-     "redX": -30,
+     "redX": 30,
      "redY": 7,
      "blueX": 21,
      "blueY": 15
@@ -22141,7 +22374,8 @@
      "target": "bright",
      "threshold": 70,
      "amount": 7,
-     "grain": 51
+     "grain": 51,
+     "color": "cyan"
     }
    }
   },
@@ -22196,13 +22430,13 @@
   {
    "level": 2,
    "seed": 329904029,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": -27,
      "redY": -9,
-     "blueX": -32,
-     "blueY": 13
+     "blueX": 32,
+     "blueY": -13
     },
     "crtStatic": {
      "opacity": 87,
@@ -22248,12 +22482,13 @@
      "target": "bright",
      "threshold": 62,
      "amount": 30,
-     "grain": 55
+     "grain": 55,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 63,
-     "radius": 15,
-     "threshold": 72
+     "intensity": 58,
+     "radius": 10,
+     "threshold": 87
     }
    }
   },
@@ -22321,12 +22556,12 @@
   {
    "level": 2,
    "seed": 3003189088,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
      "redX": -28,
-     "redY": -10,
-     "blueX": 21,
+     "redY": 10,
+     "blueX": -21,
      "blueY": -8
     },
     "colorChannel": {
@@ -22369,24 +22604,25 @@
      "target": "bright",
      "threshold": 68,
      "amount": 7,
-     "grain": 57
+     "grain": 57,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 59,
-     "radius": 18,
-     "threshold": 111
+     "intensity": 64,
+     "radius": 17,
+     "threshold": 75
     }
    }
   },
   {
    "level": 2,
    "seed": 1955727588,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": -32,
-     "redY": 11,
-     "blueX": -30,
+     "redX": 32,
+     "redY": -11,
+     "blueX": 30,
      "blueY": 16
     },
     "scanLines": {
@@ -22428,25 +22664,26 @@
      "target": "bright",
      "threshold": 55,
      "amount": 9,
-     "grain": 69
+     "grain": 69,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 54,
-     "radius": 18,
-     "threshold": 101
+     "intensity": 65,
+     "radius": 15,
+     "threshold": 99
     }
    }
   },
   {
    "level": 2,
    "seed": 3699203283,
-   "draws": 69,
+   "draws": 70,
    "effects": {
     "rgbShift": {
      "redX": -31,
-     "redY": -8,
+     "redY": 8,
      "blueX": 29,
-     "blueY": 12
+     "blueY": -12
     },
     "crtStatic": {
      "opacity": 83,
@@ -22499,7 +22736,8 @@
      "target": "bright",
      "threshold": 58,
      "amount": 25,
-     "grain": 62
+     "grain": 62,
+     "color": "mono"
     }
    }
   },
@@ -22569,13 +22807,13 @@
   {
    "level": 2,
    "seed": 23048580,
-   "draws": 66,
+   "draws": 67,
    "effects": {
     "rgbShift": {
      "redX": -20,
      "redY": -15,
      "blueX": -33,
-     "blueY": -13
+     "blueY": 13
     },
     "scanLines": {
      "spacing": 9,
@@ -22621,12 +22859,13 @@
      "target": "bright",
      "threshold": 53,
      "amount": 22,
-     "grain": 54
+     "grain": 54,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 57,
-     "radius": 14,
-     "threshold": 111
+     "intensity": 56,
+     "radius": 17,
+     "threshold": 80
     }
    }
   },
@@ -22696,12 +22935,12 @@
   {
    "level": 2,
    "seed": 3171442020,
-   "draws": 76,
+   "draws": 77,
    "effects": {
     "rgbShift": {
-     "redX": 30,
+     "redX": -30,
      "redY": -10,
-     "blueX": -22,
+     "blueX": 22,
      "blueY": 11
     },
     "crtStatic": {
@@ -22756,12 +22995,13 @@
      "target": "bright",
      "threshold": 69,
      "amount": 11,
-     "grain": 66
+     "grain": 66,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 51,
+     "intensity": 59,
      "radius": 16,
-     "threshold": 103
+     "threshold": 116
     }
    }
   },
@@ -22956,13 +23196,13 @@
   {
    "level": 2,
    "seed": 2565958078,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": 24,
-     "redY": -9,
+     "redX": -24,
+     "redY": 9,
      "blueX": 19,
-     "blueY": 16
+     "blueY": -16
     },
     "scanLines": {
      "spacing": 8,
@@ -23012,12 +23252,13 @@
      "target": "bright",
      "threshold": 66,
      "amount": 21,
-     "grain": 60
+     "grain": 60,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 58,
-     "radius": 14,
-     "threshold": 74
+     "intensity": 54,
+     "radius": 10,
+     "threshold": 102
     }
    }
   },
@@ -23083,11 +23324,11 @@
   {
    "level": 2,
    "seed": 1662390169,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
      "redX": 29,
-     "redY": 8,
+     "redY": -8,
      "blueX": -18,
      "blueY": -14
     },
@@ -23142,20 +23383,21 @@
      "target": "bright",
      "threshold": 56,
      "amount": 17,
-     "grain": 57
+     "grain": 57,
+     "color": "acid"
     }
    }
   },
   {
    "level": 2,
    "seed": 2527751966,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
-     "redX": -29,
-     "redY": 9,
+     "redX": 29,
+     "redY": -9,
      "blueX": -25,
-     "blueY": -9
+     "blueY": 9
     },
     "colorChannel": {
      "redBoost": 33,
@@ -23190,7 +23432,8 @@
      "target": "bright",
      "threshold": 55,
      "amount": 8,
-     "grain": 52
+     "grain": 52,
+     "color": "mono"
     }
    }
   },
@@ -23262,7 +23505,7 @@
   {
    "level": 2,
    "seed": 2978507384,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
      "redX": 29,
@@ -23308,12 +23551,13 @@
      "target": "bright",
      "threshold": 65,
      "amount": 13,
-     "grain": 55
+     "grain": 55,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 68,
-     "radius": 18,
-     "threshold": 122
+     "intensity": 64,
+     "radius": 19,
+     "threshold": 111
     }
    }
   },
@@ -23383,13 +23627,13 @@
   {
    "level": 2,
    "seed": 2618586136,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
-     "redX": 18,
+     "redX": -18,
      "redY": -9,
      "blueX": -25,
-     "blueY": -14
+     "blueY": 14
     },
     "slitScan": {
      "amplitude": 12,
@@ -23437,19 +23681,20 @@
      "target": "bright",
      "threshold": 62,
      "amount": 10,
-     "grain": 65
+     "grain": 65,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 1923194684,
-   "draws": 74,
+   "draws": 75,
    "effects": {
     "rgbShift": {
-     "redX": -26,
+     "redX": 26,
      "redY": 7,
-     "blueX": 20,
+     "blueX": -20,
      "blueY": -13
     },
     "colorChannel": {
@@ -23501,11 +23746,12 @@
      "target": "bright",
      "threshold": 55,
      "amount": 26,
-     "grain": 65
+     "grain": 65,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
-     "radius": 15,
+     "intensity": 57,
+     "radius": 10,
      "threshold": 72
     }
    }
@@ -23581,13 +23827,13 @@
   {
    "level": 2,
    "seed": 2545662292,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
      "redX": -26,
-     "redY": -11,
-     "blueX": 27,
-     "blueY": -15
+     "redY": 11,
+     "blueX": -27,
+     "blueY": 15
     },
     "crtStatic": {
      "opacity": 94,
@@ -23620,18 +23866,19 @@
      "target": "bright",
      "threshold": 65,
      "amount": 20,
-     "grain": 61
+     "grain": 61,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 2,
    "seed": 316342342,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
-     "redX": 33,
-     "redY": -14,
+     "redX": -33,
+     "redY": 14,
      "blueX": 22,
      "blueY": 15
     },
@@ -23685,12 +23932,13 @@
      "target": "bright",
      "threshold": 67,
      "amount": 22,
-     "grain": 61
+     "grain": 61,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 50,
-     "radius": 10,
-     "threshold": 115
+     "intensity": 45,
+     "radius": 18,
+     "threshold": 106
     }
    }
   },
@@ -23763,11 +24011,11 @@
   {
    "level": 2,
    "seed": 3433189399,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
      "redX": 22,
-     "redY": 16,
+     "redY": -16,
      "blueX": -32,
      "blueY": -9
     },
@@ -23810,25 +24058,26 @@
      "target": "bright",
      "threshold": 68,
      "amount": 22,
-     "grain": 69
+     "grain": 69,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 49,
-     "radius": 13,
-     "threshold": 129
+     "intensity": 54,
+     "radius": 20,
+     "threshold": 113
     }
    }
   },
   {
    "level": 2,
    "seed": 3539206086,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
      "redX": -30,
      "redY": -16,
-     "blueX": -21,
-     "blueY": 16
+     "blueX": 21,
+     "blueY": -16
     },
     "crtStatic": {
      "opacity": 86,
@@ -23880,12 +24129,13 @@
      "target": "bright",
      "threshold": 58,
      "amount": 30,
-     "grain": 68
+     "grain": 68,
+     "color": "cyan"
     },
     "glowBloom": {
      "intensity": 53,
-     "radius": 13,
-     "threshold": 92
+     "radius": 14,
+     "threshold": 70
     }
    }
   },
@@ -24021,13 +24271,13 @@
   {
    "level": 2,
    "seed": 3969387729,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
      "redX": -28,
      "redY": -11,
-     "blueX": -30,
-     "blueY": 11
+     "blueX": 30,
+     "blueY": -11
     },
     "scanLines": {
      "spacing": 7,
@@ -24081,12 +24331,13 @@
      "target": "bright",
      "threshold": 60,
      "amount": 15,
-     "grain": 52
+     "grain": 52,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 13,
-     "threshold": 76
+     "intensity": 54,
+     "radius": 11,
+     "threshold": 90
     }
    }
   },
@@ -24185,11 +24436,11 @@
   {
    "level": 2,
    "seed": 3203076918,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
      "redX": 30,
-     "redY": 8,
+     "redY": -8,
      "blueX": -30,
      "blueY": -10
     },
@@ -24249,19 +24500,20 @@
      "target": "bright",
      "threshold": 55,
      "amount": 10,
-     "grain": 67
+     "grain": 67,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 917001442,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
      "redX": -19,
-     "redY": -13,
-     "blueX": 24,
+     "redY": 13,
+     "blueX": -24,
      "blueY": -13
     },
     "slitScan": {
@@ -24309,12 +24561,13 @@
      "target": "bright",
      "threshold": 59,
      "amount": 11,
-     "grain": 52
+     "grain": 52,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
-     "radius": 19,
-     "threshold": 82
+     "intensity": 67,
+     "radius": 12,
+     "threshold": 83
     }
    }
   },
@@ -24430,13 +24683,13 @@
   {
    "level": 2,
    "seed": 368867067,
-   "draws": 48,
+   "draws": 49,
    "effects": {
     "rgbShift": {
      "redX": -33,
      "redY": -15,
      "blueX": -34,
-     "blueY": -12
+     "blueY": 12
     },
     "scanLines": {
      "spacing": 7,
@@ -24464,25 +24717,26 @@
      "target": "bright",
      "threshold": 55,
      "amount": 5,
-     "grain": 66
+     "grain": 66,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 58,
-     "radius": 16,
-     "threshold": 83
+     "intensity": 60,
+     "radius": 12,
+     "threshold": 92
     }
    }
   },
   {
    "level": 2,
    "seed": 3264665717,
-   "draws": 74,
+   "draws": 75,
    "effects": {
     "rgbShift": {
-     "redX": -25,
-     "redY": 14,
+     "redX": 25,
+     "redY": -14,
      "blueX": -25,
-     "blueY": -13
+     "blueY": 13
     },
     "crtStatic": {
      "opacity": 79,
@@ -24540,7 +24794,8 @@
      "target": "bright",
      "threshold": 67,
      "amount": 29,
-     "grain": 69
+     "grain": 69,
+     "color": "cyan"
     }
    }
   },
@@ -24599,13 +24854,13 @@
   {
    "level": 2,
    "seed": 676807961,
-   "draws": 54,
+   "draws": 55,
    "effects": {
     "rgbShift": {
-     "redX": 24,
+     "redX": -24,
      "redY": -12,
-     "blueX": -24,
-     "blueY": 16
+     "blueX": 24,
+     "blueY": -16
     },
     "scanLines": {
      "spacing": 7,
@@ -24646,17 +24901,18 @@
      "target": "bright",
      "threshold": 58,
      "amount": 20,
-     "grain": 65
+     "grain": 65,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 1805840631,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
-     "redX": -28,
+     "redX": 28,
      "redY": 8,
      "blueX": 24,
      "blueY": 8
@@ -24709,12 +24965,13 @@
      "target": "bright",
      "threshold": 64,
      "amount": 24,
-     "grain": 53
+     "grain": 53,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 67,
+     "intensity": 47,
      "radius": 10,
-     "threshold": 73
+     "threshold": 70
     }
    }
   },
@@ -24793,12 +25050,12 @@
   {
    "level": 2,
    "seed": 1556751548,
-   "draws": 61,
+   "draws": 62,
    "effects": {
     "rgbShift": {
-     "redX": -22,
-     "redY": 16,
-     "blueX": -33,
+     "redX": 22,
+     "redY": -16,
+     "blueX": 33,
      "blueY": 10
     },
     "crtStatic": {
@@ -24841,25 +25098,26 @@
      "target": "bright",
      "threshold": 57,
      "amount": 5,
-     "grain": 58
+     "grain": 58,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 51,
-     "radius": 17,
-     "threshold": 122
+     "intensity": 62,
+     "radius": 19,
+     "threshold": 77
     }
    }
   },
   {
    "level": 2,
    "seed": 3244438667,
-   "draws": 62,
+   "draws": 63,
    "effects": {
     "rgbShift": {
      "redX": 23,
      "redY": 9,
      "blueX": 18,
-     "blueY": 14
+     "blueY": -14
     },
     "slitScan": {
      "amplitude": 12,
@@ -24893,12 +25151,13 @@
      "target": "bright",
      "threshold": 70,
      "amount": 1,
-     "grain": 55
+     "grain": 55,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 52,
-     "radius": 10,
-     "threshold": 80
+     "intensity": 46,
+     "radius": 11,
+     "threshold": 102
     }
    }
   },
@@ -24997,13 +25256,13 @@
   {
    "level": 2,
    "seed": 1956728798,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
      "redX": -27,
      "redY": -10,
-     "blueX": -29,
-     "blueY": 14
+     "blueX": 29,
+     "blueY": -14
     },
     "colorChannel": {
      "redBoost": 5,
@@ -25050,7 +25309,8 @@
      "target": "bright",
      "threshold": 58,
      "amount": 9,
-     "grain": 51
+     "grain": 51,
+     "color": "cyan"
     }
    }
   },
@@ -25183,12 +25443,12 @@
   {
    "level": 2,
    "seed": 3832884994,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
-     "redX": 23,
+     "redX": -23,
      "redY": -11,
-     "blueX": -26,
+     "blueX": 26,
      "blueY": 9
     },
     "crtStatic": {
@@ -25228,20 +25488,21 @@
      "target": "bright",
      "threshold": 69,
      "amount": 4,
-     "grain": 52
+     "grain": 52,
+     "color": "acid"
     }
    }
   },
   {
    "level": 2,
    "seed": 1940197409,
-   "draws": 53,
+   "draws": 54,
    "effects": {
     "rgbShift": {
      "redX": -26,
      "redY": -12,
      "blueX": -18,
-     "blueY": -13
+     "blueY": 13
     },
     "scanLines": {
      "spacing": 7,
@@ -25276,7 +25537,8 @@
      "target": "bright",
      "threshold": 56,
      "amount": 1,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     }
    }
   },
@@ -25338,11 +25600,11 @@
   {
    "level": 2,
    "seed": 225182729,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
      "redX": 27,
-     "redY": 8,
+     "redY": -8,
      "blueX": -30,
      "blueY": -11
     },
@@ -25386,12 +25648,13 @@
      "target": "bright",
      "threshold": 70,
      "amount": 2,
-     "grain": 60
+     "grain": 60,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
-     "radius": 11,
-     "threshold": 96
+     "intensity": 49,
+     "radius": 14,
+     "threshold": 108
     }
    }
   },
@@ -25452,11 +25715,11 @@
   {
    "level": 2,
    "seed": 2603997282,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": 18,
-     "redY": 16,
+     "redY": -16,
      "blueX": -33,
      "blueY": -16
     },
@@ -25501,25 +25764,26 @@
      "target": "bright",
      "threshold": 53,
      "amount": 27,
-     "grain": 61
+     "grain": 61,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 46,
-     "radius": 13,
-     "threshold": 73
+     "intensity": 53,
+     "radius": 10,
+     "threshold": 114
     }
    }
   },
   {
    "level": 2,
    "seed": 1164528532,
-   "draws": 55,
+   "draws": 56,
    "effects": {
     "rgbShift": {
      "redX": -28,
      "redY": -13,
      "blueX": -26,
-     "blueY": -11
+     "blueY": 11
     },
     "colorChannel": {
      "redBoost": -25,
@@ -25555,12 +25819,13 @@
      "target": "bright",
      "threshold": 67,
      "amount": 7,
-     "grain": 58
+     "grain": 58,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 63,
-     "radius": 13,
-     "threshold": 107
+     "intensity": 52,
+     "radius": 16,
+     "threshold": 83
     }
    }
   },
@@ -25819,13 +26084,13 @@
   {
    "level": 2,
    "seed": 394535297,
-   "draws": 58,
+   "draws": 59,
    "effects": {
     "rgbShift": {
      "redX": -32,
-     "redY": -15,
-     "blueX": 18,
-     "blueY": -10
+     "redY": 15,
+     "blueX": -18,
+     "blueY": 10
     },
     "colorChannel": {
      "redBoost": -2,
@@ -25869,19 +26134,20 @@
      "target": "bright",
      "threshold": 64,
      "amount": 14,
-     "grain": 62
+     "grain": 62,
+     "color": "mono"
     }
    }
   },
   {
    "level": 2,
    "seed": 1746041576,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
      "redX": 20,
      "redY": 7,
-     "blueX": 30,
+     "blueX": -30,
      "blueY": -15
     },
     "scanLines": {
@@ -25914,7 +26180,8 @@
      "target": "bright",
      "threshold": 68,
      "amount": 20,
-     "grain": 69
+     "grain": 69,
+     "color": "pink"
     }
    }
   },
@@ -26144,7 +26411,7 @@
   {
    "level": 2,
    "seed": 2263535015,
-   "draws": 62,
+   "draws": 63,
    "effects": {
     "crtStatic": {
      "opacity": 85,
@@ -26195,12 +26462,13 @@
      "target": "bright",
      "threshold": 51,
      "amount": 2,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 46,
-     "radius": 17,
-     "threshold": 96
+     "intensity": 62,
+     "radius": 14,
+     "threshold": 122
     }
    }
   },
@@ -26405,12 +26673,12 @@
   {
    "level": 2,
    "seed": 2170717913,
-   "draws": 78,
+   "draws": 79,
    "effects": {
     "rgbShift": {
      "redX": -29,
-     "redY": -13,
-     "blueX": 27,
+     "redY": 13,
+     "blueX": -27,
      "blueY": -12
     },
     "crtStatic": {
@@ -26471,20 +26739,21 @@
      "target": "bright",
      "threshold": 62,
      "amount": 12,
-     "grain": 63
+     "grain": 63,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 2,
    "seed": 3420888977,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
-     "redX": 18,
+     "redX": -18,
      "redY": -7,
-     "blueX": -30,
-     "blueY": 9
+     "blueX": 30,
+     "blueY": -9
     },
     "scanLines": {
      "spacing": 9,
@@ -26533,19 +26802,20 @@
      "target": "bright",
      "threshold": 60,
      "amount": 26,
-     "grain": 63
+     "grain": 63,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 65,
-     "radius": 16,
-     "threshold": 87
+     "intensity": 60,
+     "radius": 13,
+     "threshold": 114
     }
    }
   },
   {
    "level": 2,
    "seed": 2605399706,
-   "draws": 64,
+   "draws": 65,
    "effects": {
     "rgbShift": {
      "redX": -30,
@@ -26600,20 +26870,21 @@
      "target": "bright",
      "threshold": 63,
      "amount": 4,
-     "grain": 58
+     "grain": 58,
+     "color": "mono"
     }
    }
   },
   {
    "level": 2,
    "seed": 2787120016,
-   "draws": 61,
+   "draws": 62,
    "effects": {
     "rgbShift": {
-     "redX": -34,
+     "redX": 34,
      "redY": 12,
-     "blueX": 18,
-     "blueY": -10
+     "blueX": -18,
+     "blueY": 10
     },
     "scanLines": {
      "spacing": 8,
@@ -26656,7 +26927,8 @@
      "target": "bright",
      "threshold": 55,
      "amount": 1,
-     "grain": 55
+     "grain": 55,
+     "color": "cyan"
     }
    }
   },
@@ -26726,12 +26998,12 @@
   {
    "level": 2,
    "seed": 2557802420,
-   "draws": 73,
+   "draws": 74,
    "effects": {
     "rgbShift": {
-     "redX": 32,
-     "redY": -8,
-     "blueX": 29,
+     "redX": -32,
+     "redY": 8,
+     "blueX": -29,
      "blueY": -15
     },
     "scanLines": {
@@ -26787,7 +27059,8 @@
      "target": "bright",
      "threshold": 64,
      "amount": 2,
-     "grain": 70
+     "grain": 70,
+     "color": "acid"
     }
    }
   },
@@ -26857,13 +27130,13 @@
   {
    "level": 2,
    "seed": 3237256668,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
-     "redX": -18,
+     "redX": 18,
      "redY": 16,
-     "blueX": 32,
-     "blueY": -10
+     "blueX": -32,
+     "blueY": 10
     },
     "scanLines": {
      "spacing": 10,
@@ -26916,7 +27189,8 @@
      "target": "bright",
      "threshold": 54,
      "amount": 29,
-     "grain": 57
+     "grain": 57,
+     "color": "cyan"
     }
    }
   },
@@ -27066,13 +27340,13 @@
   {
    "level": 2,
    "seed": 3799047024,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "rgbShift": {
      "redX": -27,
-     "redY": -7,
+     "redY": 7,
      "blueX": 19,
-     "blueY": 14
+     "blueY": -14
     },
     "dataMosh": {
      "blockSize": 38,
@@ -27122,7 +27396,8 @@
      "target": "bright",
      "threshold": 51,
      "amount": 13,
-     "grain": 63
+     "grain": 63,
+     "color": "mono"
     }
    }
   },
@@ -27187,7 +27462,7 @@
   {
    "level": 2,
    "seed": 3439269466,
-   "draws": 67,
+   "draws": 68,
    "effects": {
     "scanLines": {
      "spacing": 6,
@@ -27245,19 +27520,20 @@
      "target": "bright",
      "threshold": 57,
      "amount": 4,
-     "grain": 68
+     "grain": 68,
+     "color": "pink"
     }
    }
   },
   {
    "level": 2,
    "seed": 13501942,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
      "redX": 30,
-     "redY": 12,
-     "blueX": -26,
+     "redY": -12,
+     "blueX": 26,
      "blueY": 7
     },
     "crtStatic": {
@@ -27304,19 +27580,20 @@
      "target": "bright",
      "threshold": 55,
      "amount": 22,
-     "grain": 54
+     "grain": 54,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 55,
-     "radius": 17,
-     "threshold": 124
+     "intensity": 62,
+     "radius": 19,
+     "threshold": 125
     }
    }
   },
   {
    "level": 2,
    "seed": 1179657872,
-   "draws": 60,
+   "draws": 61,
    "effects": {
     "rgbShift": {
      "redX": -25,
@@ -27361,7 +27638,8 @@
      "target": "bright",
      "threshold": 68,
      "amount": 20,
-     "grain": 51
+     "grain": 51,
+     "color": "cyan"
     }
    }
   },
@@ -27402,13 +27680,13 @@
   {
    "level": 2,
    "seed": 433053476,
-   "draws": 66,
+   "draws": 67,
    "effects": {
     "rgbShift": {
      "redX": -23,
-     "redY": -13,
+     "redY": 13,
      "blueX": 31,
-     "blueY": 10
+     "blueY": -10
     },
     "scanLines": {
      "spacing": 6,
@@ -27449,11 +27727,12 @@
      "target": "bright",
      "threshold": 62,
      "amount": 9,
-     "grain": 62
+     "grain": 62,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 58,
-     "radius": 14,
+     "intensity": 54,
+     "radius": 13,
      "threshold": 90
     }
    }
@@ -27461,11 +27740,11 @@
   {
    "level": 2,
    "seed": 2646064158,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": 29,
-     "redY": 15,
+     "redY": -15,
      "blueX": -30,
      "blueY": -15
     },
@@ -27497,7 +27776,7 @@
      "warp": 70,
      "detail": 46,
      "fringe": 56,
-     "holo": 21,
+     "holo": 26,
      "haze": 56,
      "speed": 48,
      "seed": 60
@@ -27515,7 +27794,8 @@
      "target": "bright",
      "threshold": 56,
      "amount": 14,
-     "grain": 54
+     "grain": 54,
+     "color": "cyan"
     }
    }
   },
@@ -27618,13 +27898,13 @@
   {
    "level": 2,
    "seed": 1504699642,
-   "draws": 77,
+   "draws": 78,
    "effects": {
     "rgbShift": {
      "redX": 30,
      "redY": 8,
      "blueX": 25,
-     "blueY": 9
+     "blueY": -9
     },
     "crtStatic": {
      "opacity": 95,
@@ -27663,7 +27943,7 @@
      "warp": 60,
      "detail": 33,
      "fringe": 39,
-     "holo": 23,
+     "holo": 28,
      "haze": 59,
      "speed": 65,
      "seed": 65
@@ -27678,12 +27958,13 @@
      "target": "bright",
      "threshold": 64,
      "amount": 18,
-     "grain": 61
+     "grain": 61,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 57,
-     "radius": 20,
-     "threshold": 71
+     "intensity": 69,
+     "radius": 10,
+     "threshold": 103
     }
    }
   },
@@ -27796,13 +28077,13 @@
   {
    "level": 2,
    "seed": 1308858876,
-   "draws": 63,
+   "draws": 64,
    "effects": {
     "rgbShift": {
-     "redX": -24,
-     "redY": 14,
+     "redX": 24,
+     "redY": -14,
      "blueX": -21,
-     "blueY": -11
+     "blueY": 11
     },
     "scanLines": {
      "spacing": 9,
@@ -27846,12 +28127,13 @@
      "target": "bright",
      "threshold": 69,
      "amount": 22,
-     "grain": 57
+     "grain": 57,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 70,
-     "radius": 13,
-     "threshold": 94
+     "intensity": 52,
+     "radius": 14,
+     "threshold": 92
     }
    }
   },
@@ -27929,12 +28211,12 @@
   {
    "level": 2,
    "seed": 1496324591,
-   "draws": 54,
+   "draws": 55,
    "effects": {
     "rgbShift": {
-     "redX": 32,
-     "redY": -11,
-     "blueX": 32,
+     "redX": -32,
+     "redY": 11,
+     "blueX": -32,
      "blueY": -14
     },
     "colorChannel": {
@@ -27968,25 +28250,26 @@
      "target": "bright",
      "threshold": 70,
      "amount": 16,
-     "grain": 56
+     "grain": 56,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 61,
-     "radius": 10,
-     "threshold": 122
+     "intensity": 46,
+     "radius": 19,
+     "threshold": 128
     }
    }
   },
   {
    "level": 2,
    "seed": 3202607148,
-   "draws": 68,
+   "draws": 69,
    "effects": {
     "rgbShift": {
      "redX": -29,
      "redY": -12,
-     "blueX": -21,
-     "blueY": 16
+     "blueX": 21,
+     "blueY": -16
     },
     "scanLines": {
      "spacing": 10,
@@ -28039,22 +28322,23 @@
      "target": "bright",
      "threshold": 57,
      "amount": 2,
-     "grain": 66
+     "grain": 66,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 47,
-     "radius": 20,
-     "threshold": 110
+     "intensity": 70,
+     "radius": 17,
+     "threshold": 87
     }
    }
   },
   {
    "level": 2,
    "seed": 1439038228,
-   "draws": 57,
+   "draws": 58,
    "effects": {
     "rgbShift": {
-     "redX": -28,
+     "redX": 28,
      "redY": 11,
      "blueX": 27,
      "blueY": 11
@@ -28097,25 +28381,26 @@
      "target": "bright",
      "threshold": 69,
      "amount": 12,
-     "grain": 57
+     "grain": 57,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 53,
-     "radius": 10,
-     "threshold": 99
+     "intensity": 47,
+     "radius": 15,
+     "threshold": 93
     }
    }
   },
   {
    "level": 2,
    "seed": 3758058831,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
      "redX": -18,
      "redY": -16,
-     "blueX": -29,
-     "blueY": 7
+     "blueX": 29,
+     "blueY": -7
     },
     "scanLines": {
      "spacing": 9,
@@ -28168,20 +28453,21 @@
      "target": "bright",
      "threshold": 62,
      "amount": 3,
-     "grain": 60
+     "grain": 60,
+     "color": "mono"
     }
    }
   },
   {
    "level": 2,
    "seed": 249967111,
-   "draws": 72,
+   "draws": 73,
    "effects": {
     "rgbShift": {
-     "redX": -28,
+     "redX": 28,
      "redY": 13,
-     "blueX": 27,
-     "blueY": -8
+     "blueX": -27,
+     "blueY": 8
     },
     "crtStatic": {
      "opacity": 90,
@@ -28230,25 +28516,26 @@
      "target": "bright",
      "threshold": 56,
      "amount": 28,
-     "grain": 52
+     "grain": 52,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 70,
-     "radius": 11,
-     "threshold": 103
+     "intensity": 49,
+     "radius": 16,
+     "threshold": 80
     }
    }
   },
   {
    "level": 2,
    "seed": 1452915762,
-   "draws": 49,
+   "draws": 50,
    "effects": {
     "rgbShift": {
      "redX": 28,
      "redY": 10,
-     "blueX": 25,
-     "blueY": -13
+     "blueX": -25,
+     "blueY": 13
     },
     "colorChannel": {
      "redBoost": 40,
@@ -28276,12 +28563,13 @@
      "target": "bright",
      "threshold": 70,
      "amount": 28,
-     "grain": 58
+     "grain": 58,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 56,
-     "radius": 10,
-     "threshold": 130
+     "intensity": 47,
+     "radius": 20,
+     "threshold": 122
     }
    }
   },
@@ -28339,11 +28627,11 @@
   {
    "level": 2,
    "seed": 1133158045,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
-     "redX": 29,
-     "redY": -11,
+     "redX": -29,
+     "redY": 11,
      "blueX": 34,
      "blueY": 12
     },
@@ -28400,12 +28688,13 @@
      "target": "bright",
      "threshold": 70,
      "amount": 3,
-     "grain": 51
+     "grain": 51,
+     "color": "mono"
     },
     "glowBloom": {
      "intensity": 51,
-     "radius": 12,
-     "threshold": 104
+     "radius": 16,
+     "threshold": 101
     }
    }
   },
@@ -28597,11 +28886,11 @@
   {
    "level": 2,
    "seed": 1149615503,
-   "draws": 58,
+   "draws": 59,
    "effects": {
     "rgbShift": {
      "redX": 22,
-     "redY": 12,
+     "redY": -12,
      "blueX": -30,
      "blueY": -16
     },
@@ -28640,24 +28929,25 @@
      "target": "bright",
      "threshold": 60,
      "amount": 14,
-     "grain": 52
+     "grain": 52,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 60,
+     "intensity": 65,
      "radius": 18,
-     "threshold": 117
+     "threshold": 111
     }
    }
   },
   {
    "level": 2,
    "seed": 2276592742,
-   "draws": 57,
+   "draws": 58,
    "effects": {
     "rgbShift": {
-     "redX": -20,
+     "redX": 20,
      "redY": 16,
-     "blueX": 20,
+     "blueX": -20,
      "blueY": -12
     },
     "scanLines": {
@@ -28694,7 +28984,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 10,
-     "grain": 61
+     "grain": 61,
+     "color": "cyan"
     }
    }
   },
@@ -28768,12 +29059,12 @@
   {
    "level": 2,
    "seed": 2509997441,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
-     "redX": -28,
-     "redY": 15,
-     "blueX": -27,
+     "redX": 28,
+     "redY": -15,
+     "blueX": 27,
      "blueY": 14
     },
     "crtStatic": {
@@ -28821,25 +29112,26 @@
      "target": "bright",
      "threshold": 62,
      "amount": 3,
-     "grain": 66
+     "grain": 66,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 63,
-     "radius": 17,
-     "threshold": 89
+     "intensity": 62,
+     "radius": 13,
+     "threshold": 79
     }
    }
   },
   {
    "level": 2,
    "seed": 685152777,
-   "draws": 62,
+   "draws": 63,
    "effects": {
     "rgbShift": {
      "redX": -28,
-     "redY": -15,
+     "redY": 15,
      "blueX": 28,
-     "blueY": 13
+     "blueY": -13
     },
     "dataMosh": {
      "blockSize": 33,
@@ -28878,12 +29170,13 @@
      "target": "bright",
      "threshold": 54,
      "amount": 6,
-     "grain": 51
+     "grain": 51,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 65,
-     "radius": 18,
-     "threshold": 91
+     "intensity": 66,
+     "radius": 13,
+     "threshold": 90
     }
    }
   },
@@ -28941,13 +29234,13 @@
   {
    "level": 2,
    "seed": 2953052407,
-   "draws": 71,
+   "draws": 72,
    "effects": {
     "rgbShift": {
-     "redX": 32,
+     "redX": -32,
      "redY": -12,
      "blueX": -28,
-     "blueY": -8
+     "blueY": 8
     },
     "slitScan": {
      "amplitude": 11,
@@ -28977,7 +29270,7 @@
      "warp": 71,
      "detail": 58,
      "fringe": 49,
-     "holo": 15,
+     "holo": 28,
      "haze": 60,
      "speed": 47,
      "seed": 5
@@ -29000,7 +29293,8 @@
      "target": "bright",
      "threshold": 61,
      "amount": 18,
-     "grain": 62
+     "grain": 62,
+     "color": "mono"
     }
    }
   },
@@ -29073,12 +29367,12 @@
   {
    "level": 2,
    "seed": 3985968675,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
-     "redX": 21,
-     "redY": -12,
-     "blueX": 24,
+     "redX": -21,
+     "redY": 12,
+     "blueX": -24,
      "blueY": -10
     },
     "scanLines": {
@@ -29123,12 +29417,13 @@
      "target": "bright",
      "threshold": 58,
      "amount": 20,
-     "grain": 60
+     "grain": 60,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 62,
-     "radius": 11,
-     "threshold": 113
+     "intensity": 48,
+     "radius": 17,
+     "threshold": 109
     }
    }
   },
@@ -29179,12 +29474,12 @@
   {
    "level": 2,
    "seed": 400474462,
-   "draws": 52,
+   "draws": 53,
    "effects": {
     "rgbShift": {
      "redX": -26,
      "redY": -9,
-     "blueX": -24,
+     "blueX": 24,
      "blueY": 16
     },
     "colorChannel": {
@@ -29216,25 +29511,26 @@
      "target": "bright",
      "threshold": 68,
      "amount": 14,
-     "grain": 54
+     "grain": 54,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 65,
-     "radius": 15,
-     "threshold": 129
+     "intensity": 57,
+     "radius": 20,
+     "threshold": 82
     }
    }
   },
   {
    "level": 2,
    "seed": 2071025919,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
      "redX": -33,
      "redY": -9,
-     "blueX": -34,
-     "blueY": 10
+     "blueX": 34,
+     "blueY": -10
     },
     "crtStatic": {
      "opacity": 82,
@@ -29278,12 +29574,13 @@
      "target": "bright",
      "threshold": 66,
      "amount": 7,
-     "grain": 59
+     "grain": 59,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 55,
-     "radius": 14,
-     "threshold": 102
+     "intensity": 54,
+     "radius": 15,
+     "threshold": 84
     }
    }
   },
@@ -29800,13 +30097,13 @@
   {
    "level": 2,
    "seed": 544182189,
-   "draws": 56,
+   "draws": 57,
    "effects": {
     "rgbShift": {
      "redX": 22,
-     "redY": 7,
-     "blueX": -21,
-     "blueY": 11
+     "redY": -7,
+     "blueX": 21,
+     "blueY": -11
     },
     "dataMosh": {
      "blockSize": 37,
@@ -29842,7 +30139,8 @@
      "target": "bright",
      "threshold": 66,
      "amount": 22,
-     "grain": 57
+     "grain": 57,
+     "color": "pink"
     }
    }
   },
@@ -29901,12 +30199,12 @@
   {
    "level": 3,
    "seed": 3333941208,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
      "redX": 37,
-     "redY": 24,
-     "blueX": -25,
+     "redY": -24,
+     "blueX": 25,
      "blueY": 21
     },
     "slitScan": {
@@ -30016,25 +30314,26 @@
      "target": "bright",
      "threshold": 44,
      "amount": 20,
-     "grain": 40
+     "grain": 40,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 68,
-     "radius": 23,
-     "threshold": 84
+     "intensity": 72,
+     "radius": 33,
+     "threshold": 74
     }
    }
   },
   {
    "level": 3,
    "seed": 2613499457,
-   "draws": 94,
+   "draws": 95,
    "effects": {
     "rgbShift": {
      "redX": -48,
-     "redY": -22,
-     "blueX": 42,
-     "blueY": -24
+     "redY": 22,
+     "blueX": -42,
+     "blueY": 24
     },
     "slitScan": {
      "amplitude": 34,
@@ -30139,20 +30438,21 @@
      "target": "bright",
      "threshold": 40,
      "amount": 19,
-     "grain": 52
+     "grain": 52,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 3472787352,
-   "draws": 98,
+   "draws": 99,
    "effects": {
     "rgbShift": {
-     "redX": -26,
+     "redX": 26,
      "redY": 20,
-     "blueX": 29,
-     "blueY": -14
+     "blueX": -29,
+     "blueY": 14
     },
     "slitScan": {
      "amplitude": 44,
@@ -30251,23 +30551,24 @@
      "target": "bright",
      "threshold": 44,
      "amount": 12,
-     "grain": 48
+     "grain": 48,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 78,
-     "radius": 35,
-     "threshold": 86
+     "intensity": 89,
+     "radius": 34,
+     "threshold": 53
     }
    }
   },
   {
    "level": 3,
    "seed": 1295704806,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
      "redX": 48,
-     "redY": 14,
+     "redY": -14,
      "blueX": -49,
      "blueY": -14
     },
@@ -30371,24 +30672,25 @@
      "target": "bright",
      "threshold": 37,
      "amount": 29,
-     "grain": 47
+     "grain": 47,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 82,
-     "radius": 34,
-     "threshold": 67
+     "intensity": 89,
+     "radius": 26,
+     "threshold": 83
     }
    }
   },
   {
    "level": 3,
    "seed": 3422245062,
-   "draws": 89,
+   "draws": 90,
    "effects": {
     "rgbShift": {
-     "redX": 45,
+     "redX": -45,
      "redY": -19,
-     "blueX": -47,
+     "blueX": 47,
      "blueY": 10
     },
     "scanLines": {
@@ -30473,12 +30775,13 @@
      "target": "bright",
      "threshold": 37,
      "amount": 30,
-     "grain": 35
+     "grain": 35,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 85,
-     "radius": 34,
-     "threshold": 81
+     "intensity": 89,
+     "radius": 31,
+     "threshold": 86
     }
    }
   },
@@ -30579,12 +30882,12 @@
   {
    "level": 3,
    "seed": 2330355259,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
-     "redX": 36,
-     "redY": -19,
-     "blueX": 45,
+     "redX": -36,
+     "redY": 19,
+     "blueX": -45,
      "blueY": -21
     },
     "slitScan": {
@@ -30678,12 +30981,13 @@
      "target": "bright",
      "threshold": 54,
      "amount": 14,
-     "grain": 52
+     "grain": 52,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 84,
-     "radius": 15,
-     "threshold": 70
+     "intensity": 60,
+     "radius": 27,
+     "threshold": 67
     }
    }
   },
@@ -30934,12 +31238,12 @@
   {
    "level": 3,
    "seed": 3100808106,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
      "redX": 31,
      "redY": 16,
-     "blueX": 36,
+     "blueX": -36,
      "blueY": -14
     },
     "slitScan": {
@@ -31023,25 +31327,26 @@
      "target": "bright",
      "threshold": 53,
      "amount": 12,
-     "grain": 55
+     "grain": 55,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 76,
-     "radius": 18,
-     "threshold": 59
+     "intensity": 65,
+     "radius": 23,
+     "threshold": 89
     }
    }
   },
   {
    "level": 3,
    "seed": 2627410433,
-   "draws": 99,
+   "draws": 100,
    "effects": {
     "rgbShift": {
      "redX": -31,
-     "redY": -14,
-     "blueX": 47,
-     "blueY": -23
+     "redY": 14,
+     "blueX": -47,
+     "blueY": 23
     },
     "scanLines": {
      "spacing": 5,
@@ -31146,12 +31451,13 @@
      "target": "bright",
      "threshold": 41,
      "amount": 16,
-     "grain": 42
+     "grain": 42,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 86,
-     "radius": 29,
-     "threshold": 61
+     "intensity": 81,
+     "radius": 23,
+     "threshold": 58
     }
    }
   },
@@ -31352,12 +31658,12 @@
   {
    "level": 3,
    "seed": 3999138253,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
-     "redX": -30,
+     "redX": 30,
      "redY": 16,
-     "blueX": 34,
+     "blueX": -34,
      "blueY": -11
     },
     "slitScan": {
@@ -31422,23 +31728,24 @@
      "target": "bright",
      "threshold": 54,
      "amount": 23,
-     "grain": 40
+     "grain": 40,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 80,
-     "radius": 24,
-     "threshold": 44
+     "intensity": 74,
+     "radius": 16,
+     "threshold": 55
     }
    }
   },
   {
    "level": 3,
    "seed": 2965706563,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
      "redX": -32,
-     "redY": -23,
+     "redY": 23,
      "blueX": 39,
      "blueY": 14
     },
@@ -31534,19 +31841,20 @@
      "target": "bright",
      "threshold": 42,
      "amount": 20,
-     "grain": 48
+     "grain": 48,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 70,
-     "radius": 15,
-     "threshold": 52
+     "intensity": 60,
+     "radius": 20,
+     "threshold": 51
     }
    }
   },
   {
    "level": 3,
    "seed": 4257756171,
-   "draws": 99,
+   "draws": 100,
    "effects": {
     "rgbShift": {
      "redX": -49,
@@ -31653,12 +31961,13 @@
      "target": "bright",
      "threshold": 44,
      "amount": 1,
-     "grain": 52
+     "grain": 52,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 85,
-     "radius": 34,
-     "threshold": 81
+     "intensity": 88,
+     "radius": 32,
+     "threshold": 51
     }
    }
   },
@@ -31867,11 +32176,11 @@
   {
    "level": 3,
    "seed": 1803881825,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
      "redX": -29,
-     "redY": -21,
+     "redY": 21,
      "blueX": 46,
      "blueY": 20
     },
@@ -31985,7 +32294,8 @@
      "target": "bright",
      "threshold": 54,
      "amount": 15,
-     "grain": 38
+     "grain": 38,
+     "color": "cyan"
     }
    }
   },
@@ -32217,13 +32527,13 @@
   {
    "level": 3,
    "seed": 292465464,
-   "draws": 80,
+   "draws": 81,
    "effects": {
     "rgbShift": {
-     "redX": -29,
-     "redY": 17,
-     "blueX": -33,
-     "blueY": 14
+     "redX": 29,
+     "redY": -17,
+     "blueX": 33,
+     "blueY": -14
     },
     "slitScan": {
      "amplitude": 40,
@@ -32299,7 +32609,8 @@
      "target": "bright",
      "threshold": 36,
      "amount": 2,
-     "grain": 36
+     "grain": 36,
+     "color": "mono"
     }
    }
   },
@@ -32395,11 +32706,11 @@
   {
    "level": 3,
    "seed": 3589972335,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
-     "redX": -25,
-     "redY": 19,
+     "redX": 25,
+     "redY": -19,
      "blueX": -50,
      "blueY": -17
     },
@@ -32480,23 +32791,24 @@
      "target": "bright",
      "threshold": 55,
      "amount": 2,
-     "grain": 51
+     "grain": 51,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 86,
-     "radius": 15,
-     "threshold": 47
+     "intensity": 60,
+     "radius": 17,
+     "threshold": 60
     }
    }
   },
   {
    "level": 3,
    "seed": 171166963,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
-     "redX": -41,
-     "redY": 18,
+     "redX": 41,
+     "redY": -18,
      "blueX": -28,
      "blueY": -11
     },
@@ -32574,18 +32886,19 @@
      "target": "bright",
      "threshold": 51,
      "amount": 4,
-     "grain": 42
+     "grain": 42,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 221438006,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
      "redX": -43,
-     "redY": -25,
+     "redY": 25,
      "blueX": 32,
      "blueY": 14
     },
@@ -32688,7 +33001,8 @@
      "target": "bright",
      "threshold": 42,
      "amount": 14,
-     "grain": 40
+     "grain": 40,
+     "color": "mono"
     }
    }
   },
@@ -32806,13 +33120,13 @@
   {
    "level": 3,
    "seed": 1891127921,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
-     "redX": -31,
+     "redX": 31,
      "redY": 10,
      "blueX": 40,
-     "blueY": 18
+     "blueY": -18
     },
     "slitScan": {
      "amplitude": 43,
@@ -32898,19 +33212,20 @@
      "target": "bright",
      "threshold": 45,
      "amount": 17,
-     "grain": 42
+     "grain": 42,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 3906552003,
-   "draws": 95,
+   "draws": 96,
    "effects": {
     "rgbShift": {
-     "redX": -50,
-     "redY": 21,
-     "blueX": -33,
+     "redX": 50,
+     "redY": -21,
+     "blueX": 33,
      "blueY": 16
     },
     "slitScan": {
@@ -33015,19 +33330,20 @@
      "target": "bright",
      "threshold": 49,
      "amount": 21,
-     "grain": 35
+     "grain": 35,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 2932834700,
-   "draws": 98,
+   "draws": 99,
    "effects": {
     "rgbShift": {
      "redX": -25,
      "redY": -12,
-     "blueX": -39,
+     "blueX": 39,
      "blueY": 25
     },
     "slitScan": {
@@ -33133,19 +33449,20 @@
      "target": "bright",
      "threshold": 40,
      "amount": 24,
-     "grain": 39
+     "grain": 39,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 1915124479,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
-     "redX": 33,
+     "redX": -33,
      "redY": -21,
-     "blueX": -44,
+     "blueX": 44,
      "blueY": 18
     },
     "slitScan": {
@@ -33242,25 +33559,26 @@
      "target": "bright",
      "threshold": 41,
      "amount": 22,
-     "grain": 48
+     "grain": 48,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 90,
-     "radius": 24,
-     "threshold": 88
+     "intensity": 74,
+     "radius": 34,
+     "threshold": 74
     }
    }
   },
   {
    "level": 3,
    "seed": 3661307309,
-   "draws": 80,
+   "draws": 81,
    "effects": {
     "rgbShift": {
      "redX": 26,
      "redY": 12,
-     "blueX": 44,
-     "blueY": -13
+     "blueX": -44,
+     "blueY": 13
     },
     "scanLines": {
      "spacing": 3,
@@ -33334,20 +33652,21 @@
      "target": "bright",
      "threshold": 47,
      "amount": 9,
-     "grain": 50
+     "grain": 50,
+     "color": "pink"
     }
    }
   },
   {
    "level": 3,
    "seed": 3311779307,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
-     "redX": -45,
+     "redX": 45,
      "redY": 13,
-     "blueX": 43,
-     "blueY": -18
+     "blueX": -43,
+     "blueY": 18
     },
     "slitScan": {
      "amplitude": 36,
@@ -33460,24 +33779,25 @@
      "target": "bright",
      "threshold": 36,
      "amount": 29,
-     "grain": 36
+     "grain": 36,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 79,
-     "radius": 30,
-     "threshold": 84
+     "intensity": 82,
+     "radius": 33,
+     "threshold": 51
     }
    }
   },
   {
    "level": 3,
    "seed": 1604971820,
-   "draws": 108,
+   "draws": 109,
    "effects": {
     "rgbShift": {
-     "redX": -44,
-     "redY": 23,
-     "blueX": -26,
+     "redX": 44,
+     "redY": -23,
+     "blueX": 26,
      "blueY": 24
     },
     "slitScan": {
@@ -33596,12 +33916,13 @@
      "target": "bright",
      "threshold": 43,
      "amount": 29,
-     "grain": 48
+     "grain": 48,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 62,
-     "radius": 18,
-     "threshold": 66
+     "intensity": 65,
+     "radius": 26,
+     "threshold": 50
     }
    }
   },
@@ -33696,11 +34017,11 @@
   {
    "level": 3,
    "seed": 1168628648,
-   "draws": 80,
+   "draws": 81,
    "effects": {
     "rgbShift": {
-     "redX": 34,
-     "redY": -22,
+     "redX": -34,
+     "redY": 22,
      "blueX": 44,
      "blueY": 21
     },
@@ -33769,22 +34090,23 @@
      "target": "bright",
      "threshold": 37,
      "amount": 18,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 63,
-     "radius": 23,
-     "threshold": 63
+     "intensity": 72,
+     "radius": 24,
+     "threshold": 82
     }
    }
   },
   {
    "level": 3,
    "seed": 3841022010,
-   "draws": 121,
+   "draws": 122,
    "effects": {
     "rgbShift": {
-     "redX": -47,
+     "redX": 47,
      "redY": 15,
      "blueX": 34,
      "blueY": 16
@@ -33915,12 +34237,13 @@
      "target": "bright",
      "threshold": 51,
      "amount": 3,
-     "grain": 54
+     "grain": 54,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 64,
-     "radius": 15,
-     "threshold": 72
+     "intensity": 61,
+     "radius": 28,
+     "threshold": 55
     }
    }
   },
@@ -34021,13 +34344,13 @@
   {
    "level": 3,
    "seed": 2090906752,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
-     "redX": -30,
+     "redX": 30,
      "redY": 23,
-     "blueX": 35,
-     "blueY": -22
+     "blueX": -35,
+     "blueY": 22
     },
     "slitScan": {
      "amplitude": 46,
@@ -34099,7 +34422,8 @@
      "target": "bright",
      "threshold": 47,
      "amount": 30,
-     "grain": 36
+     "grain": 36,
+     "color": "mono"
     }
    }
   },
@@ -34215,12 +34539,12 @@
   {
    "level": 3,
    "seed": 3959800872,
-   "draws": 94,
+   "draws": 95,
    "effects": {
     "rgbShift": {
      "redX": -46,
      "redY": -21,
-     "blueX": -42,
+     "blueX": 42,
      "blueY": 18
     },
     "slitScan": {
@@ -34322,12 +34646,13 @@
      "target": "bright",
      "threshold": 54,
      "amount": 4,
-     "grain": 43
+     "grain": 43,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 78,
-     "radius": 32,
-     "threshold": 73
+     "intensity": 85,
+     "radius": 28,
+     "threshold": 47
     }
    }
   },
@@ -34655,12 +34980,12 @@
   {
    "level": 3,
    "seed": 1110402581,
-   "draws": 77,
+   "draws": 78,
    "effects": {
     "rgbShift": {
      "redX": 26,
-     "redY": 22,
-     "blueX": -42,
+     "redY": -22,
+     "blueX": 42,
      "blueY": 10
     },
     "slitScan": {
@@ -34741,7 +35066,8 @@
      "target": "bright",
      "threshold": 35,
      "amount": 14,
-     "grain": 42
+     "grain": 42,
+     "color": "pink"
     }
    }
   },
@@ -34861,12 +35187,12 @@
   {
    "level": 3,
    "seed": 1007342357,
-   "draws": 79,
+   "draws": 80,
    "effects": {
     "rgbShift": {
      "redX": -46,
      "redY": -16,
-     "blueX": -28,
+     "blueX": 28,
      "blueY": 11
     },
     "slitScan": {
@@ -34938,18 +35264,19 @@
      "target": "bright",
      "threshold": 49,
      "amount": 10,
-     "grain": 53
+     "grain": 53,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 2172649184,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
      "redX": 30,
-     "redY": 22,
+     "redY": -22,
      "blueX": -46,
      "blueY": -12
     },
@@ -35050,25 +35377,26 @@
      "target": "bright",
      "threshold": 52,
      "amount": 13,
-     "grain": 41
+     "grain": 41,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 67,
-     "radius": 30,
-     "threshold": 54
+     "intensity": 83,
+     "radius": 20,
+     "threshold": 84
     }
    }
   },
   {
    "level": 3,
    "seed": 3630781247,
-   "draws": 72,
+   "draws": 73,
    "effects": {
     "rgbShift": {
-     "redX": -39,
-     "redY": 23,
-     "blueX": -47,
-     "blueY": 22
+     "redX": 39,
+     "redY": -23,
+     "blueX": 47,
+     "blueY": -22
     },
     "slitScan": {
      "amplitude": 44,
@@ -35133,7 +35461,8 @@
      "target": "bright",
      "threshold": 37,
      "amount": 7,
-     "grain": 41
+     "grain": 41,
+     "color": "cyan"
     }
    }
   },
@@ -35242,11 +35571,11 @@
   {
    "level": 3,
    "seed": 1518079026,
-   "draws": 106,
+   "draws": 107,
    "effects": {
     "rgbShift": {
      "redX": -36,
-     "redY": -11,
+     "redY": 11,
      "blueX": 43,
      "blueY": 13
     },
@@ -35369,7 +35698,8 @@
      "target": "bright",
      "threshold": 45,
      "amount": 24,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     }
    }
   },
@@ -35463,13 +35793,13 @@
   {
    "level": 3,
    "seed": 2449875086,
-   "draws": 79,
+   "draws": 80,
    "effects": {
     "rgbShift": {
-     "redX": 32,
-     "redY": -16,
+     "redX": -32,
+     "redY": 16,
      "blueX": 37,
-     "blueY": 14
+     "blueY": -14
     },
     "slitScan": {
      "amplitude": 44,
@@ -35540,7 +35870,8 @@
      "target": "bright",
      "threshold": 50,
      "amount": 2,
-     "grain": 46
+     "grain": 46,
+     "color": "pink"
     }
    }
   },
@@ -35649,13 +35980,13 @@
   {
    "level": 3,
    "seed": 3405028223,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
      "redX": 49,
-     "redY": 10,
+     "redY": -10,
      "blueX": -40,
-     "blueY": -23
+     "blueY": 23
     },
     "slitScan": {
      "amplitude": 39,
@@ -35725,22 +36056,23 @@
      "target": "bright",
      "threshold": 53,
      "amount": 12,
-     "grain": 52
+     "grain": 52,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 60,
-     "radius": 21,
-     "threshold": 63
+     "intensity": 69,
+     "radius": 24,
+     "threshold": 79
     }
    }
   },
   {
    "level": 3,
    "seed": 2247957433,
-   "draws": 65,
+   "draws": 66,
    "effects": {
     "rgbShift": {
-     "redX": -36,
+     "redX": 36,
      "redY": 12,
      "blueX": 38,
      "blueY": 16
@@ -35806,20 +36138,21 @@
      "target": "bright",
      "threshold": 44,
      "amount": 8,
-     "grain": 49
+     "grain": 49,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 229767566,
-   "draws": 103,
+   "draws": 104,
    "effects": {
     "rgbShift": {
-     "redX": -49,
+     "redX": 49,
      "redY": 17,
      "blueX": 40,
-     "blueY": 12
+     "blueY": -12
     },
     "slitScan": {
      "amplitude": 41,
@@ -35930,12 +36263,13 @@
      "target": "bright",
      "threshold": 46,
      "amount": 10,
-     "grain": 51
+     "grain": 51,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 90,
-     "radius": 20,
-     "threshold": 42
+     "intensity": 68,
+     "radius": 15,
+     "threshold": 57
     }
    }
   },
@@ -36034,13 +36368,13 @@
   {
    "level": 3,
    "seed": 3926604734,
-   "draws": 105,
+   "draws": 106,
    "effects": {
     "rgbShift": {
      "redX": 25,
-     "redY": 13,
+     "redY": -13,
      "blueX": -28,
-     "blueY": -12
+     "blueY": 12
     },
     "slitScan": {
      "amplitude": 31,
@@ -36156,7 +36490,8 @@
      "target": "bright",
      "threshold": 53,
      "amount": 28,
-     "grain": 38
+     "grain": 38,
+     "color": "acid"
     }
    }
   },
@@ -36464,10 +36799,10 @@
   {
    "level": 3,
    "seed": 328336127,
-   "draws": 95,
+   "draws": 96,
    "effects": {
     "rgbShift": {
-     "redX": 49,
+     "redX": -49,
      "redY": -11,
      "blueX": -35,
      "blueY": -12
@@ -36570,20 +36905,21 @@
      "target": "bright",
      "threshold": 48,
      "amount": 10,
-     "grain": 40
+     "grain": 40,
+     "color": "acid"
     }
    }
   },
   {
    "level": 3,
    "seed": 2177779785,
-   "draws": 95,
+   "draws": 96,
    "effects": {
     "rgbShift": {
      "redX": 47,
      "redY": 25,
      "blueX": 25,
-     "blueY": 18
+     "blueY": -18
     },
     "scanLines": {
      "spacing": 3,
@@ -36680,12 +37016,13 @@
      "target": "bright",
      "threshold": 36,
      "amount": 11,
-     "grain": 44
+     "grain": 44,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 82,
-     "radius": 24,
-     "threshold": 88
+     "intensity": 74,
+     "radius": 35,
+     "threshold": 78
     }
    }
   },
@@ -36928,13 +37265,13 @@
   {
    "level": 3,
    "seed": 1505224740,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
      "redX": -31,
      "redY": -16,
      "blueX": -41,
-     "blueY": -10
+     "blueY": 10
     },
     "scanLines": {
      "spacing": 4,
@@ -37013,25 +37350,26 @@
      "target": "bright",
      "threshold": 43,
      "amount": 25,
-     "grain": 49
+     "grain": 49,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 78,
-     "radius": 15,
-     "threshold": 88
+     "intensity": 61,
+     "radius": 35,
+     "threshold": 52
     }
    }
   },
   {
    "level": 3,
    "seed": 904433203,
-   "draws": 98,
+   "draws": 99,
    "effects": {
     "rgbShift": {
      "redX": -35,
-     "redY": -18,
-     "blueX": 28,
-     "blueY": -16
+     "redY": 18,
+     "blueX": -28,
+     "blueY": 16
     },
     "slitScan": {
      "amplitude": 48,
@@ -37132,20 +37470,21 @@
      "target": "bright",
      "threshold": 38,
      "amount": 14,
-     "grain": 38
+     "grain": 38,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 719167218,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
      "redX": 27,
      "redY": 23,
      "blueX": 32,
-     "blueY": 16
+     "blueY": -16
     },
     "scanLines": {
      "spacing": 5,
@@ -37234,12 +37573,13 @@
      "target": "bright",
      "threshold": 46,
      "amount": 27,
-     "grain": 43
+     "grain": 43,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 77,
-     "radius": 33,
-     "threshold": 90
+     "intensity": 87,
+     "radius": 35,
+     "threshold": 77
     }
    }
   },
@@ -37541,11 +37881,11 @@
   {
    "level": 3,
    "seed": 3303173416,
-   "draws": 79,
+   "draws": 80,
    "effects": {
     "rgbShift": {
      "redX": 50,
-     "redY": 12,
+     "redY": -12,
      "blueX": -26,
      "blueY": -14
     },
@@ -37629,18 +37969,19 @@
      "target": "bright",
      "threshold": 47,
      "amount": 30,
-     "grain": 35
+     "grain": 35,
+     "color": "acid"
     }
    }
   },
   {
    "level": 3,
    "seed": 2934130557,
-   "draws": 101,
+   "draws": 102,
    "effects": {
     "rgbShift": {
      "redX": 40,
-     "redY": 24,
+     "redY": -24,
      "blueX": -33,
      "blueY": -17
     },
@@ -37757,20 +38098,21 @@
      "target": "bright",
      "threshold": 36,
      "amount": 2,
-     "grain": 50
+     "grain": 50,
+     "color": "acid"
     }
    }
   },
   {
    "level": 3,
    "seed": 502843918,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
      "redX": -27,
      "redY": -24,
      "blueX": -46,
-     "blueY": -20
+     "blueY": 20
     },
     "scanLines": {
      "spacing": 4,
@@ -37859,19 +38201,20 @@
      "target": "bright",
      "threshold": 55,
      "amount": 22,
-     "grain": 37
+     "grain": 37,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 120054358,
-   "draws": 102,
+   "draws": 103,
    "effects": {
     "rgbShift": {
      "redX": 42,
      "redY": 18,
-     "blueX": 32,
+     "blueX": -32,
      "blueY": -15
     },
     "slitScan": {
@@ -37983,25 +38326,26 @@
      "target": "bright",
      "threshold": 54,
      "amount": 17,
-     "grain": 40
+     "grain": 40,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 61,
-     "radius": 25,
-     "threshold": 81
+     "intensity": 75,
+     "radius": 32,
+     "threshold": 75
     }
    }
   },
   {
    "level": 3,
    "seed": 2028109823,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
-     "redX": -36,
-     "redY": 15,
+     "redX": 36,
+     "redY": -15,
      "blueX": -31,
-     "blueY": -25
+     "blueY": 25
     },
     "scanLines": {
      "spacing": 5,
@@ -38081,12 +38425,13 @@
      "target": "bright",
      "threshold": 54,
      "amount": 29,
-     "grain": 36
+     "grain": 36,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 80,
-     "radius": 22,
-     "threshold": 48
+     "intensity": 70,
+     "radius": 18,
+     "threshold": 52
     }
    }
   },
@@ -38305,11 +38650,11 @@
   {
    "level": 3,
    "seed": 2657305099,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
      "redX": -45,
-     "redY": -11,
+     "redY": 11,
      "blueX": 47,
      "blueY": 20
     },
@@ -38413,22 +38758,23 @@
      "target": "bright",
      "threshold": 54,
      "amount": 10,
-     "grain": 42
+     "grain": 42,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 74,
-     "radius": 32,
-     "threshold": 48
+     "intensity": 85,
+     "radius": 18,
+     "threshold": 54
     }
    }
   },
   {
    "level": 3,
    "seed": 713483639,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
-     "redX": -41,
+     "redX": 41,
      "redY": 10,
      "blueX": 34,
      "blueY": 20
@@ -38528,24 +38874,25 @@
      "target": "bright",
      "threshold": 45,
      "amount": 13,
-     "grain": 46
+     "grain": 46,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 80,
-     "radius": 18,
-     "threshold": 90
+     "intensity": 65,
+     "radius": 35,
+     "threshold": 60
     }
    }
   },
   {
    "level": 3,
    "seed": 2071725608,
-   "draws": 94,
+   "draws": 95,
    "effects": {
     "rgbShift": {
      "redX": -27,
-     "redY": -20,
-     "blueX": 46,
+     "redY": 20,
+     "blueX": -46,
      "blueY": -20
     },
     "slitScan": {
@@ -38637,20 +38984,21 @@
      "target": "bright",
      "threshold": 55,
      "amount": 9,
-     "grain": 50
+     "grain": 50,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 2417175027,
-   "draws": 78,
+   "draws": 79,
    "effects": {
     "rgbShift": {
      "redX": 45,
      "redY": 18,
-     "blueX": 31,
-     "blueY": -13
+     "blueX": -31,
+     "blueY": 13
     },
     "slitScan": {
      "amplitude": 44,
@@ -38723,7 +39071,8 @@
      "target": "bright",
      "threshold": 36,
      "amount": 29,
-     "grain": 38
+     "grain": 38,
+     "color": "pink"
     }
    }
   },
@@ -38858,13 +39207,13 @@
   {
    "level": 3,
    "seed": 4090013472,
-   "draws": 101,
+   "draws": 102,
    "effects": {
     "rgbShift": {
-     "redX": 36,
+     "redX": -36,
      "redY": -22,
-     "blueX": -33,
-     "blueY": 23
+     "blueX": 33,
+     "blueY": -23
     },
     "scanLines": {
      "spacing": 4,
@@ -38962,25 +39311,26 @@
      "target": "bright",
      "threshold": 51,
      "amount": 19,
-     "grain": 50
+     "grain": 50,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 81,
-     "radius": 26,
-     "threshold": 62
+     "intensity": 77,
+     "radius": 24,
+     "threshold": 82
     }
    }
   },
   {
    "level": 3,
    "seed": 3604794322,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
-     "redX": -41,
+     "redX": 41,
      "redY": 19,
      "blueX": 36,
-     "blueY": 20
+     "blueY": -20
     },
     "scanLines": {
      "spacing": 4,
@@ -39089,20 +39439,21 @@
      "target": "bright",
      "threshold": 52,
      "amount": 2,
-     "grain": 35
+     "grain": 35,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 3852384124,
-   "draws": 83,
+   "draws": 84,
    "effects": {
     "rgbShift": {
-     "redX": 42,
+     "redX": -42,
      "redY": -11,
      "blueX": -49,
-     "blueY": -16
+     "blueY": 16
     },
     "slitScan": {
      "amplitude": 31,
@@ -39179,25 +39530,26 @@
      "target": "bright",
      "threshold": 38,
      "amount": 23,
-     "grain": 43
+     "grain": 43,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 74,
-     "radius": 32,
-     "threshold": 71
+     "intensity": 85,
+     "radius": 28,
+     "threshold": 82
     }
    }
   },
   {
    "level": 3,
    "seed": 3113775565,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
-     "redX": -38,
+     "redX": 38,
      "redY": 13,
      "blueX": 26,
-     "blueY": 19
+     "blueY": -19
     },
     "slitScan": {
      "amplitude": 47,
@@ -39284,7 +39636,8 @@
      "target": "bright",
      "threshold": 47,
      "amount": 5,
-     "grain": 40
+     "grain": 40,
+     "color": "mono"
     }
    }
   },
@@ -39508,13 +39861,13 @@
   {
    "level": 3,
    "seed": 835789897,
-   "draws": 103,
+   "draws": 104,
    "effects": {
     "rgbShift": {
      "redX": -47,
-     "redY": -22,
+     "redY": 22,
      "blueX": 50,
-     "blueY": 18
+     "blueY": -18
     },
     "scanLines": {
      "spacing": 5,
@@ -39619,12 +39972,13 @@
      "target": "bright",
      "threshold": 52,
      "amount": 5,
-     "grain": 50
+     "grain": 50,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 69,
-     "radius": 32,
-     "threshold": 74
+     "intensity": 85,
+     "radius": 29,
+     "threshold": 63
     }
    }
   },
@@ -39741,13 +40095,13 @@
   {
    "level": 3,
    "seed": 3793683011,
-   "draws": 84,
+   "draws": 85,
    "effects": {
     "rgbShift": {
-     "redX": 33,
-     "redY": -18,
+     "redX": -33,
+     "redY": 18,
      "blueX": 32,
-     "blueY": 22
+     "blueY": -22
     },
     "scanLines": {
      "spacing": 3,
@@ -39826,12 +40180,13 @@
      "target": "bright",
      "threshold": 40,
      "amount": 17,
-     "grain": 39
+     "grain": 39,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 73,
-     "radius": 15,
-     "threshold": 81
+     "intensity": 60,
+     "radius": 32,
+     "threshold": 84
     }
    }
   },
@@ -39932,10 +40287,10 @@
   {
    "level": 3,
    "seed": 3646589973,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
-     "redX": -30,
+     "redX": 30,
      "redY": 18,
      "blueX": 45,
      "blueY": 15
@@ -40041,24 +40396,25 @@
      "target": "bright",
      "threshold": 52,
      "amount": 17,
-     "grain": 46
+     "grain": 46,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 84,
-     "radius": 20,
-     "threshold": 45
+     "intensity": 68,
+     "radius": 17,
+     "threshold": 55
     }
    }
   },
   {
    "level": 3,
    "seed": 3811617880,
-   "draws": 89,
+   "draws": 90,
    "effects": {
     "rgbShift": {
-     "redX": 41,
+     "redX": -41,
      "redY": -12,
-     "blueX": -36,
+     "blueX": 36,
      "blueY": 12
     },
     "slitScan": {
@@ -40145,24 +40501,25 @@
      "target": "bright",
      "threshold": 52,
      "amount": 12,
-     "grain": 38
+     "grain": 38,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 70,
-     "radius": 24,
-     "threshold": 75
+     "intensity": 74,
+     "radius": 29,
+     "threshold": 77
     }
    }
   },
   {
    "level": 3,
    "seed": 3999776825,
-   "draws": 103,
+   "draws": 104,
    "effects": {
     "rgbShift": {
-     "redX": 45,
-     "redY": -19,
-     "blueX": 42,
+     "redX": -45,
+     "redY": 19,
+     "blueX": -42,
      "blueY": -20
     },
     "scanLines": {
@@ -40272,12 +40629,13 @@
      "target": "bright",
      "threshold": 47,
      "amount": 10,
-     "grain": 50
+     "grain": 50,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 64,
-     "radius": 29,
-     "threshold": 89
+     "intensity": 81,
+     "radius": 35,
+     "threshold": 87
     }
    }
   },
@@ -40480,11 +40838,11 @@
   {
    "level": 3,
    "seed": 381858620,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
      "redX": -39,
-     "redY": -15,
+     "redY": 15,
      "blueX": 30,
      "blueY": 12
     },
@@ -40601,25 +40959,26 @@
      "target": "bright",
      "threshold": 55,
      "amount": 13,
-     "grain": 48
+     "grain": 48,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 67,
-     "radius": 19,
-     "threshold": 87
+     "intensity": 66,
+     "radius": 34,
+     "threshold": 51
     }
    }
   },
   {
    "level": 3,
    "seed": 1169686985,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
      "redX": -43,
      "redY": -13,
      "blueX": -49,
-     "blueY": -13
+     "blueY": 13
     },
     "slitScan": {
      "amplitude": 35,
@@ -40708,12 +41067,13 @@
      "target": "bright",
      "threshold": 45,
      "amount": 11,
-     "grain": 40
+     "grain": 40,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 80,
-     "radius": 32,
-     "threshold": 59
+     "intensity": 85,
+     "radius": 23,
+     "threshold": 44
     }
    }
   },
@@ -41133,13 +41493,13 @@
   {
    "level": 3,
    "seed": 3324178923,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
-     "redX": -29,
+     "redX": 29,
      "redY": 18,
      "blueX": 37,
-     "blueY": 14
+     "blueY": -14
     },
     "scanLines": {
      "spacing": 3,
@@ -41242,19 +41602,20 @@
      "target": "bright",
      "threshold": 53,
      "amount": 26,
-     "grain": 44
+     "grain": 44,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 65,
-     "radius": 35,
-     "threshold": 61
+     "intensity": 89,
+     "radius": 23,
+     "threshold": 51
     }
    }
   },
   {
    "level": 3,
    "seed": 3544359013,
-   "draws": 73,
+   "draws": 74,
    "effects": {
     "rgbShift": {
      "redX": -35,
@@ -41322,12 +41683,13 @@
      "target": "bright",
      "threshold": 37,
      "amount": 12,
-     "grain": 39
+     "grain": 39,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 77,
-     "radius": 23,
-     "threshold": 83
+     "intensity": 72,
+     "radius": 32,
+     "threshold": 62
     }
    }
   },
@@ -41517,11 +41879,11 @@
   {
    "level": 3,
    "seed": 2235100346,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
-     "redX": -38,
-     "redY": 19,
+     "redX": 38,
+     "redY": -19,
      "blueX": -47,
      "blueY": -12
     },
@@ -41586,24 +41948,25 @@
      "target": "bright",
      "threshold": 43,
      "amount": 16,
-     "grain": 55
+     "grain": 55,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 88,
-     "radius": 33,
-     "threshold": 66
+     "intensity": 87,
+     "radius": 25,
+     "threshold": 57
     }
    }
   },
   {
    "level": 3,
    "seed": 578683317,
-   "draws": 87,
+   "draws": 88,
    "effects": {
     "rgbShift": {
-     "redX": 50,
+     "redX": -50,
      "redY": -10,
-     "blueX": -44,
+     "blueX": 44,
      "blueY": 19
     },
     "slitScan": {
@@ -41693,12 +42056,13 @@
      "target": "bright",
      "threshold": 52,
      "amount": 4,
-     "grain": 46
+     "grain": 46,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 73,
-     "radius": 30,
-     "threshold": 76
+     "intensity": 83,
+     "radius": 29,
+     "threshold": 73
     }
    }
   },
@@ -41807,13 +42171,13 @@
   {
    "level": 3,
    "seed": 1731807836,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
-     "redX": -48,
+     "redX": 48,
      "redY": 19,
      "blueX": 46,
-     "blueY": 14
+     "blueY": -14
     },
     "slitScan": {
      "amplitude": 45,
@@ -41904,14 +42268,15 @@
      "target": "bright",
      "threshold": 47,
      "amount": 25,
-     "grain": 41
+     "grain": 41,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 3598601157,
-   "draws": 89,
+   "draws": 90,
    "effects": {
     "rgbShift": {
      "redX": -26,
@@ -42004,14 +42369,15 @@
      "target": "bright",
      "threshold": 42,
      "amount": 9,
-     "grain": 43
+     "grain": 43,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 3855268540,
-   "draws": 85,
+   "draws": 86,
    "effects": {
     "rgbShift": {
      "redX": 38,
@@ -42105,7 +42471,8 @@
      "target": "bright",
      "threshold": 55,
      "amount": 8,
-     "grain": 47
+     "grain": 47,
+     "color": "pink"
     }
    }
   },
@@ -42207,13 +42574,13 @@
   {
    "level": 3,
    "seed": 1206325148,
-   "draws": 89,
+   "draws": 90,
    "effects": {
     "rgbShift": {
      "redX": -29,
-     "redY": -24,
-     "blueX": 31,
-     "blueY": -22
+     "redY": 24,
+     "blueX": -31,
+     "blueY": 22
     },
     "slitScan": {
      "amplitude": 31,
@@ -42301,18 +42668,19 @@
      "target": "bright",
      "threshold": 46,
      "amount": 27,
-     "grain": 40
+     "grain": 40,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 3707914808,
-   "draws": 72,
+   "draws": 73,
    "effects": {
     "rgbShift": {
-     "redX": -42,
-     "redY": 12,
+     "redX": 42,
+     "redY": -12,
      "blueX": -49,
      "blueY": -23
     },
@@ -42387,19 +42755,20 @@
      "target": "bright",
      "threshold": 38,
      "amount": 17,
-     "grain": 38
+     "grain": 38,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 1445235787,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
-     "redX": 43,
-     "redY": -11,
-     "blueX": 25,
+     "redX": -43,
+     "redY": 11,
+     "blueX": -25,
      "blueY": -14
     },
     "slitScan": {
@@ -42500,19 +42869,20 @@
      "target": "bright",
      "threshold": 40,
      "amount": 12,
-     "grain": 45
+     "grain": 45,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 80,
-     "radius": 28,
-     "threshold": 82
+     "intensity": 79,
+     "radius": 32,
+     "threshold": 84
     }
    }
   },
   {
    "level": 3,
    "seed": 3635949083,
-   "draws": 111,
+   "draws": 112,
    "effects": {
     "rgbShift": {
      "redX": 36,
@@ -42636,7 +43006,8 @@
      "target": "bright",
      "threshold": 41,
      "amount": 1,
-     "grain": 47
+     "grain": 47,
+     "color": "pink"
     }
    }
   },
@@ -42846,10 +43217,10 @@
   {
    "level": 3,
    "seed": 3079169480,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
-     "redX": 48,
+     "redX": -48,
      "redY": -20,
      "blueX": -40,
      "blueY": -24
@@ -42943,20 +43314,21 @@
      "target": "bright",
      "threshold": 54,
      "amount": 20,
-     "grain": 49
+     "grain": 49,
+     "color": "acid"
     }
    }
   },
   {
    "level": 3,
    "seed": 3775831003,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
      "redX": -43,
      "redY": -22,
      "blueX": -38,
-     "blueY": -18
+     "blueY": 18
     },
     "slitScan": {
      "amplitude": 49,
@@ -43060,12 +43432,13 @@
      "target": "bright",
      "threshold": 46,
      "amount": 11,
-     "grain": 40
+     "grain": 40,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 64,
-     "radius": 29,
-     "threshold": 81
+     "intensity": 81,
+     "radius": 32,
+     "threshold": 53
     }
    }
   },
@@ -43166,13 +43539,13 @@
   {
    "level": 3,
    "seed": 2734254617,
-   "draws": 114,
+   "draws": 115,
    "effects": {
     "rgbShift": {
-     "redX": -31,
+     "redX": 31,
      "redY": 19,
      "blueX": 40,
-     "blueY": 22
+     "blueY": -22
     },
     "slitScan": {
      "amplitude": 30,
@@ -43290,12 +43663,13 @@
      "target": "bright",
      "threshold": 37,
      "amount": 22,
-     "grain": 43
+     "grain": 43,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 83,
-     "radius": 17,
-     "threshold": 68
+     "intensity": 63,
+     "radius": 26,
+     "threshold": 61
     }
    }
   },
@@ -43415,11 +43789,11 @@
   {
    "level": 3,
    "seed": 1184266372,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
      "redX": 46,
-     "redY": 18,
+     "redY": -18,
      "blueX": -32,
      "blueY": -13
     },
@@ -43509,25 +43883,26 @@
      "target": "bright",
      "threshold": 43,
      "amount": 27,
-     "grain": 54
+     "grain": 54,
+     "color": "pink"
     },
     "glowBloom": {
      "intensity": 81,
-     "radius": 29,
-     "threshold": 66
+     "radius": 25,
+     "threshold": 73
     }
    }
   },
   {
    "level": 3,
    "seed": 1231711020,
-   "draws": 88,
+   "draws": 89,
    "effects": {
     "rgbShift": {
-     "redX": 26,
-     "redY": -22,
+     "redX": -26,
+     "redY": 22,
      "blueX": 37,
-     "blueY": 16
+     "blueY": -16
     },
     "slitScan": {
      "amplitude": 30,
@@ -43611,7 +43986,8 @@
      "target": "bright",
      "threshold": 45,
      "amount": 13,
-     "grain": 45
+     "grain": 45,
+     "color": "acid"
     }
    }
   },
@@ -43694,11 +44070,11 @@
   {
    "level": 3,
    "seed": 1332537707,
-   "draws": 92,
+   "draws": 93,
    "effects": {
     "rgbShift": {
      "redX": 41,
-     "redY": 22,
+     "redY": -22,
      "blueX": -27,
      "blueY": -17
     },
@@ -43787,25 +44163,26 @@
      "target": "bright",
      "threshold": 38,
      "amount": 4,
-     "grain": 50
+     "grain": 50,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 71,
-     "radius": 21,
-     "threshold": 44
+     "intensity": 69,
+     "radius": 16,
+     "threshold": 67
     }
    }
   },
   {
    "level": 3,
    "seed": 3010890351,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
-     "redX": -32,
+     "redX": 32,
      "redY": 15,
      "blueX": 47,
-     "blueY": 19
+     "blueY": -19
     },
     "scanLines": {
      "spacing": 3,
@@ -43899,11 +44276,12 @@
      "target": "bright",
      "threshold": 51,
      "amount": 22,
-     "grain": 36
+     "grain": 36,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 82,
-     "radius": 16,
+     "intensity": 61,
+     "radius": 23,
      "threshold": 61
     }
    }
@@ -43982,12 +44360,12 @@
   {
    "level": 3,
    "seed": 3114252,
-   "draws": 83,
+   "draws": 84,
    "effects": {
     "rgbShift": {
      "redX": -38,
-     "redY": -18,
-     "blueX": 37,
+     "redY": 18,
+     "blueX": -37,
      "blueY": -10
     },
     "slitScan": {
@@ -44079,7 +44457,8 @@
      "target": "bright",
      "threshold": 41,
      "amount": 1,
-     "grain": 50
+     "grain": 50,
+     "color": "mono"
     }
    }
   },
@@ -44280,13 +44659,13 @@
   {
    "level": 3,
    "seed": 3876806894,
-   "draws": 85,
+   "draws": 86,
    "effects": {
     "rgbShift": {
      "redX": 50,
-     "redY": 10,
-     "blueX": -38,
-     "blueY": 24
+     "redY": -10,
+     "blueX": 38,
+     "blueY": -24
     },
     "slitScan": {
      "amplitude": 49,
@@ -44370,7 +44749,8 @@
      "target": "bright",
      "threshold": 44,
      "amount": 19,
-     "grain": 36
+     "grain": 36,
+     "color": "acid"
     }
    }
   },
@@ -44495,10 +44875,10 @@
   {
    "level": 3,
    "seed": 3953983965,
-   "draws": 102,
+   "draws": 103,
    "effects": {
     "rgbShift": {
-     "redX": 40,
+     "redX": -40,
      "redY": -20,
      "blueX": -41,
      "blueY": -18
@@ -44602,24 +44982,25 @@
      "target": "bright",
      "threshold": 42,
      "amount": 16,
-     "grain": 55
+     "grain": 55,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 76,
-     "radius": 31,
-     "threshold": 78
+     "intensity": 84,
+     "radius": 30,
+     "threshold": 89
     }
    }
   },
   {
    "level": 3,
    "seed": 1833972315,
-   "draws": 83,
+   "draws": 84,
    "effects": {
     "rgbShift": {
-     "redX": 29,
+     "redX": -29,
      "redY": -13,
-     "blueX": -40,
+     "blueX": 40,
      "blueY": 21
     },
     "slitScan": {
@@ -44700,20 +45081,21 @@
      "target": "bright",
      "threshold": 35,
      "amount": 27,
-     "grain": 40
+     "grain": 40,
+     "color": "acid"
     }
    }
   },
   {
    "level": 3,
    "seed": 3380211352,
-   "draws": 102,
+   "draws": 103,
    "effects": {
     "rgbShift": {
      "redX": 49,
      "redY": 15,
-     "blueX": 27,
-     "blueY": -18
+     "blueX": -27,
+     "blueY": 18
     },
     "slitScan": {
      "amplitude": 46,
@@ -44819,24 +45201,25 @@
      "target": "bright",
      "threshold": 38,
      "amount": 21,
-     "grain": 46
+     "grain": 46,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 85,
-     "radius": 31,
-     "threshold": 81
+     "intensity": 84,
+     "radius": 32,
+     "threshold": 84
     }
    }
   },
   {
    "level": 3,
    "seed": 2285769431,
-   "draws": 80,
+   "draws": 81,
    "effects": {
     "rgbShift": {
      "redX": -31,
      "redY": -16,
-     "blueX": -48,
+     "blueX": 48,
      "blueY": 17
     },
     "slitScan": {
@@ -44914,14 +45297,15 @@
      "target": "bright",
      "threshold": 35,
      "amount": 20,
-     "grain": 48
+     "grain": 48,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 273416179,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
      "redX": 34,
@@ -45007,12 +45391,13 @@
      "target": "bright",
      "threshold": 46,
      "amount": 1,
-     "grain": 35
+     "grain": 35,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 87,
-     "radius": 18,
-     "threshold": 90
+     "intensity": 64,
+     "radius": 35,
+     "threshold": 75
     }
    }
   },
@@ -45200,13 +45585,13 @@
   {
    "level": 3,
    "seed": 3394330875,
-   "draws": 110,
+   "draws": 111,
    "effects": {
     "rgbShift": {
-     "redX": -26,
+     "redX": 26,
      "redY": 17,
      "blueX": 27,
-     "blueY": 19
+     "blueY": -19
     },
     "slitScan": {
      "amplitude": 36,
@@ -45327,24 +45712,25 @@
      "target": "bright",
      "threshold": 37,
      "amount": 11,
-     "grain": 55
+     "grain": 55,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 79,
-     "radius": 17,
-     "threshold": 50
+     "intensity": 63,
+     "radius": 19,
+     "threshold": 41
     }
    }
   },
   {
    "level": 3,
    "seed": 2940110959,
-   "draws": 77,
+   "draws": 78,
    "effects": {
     "rgbShift": {
      "redX": 37,
-     "redY": 22,
-     "blueX": -43,
+     "redY": -22,
+     "blueX": 43,
      "blueY": 17
     },
     "scanLines": {
@@ -45416,12 +45802,13 @@
      "target": "bright",
      "threshold": 38,
      "amount": 4,
-     "grain": 46
+     "grain": 46,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 85,
-     "radius": 17,
-     "threshold": 85
+     "intensity": 63,
+     "radius": 33,
+     "threshold": 89
     }
    }
   },
@@ -45517,12 +45904,12 @@
   {
    "level": 3,
    "seed": 1707328989,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
-     "redX": 34,
-     "redY": -25,
-     "blueX": 46,
+     "redX": -34,
+     "redY": 25,
+     "blueX": -46,
      "blueY": -17
     },
     "slitScan": {
@@ -45607,24 +45994,25 @@
      "target": "bright",
      "threshold": 55,
      "amount": 9,
-     "grain": 38
+     "grain": 38,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 90,
-     "radius": 17,
-     "threshold": 74
+     "intensity": 63,
+     "radius": 29,
+     "threshold": 66
     }
    }
   },
   {
    "level": 3,
    "seed": 182749431,
-   "draws": 88,
+   "draws": 89,
    "effects": {
     "rgbShift": {
      "redX": 34,
-     "redY": 20,
-     "blueX": -40,
+     "redY": -20,
+     "blueX": 40,
      "blueY": 11
     },
     "slitScan": {
@@ -45712,12 +46100,13 @@
      "target": "bright",
      "threshold": 50,
      "amount": 21,
-     "grain": 44
+     "grain": 44,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 61,
-     "radius": 19,
-     "threshold": 64
+     "intensity": 66,
+     "radius": 24,
+     "threshold": 83
     }
    }
   },
@@ -46019,13 +46408,13 @@
   {
    "level": 3,
    "seed": 3596726672,
-   "draws": 83,
+   "draws": 84,
    "effects": {
     "rgbShift": {
-     "redX": -30,
+     "redX": 30,
      "redY": 11,
-     "blueX": 32,
-     "blueY": -22
+     "blueX": -32,
+     "blueY": 22
     },
     "slitScan": {
      "amplitude": 42,
@@ -46108,20 +46497,21 @@
      "target": "bright",
      "threshold": 50,
      "amount": 12,
-     "grain": 41
+     "grain": 41,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 2161316334,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
      "redX": 48,
      "redY": 12,
      "blueX": 41,
-     "blueY": 22
+     "blueY": -22
     },
     "slitScan": {
      "amplitude": 36,
@@ -46217,14 +46607,15 @@
      "target": "bright",
      "threshold": 43,
      "amount": 26,
-     "grain": 44
+     "grain": 44,
+     "color": "pink"
     }
    }
   },
   {
    "level": 3,
    "seed": 2259438633,
-   "draws": 83,
+   "draws": 84,
    "effects": {
     "rgbShift": {
      "redX": 25,
@@ -46311,25 +46702,26 @@
      "target": "bright",
      "threshold": 43,
      "amount": 6,
-     "grain": 35
+     "grain": 35,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 66,
-     "radius": 33,
-     "threshold": 57
+     "intensity": 87,
+     "radius": 22,
+     "threshold": 68
     }
    }
   },
   {
    "level": 3,
    "seed": 2958975868,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
      "redX": 26,
-     "redY": 20,
+     "redY": -20,
      "blueX": -48,
-     "blueY": -24
+     "blueY": 24
     },
     "slitScan": {
      "amplitude": 43,
@@ -46406,25 +46798,26 @@
      "target": "bright",
      "threshold": 54,
      "amount": 8,
-     "grain": 36
+     "grain": 36,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 81,
-     "radius": 20,
-     "threshold": 43
+     "intensity": 67,
+     "radius": 16,
+     "threshold": 82
     }
    }
   },
   {
    "level": 3,
    "seed": 1727680536,
-   "draws": 102,
+   "draws": 103,
    "effects": {
     "rgbShift": {
-     "redX": 45,
+     "redX": -45,
      "redY": -24,
      "blueX": -34,
-     "blueY": -13
+     "blueY": 13
     },
     "scanLines": {
      "spacing": 3,
@@ -46533,7 +46926,8 @@
      "target": "bright",
      "threshold": 37,
      "amount": 28,
-     "grain": 36
+     "grain": 36,
+     "color": "acid"
     }
    }
   },
@@ -46652,13 +47046,13 @@
   {
    "level": 3,
    "seed": 2403870593,
-   "draws": 101,
+   "draws": 102,
    "effects": {
     "rgbShift": {
      "redX": -32,
-     "redY": -25,
-     "blueX": 43,
-     "blueY": -18
+     "redY": 25,
+     "blueX": -43,
+     "blueY": 18
     },
     "scanLines": {
      "spacing": 4,
@@ -46763,12 +47157,13 @@
      "target": "bright",
      "threshold": 37,
      "amount": 1,
-     "grain": 38
+     "grain": 38,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 83,
-     "radius": 29,
-     "threshold": 47
+     "intensity": 81,
+     "radius": 18,
+     "threshold": 59
     }
    }
   },
@@ -46863,13 +47258,13 @@
   {
    "level": 3,
    "seed": 4087179153,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
      "redX": -42,
      "redY": -14,
      "blueX": -48,
-     "blueY": -18
+     "blueY": 18
     },
     "slitScan": {
      "amplitude": 48,
@@ -46943,12 +47338,13 @@
      "target": "bright",
      "threshold": 39,
      "amount": 9,
-     "grain": 44
+     "grain": 44,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 82,
-     "radius": 20,
-     "threshold": 57
+     "intensity": 67,
+     "radius": 22,
+     "threshold": 44
     }
    }
   },
@@ -47170,13 +47566,13 @@
   {
    "level": 3,
    "seed": 3410895493,
-   "draws": 82,
+   "draws": 83,
    "effects": {
     "rgbShift": {
-     "redX": -36,
-     "redY": 24,
+     "redX": 36,
+     "redY": -24,
      "blueX": -29,
-     "blueY": -12
+     "blueY": 12
     },
     "scanLines": {
      "spacing": 4,
@@ -47262,23 +47658,24 @@
      "target": "bright",
      "threshold": 55,
      "amount": 30,
-     "grain": 37
+     "grain": 37,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 81,
-     "radius": 24,
-     "threshold": 90
+     "intensity": 74,
+     "radius": 35,
+     "threshold": 50
     }
    }
   },
   {
    "level": 3,
    "seed": 1392861251,
-   "draws": 92,
+   "draws": 93,
    "effects": {
     "rgbShift": {
      "redX": -27,
-     "redY": -18,
+     "redY": 18,
      "blueX": 25,
      "blueY": 12
     },
@@ -47377,25 +47774,26 @@
      "target": "bright",
      "threshold": 44,
      "amount": 15,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 66,
-     "radius": 22,
-     "threshold": 61
+     "intensity": 70,
+     "radius": 23,
+     "threshold": 56
     }
    }
   },
   {
    "level": 3,
    "seed": 1580195146,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
      "redX": 38,
      "redY": 25,
-     "blueX": 47,
-     "blueY": -19
+     "blueX": -47,
+     "blueY": 19
     },
     "slitScan": {
      "amplitude": 49,
@@ -47483,25 +47881,26 @@
      "target": "bright",
      "threshold": 53,
      "amount": 29,
-     "grain": 43
+     "grain": 43,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 74,
-     "radius": 25,
-     "threshold": 90
+     "intensity": 75,
+     "radius": 35,
+     "threshold": 83
     }
    }
   },
   {
    "level": 3,
    "seed": 1384373518,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
      "redX": 38,
      "redY": 24,
-     "blueX": 46,
-     "blueY": -20
+     "blueX": -46,
+     "blueY": 20
     },
     "slitScan": {
      "amplitude": 40,
@@ -47598,18 +47997,19 @@
      "target": "bright",
      "threshold": 48,
      "amount": 5,
-     "grain": 35
+     "grain": 35,
+     "color": "pink"
     }
    }
   },
   {
    "level": 3,
    "seed": 627161602,
-   "draws": 76,
+   "draws": 77,
    "effects": {
     "rgbShift": {
      "redX": -45,
-     "redY": -14,
+     "redY": 14,
      "blueX": 34,
      "blueY": 13
     },
@@ -47678,7 +48078,8 @@
      "target": "bright",
      "threshold": 45,
      "amount": 28,
-     "grain": 42
+     "grain": 42,
+     "color": "cyan"
     }
    }
   },
@@ -47781,13 +48182,13 @@
   {
    "level": 3,
    "seed": 1503391530,
-   "draws": 98,
+   "draws": 99,
    "effects": {
     "rgbShift": {
      "redX": 34,
      "redY": 25,
-     "blueX": 35,
-     "blueY": -15
+     "blueX": -35,
+     "blueY": 15
     },
     "slitScan": {
      "amplitude": 44,
@@ -47885,7 +48286,8 @@
      "target": "bright",
      "threshold": 41,
      "amount": 22,
-     "grain": 53
+     "grain": 53,
+     "color": "acid"
     }
    }
   },
@@ -48351,13 +48753,13 @@
   {
    "level": 3,
    "seed": 457834175,
-   "draws": 85,
+   "draws": 86,
    "effects": {
     "rgbShift": {
      "redX": -29,
-     "redY": -18,
-     "blueX": 28,
-     "blueY": -14
+     "redY": 18,
+     "blueX": -28,
+     "blueY": 14
     },
     "scanLines": {
      "spacing": 3,
@@ -48445,7 +48847,8 @@
      "target": "bright",
      "threshold": 44,
      "amount": 12,
-     "grain": 43
+     "grain": 43,
+     "color": "mono"
     }
    }
   },
@@ -48564,13 +48967,13 @@
   {
    "level": 3,
    "seed": 3470407257,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
      "redX": -40,
-     "redY": -17,
+     "redY": 17,
      "blueX": 29,
-     "blueY": 22
+     "blueY": -22
     },
     "scanLines": {
      "spacing": 3,
@@ -48674,7 +49077,8 @@
      "target": "bright",
      "threshold": 51,
      "amount": 15,
-     "grain": 40
+     "grain": 40,
+     "color": "cyan"
     }
    }
   },
@@ -48769,13 +49173,13 @@
   {
    "level": 3,
    "seed": 1981727073,
-   "draws": 93,
+   "draws": 94,
    "effects": {
     "rgbShift": {
      "redX": -45,
      "redY": -25,
      "blueX": -43,
-     "blueY": -17
+     "blueY": 17
     },
     "slitScan": {
      "amplitude": 44,
@@ -48870,25 +49274,26 @@
      "target": "bright",
      "threshold": 37,
      "amount": 15,
-     "grain": 51
+     "grain": 51,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 85,
-     "radius": 26,
-     "threshold": 56
+     "intensity": 76,
+     "radius": 21,
+     "threshold": 51
     }
    }
   },
   {
    "level": 3,
    "seed": 2108724958,
-   "draws": 88,
+   "draws": 89,
    "effects": {
     "rgbShift": {
      "redX": 26,
-     "redY": 16,
+     "redY": -16,
      "blueX": -27,
-     "blueY": -14
+     "blueY": 14
     },
     "slitScan": {
      "amplitude": 40,
@@ -48981,24 +49386,25 @@
      "target": "bright",
      "threshold": 53,
      "amount": 16,
-     "grain": 40
+     "grain": 40,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 89,
-     "radius": 19,
-     "threshold": 64
+     "intensity": 66,
+     "radius": 25,
+     "threshold": 79
     }
    }
   },
   {
    "level": 3,
    "seed": 3376394358,
-   "draws": 80,
+   "draws": 81,
    "effects": {
     "rgbShift": {
-     "redX": -46,
+     "redX": 46,
      "redY": 13,
-     "blueX": 44,
+     "blueX": -44,
      "blueY": -21
     },
     "scanLines": {
@@ -49069,12 +49475,13 @@
      "target": "bright",
      "threshold": 54,
      "amount": 28,
-     "grain": 49
+     "grain": 49,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 89,
-     "radius": 34,
-     "threshold": 79
+     "intensity": 88,
+     "radius": 31,
+     "threshold": 56
     }
    }
   },
@@ -49395,11 +49802,11 @@
   {
    "level": 3,
    "seed": 3509848926,
-   "draws": 80,
+   "draws": 81,
    "effects": {
     "rgbShift": {
      "redX": -27,
-     "redY": -23,
+     "redY": 23,
      "blueX": 50,
      "blueY": 24
     },
@@ -49475,7 +49882,8 @@
      "target": "bright",
      "threshold": 38,
      "amount": 3,
-     "grain": 43
+     "grain": 43,
+     "color": "mono"
     }
    }
   },
@@ -49569,13 +49977,13 @@
   {
    "level": 3,
    "seed": 2966164173,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
-     "redX": -27,
-     "redY": 19,
-     "blueX": -40,
-     "blueY": 22
+     "redX": 27,
+     "redY": -19,
+     "blueX": 40,
+     "blueY": -22
     },
     "slitScan": {
      "amplitude": 37,
@@ -49656,12 +50064,13 @@
      "target": "bright",
      "threshold": 43,
      "amount": 26,
-     "grain": 36
+     "grain": 36,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 89,
-     "radius": 28,
-     "threshold": 90
+     "intensity": 80,
+     "radius": 35,
+     "threshold": 57
     }
    }
   },
@@ -49858,13 +50267,13 @@
   {
    "level": 3,
    "seed": 3489758184,
-   "draws": 93,
+   "draws": 94,
    "effects": {
     "rgbShift": {
-     "redX": -36,
-     "redY": 21,
-     "blueX": -41,
-     "blueY": 17
+     "redX": 36,
+     "redY": -21,
+     "blueX": 41,
+     "blueY": -17
     },
     "slitScan": {
      "amplitude": 42,
@@ -49957,7 +50366,8 @@
      "target": "bright",
      "threshold": 55,
      "amount": 27,
-     "grain": 39
+     "grain": 39,
+     "color": "mono"
     }
    }
   },
@@ -50284,11 +50694,11 @@
   {
    "level": 3,
    "seed": 3649510513,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
      "redX": -30,
-     "redY": -21,
+     "redY": 21,
      "blueX": 35,
      "blueY": 23
     },
@@ -50369,25 +50779,26 @@
      "target": "bright",
      "threshold": 44,
      "amount": 27,
-     "grain": 45
+     "grain": 45,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 82,
-     "radius": 24,
-     "threshold": 43
+     "intensity": 74,
+     "radius": 16,
+     "threshold": 62
     }
    }
   },
   {
    "level": 3,
    "seed": 1035448134,
-   "draws": 87,
+   "draws": 88,
    "effects": {
     "rgbShift": {
      "redX": -34,
      "redY": -16,
      "blueX": -36,
-     "blueY": -13
+     "blueY": 13
     },
     "scanLines": {
      "spacing": 5,
@@ -50473,17 +50884,18 @@
      "target": "bright",
      "threshold": 45,
      "amount": 16,
-     "grain": 47
+     "grain": 47,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 2734411723,
-   "draws": 79,
+   "draws": 80,
    "effects": {
     "rgbShift": {
-     "redX": 49,
+     "redX": -49,
      "redY": -16,
      "blueX": -34,
      "blueY": -21
@@ -50555,25 +50967,26 @@
      "target": "bright",
      "threshold": 39,
      "amount": 22,
-     "grain": 39
+     "grain": 39,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 77,
-     "radius": 15,
-     "threshold": 78
+     "intensity": 61,
+     "radius": 30,
+     "threshold": 74
     }
    }
   },
   {
    "level": 3,
    "seed": 3056414009,
-   "draws": 104,
+   "draws": 105,
    "effects": {
     "rgbShift": {
      "redX": -42,
      "redY": -18,
      "blueX": -28,
-     "blueY": -15
+     "blueY": 15
     },
     "slitScan": {
      "amplitude": 43,
@@ -50677,24 +51090,25 @@
      "target": "bright",
      "threshold": 45,
      "amount": 14,
-     "grain": 48
+     "grain": 48,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 69,
-     "radius": 32,
-     "threshold": 77
+     "intensity": 85,
+     "radius": 30,
+     "threshold": 46
     }
    }
   },
   {
    "level": 3,
    "seed": 3872140266,
-   "draws": 85,
+   "draws": 86,
    "effects": {
     "rgbShift": {
      "redX": -44,
-     "redY": -15,
-     "blueX": 25,
+     "redY": 15,
+     "blueX": -25,
      "blueY": -19
     },
     "scanLines": {
@@ -50786,20 +51200,21 @@
      "target": "bright",
      "threshold": 43,
      "amount": 17,
-     "grain": 48
+     "grain": 48,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 2156933724,
-   "draws": 82,
+   "draws": 83,
    "effects": {
     "rgbShift": {
-     "redX": -42,
-     "redY": 23,
-     "blueX": -34,
-     "blueY": 12
+     "redX": 42,
+     "redY": -23,
+     "blueX": 34,
+     "blueY": -12
     },
     "scanLines": {
      "spacing": 3,
@@ -50875,25 +51290,26 @@
      "target": "bright",
      "threshold": 41,
      "amount": 12,
-     "grain": 35
+     "grain": 35,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 61,
-     "radius": 23,
-     "threshold": 53
+     "intensity": 72,
+     "radius": 20,
+     "threshold": 43
     }
    }
   },
   {
    "level": 3,
    "seed": 2344112358,
-   "draws": 90,
+   "draws": 91,
    "effects": {
     "rgbShift": {
      "redX": 34,
-     "redY": 24,
-     "blueX": -44,
-     "blueY": 14
+     "redY": -24,
+     "blueX": 44,
+     "blueY": -14
     },
     "scanLines": {
      "spacing": 4,
@@ -50978,24 +51394,25 @@
      "target": "bright",
      "threshold": 35,
      "amount": 18,
-     "grain": 35
+     "grain": 35,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 80,
-     "radius": 35,
-     "threshold": 49
+     "intensity": 89,
+     "radius": 18,
+     "threshold": 80
     }
    }
   },
   {
    "level": 3,
    "seed": 1685280133,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
-     "redX": -36,
-     "redY": 12,
-     "blueX": -37,
+     "redX": 36,
+     "redY": -12,
+     "blueX": 37,
      "blueY": 21
     },
     "slitScan": {
@@ -51103,7 +51520,8 @@
      "target": "bright",
      "threshold": 48,
      "amount": 25,
-     "grain": 55
+     "grain": 55,
+     "color": "mono"
     }
    }
   },
@@ -51335,11 +51753,11 @@
   {
    "level": 3,
    "seed": 192776093,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
      "redX": -35,
-     "redY": -13,
+     "redY": 13,
      "blueX": 32,
      "blueY": 22
     },
@@ -51427,20 +51845,21 @@
      "target": "bright",
      "threshold": 41,
      "amount": 25,
-     "grain": 42
+     "grain": 42,
+     "color": "mono"
     }
    }
   },
   {
    "level": 3,
    "seed": 4175745129,
-   "draws": 86,
+   "draws": 87,
    "effects": {
     "rgbShift": {
      "redX": -32,
-     "redY": -16,
-     "blueX": 35,
-     "blueY": -20
+     "redY": 16,
+     "blueX": -35,
+     "blueY": 20
     },
     "slitScan": {
      "amplitude": 32,
@@ -51517,24 +51936,25 @@
      "target": "bright",
      "threshold": 40,
      "amount": 21,
-     "grain": 41
+     "grain": 41,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 81,
-     "radius": 19,
-     "threshold": 90
+     "intensity": 66,
+     "radius": 35,
+     "threshold": 41
     }
    }
   },
   {
    "level": 3,
    "seed": 4266965272,
-   "draws": 88,
+   "draws": 89,
    "effects": {
     "rgbShift": {
-     "redX": -29,
-     "redY": 23,
-     "blueX": -42,
+     "redX": 29,
+     "redY": -23,
+     "blueX": 42,
      "blueY": 20
     },
     "scanLines": {
@@ -51616,12 +52036,13 @@
      "target": "bright",
      "threshold": 45,
      "amount": 3,
-     "grain": 54
+     "grain": 54,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 75,
+     "intensity": 77,
      "radius": 26,
-     "threshold": 67
+     "threshold": 58
     }
    }
   },
@@ -51822,12 +52243,12 @@
   {
    "level": 3,
    "seed": 2825794737,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
      "redX": 31,
-     "redY": 16,
-     "blueX": -29,
+     "redY": -16,
+     "blueX": 29,
      "blueY": 23
     },
     "slitScan": {
@@ -51910,14 +52331,15 @@
      "target": "bright",
      "threshold": 45,
      "amount": 25,
-     "grain": 41
+     "grain": 41,
+     "color": "pink"
     }
    }
   },
   {
    "level": 3,
    "seed": 1863948777,
-   "draws": 89,
+   "draws": 90,
    "effects": {
     "rgbShift": {
      "redX": 42,
@@ -52019,20 +52441,21 @@
      "target": "bright",
      "threshold": 47,
      "amount": 28,
-     "grain": 49
+     "grain": 49,
+     "color": "acid"
     }
    }
   },
   {
    "level": 3,
    "seed": 2230564521,
-   "draws": 112,
+   "draws": 113,
    "effects": {
     "rgbShift": {
-     "redX": 50,
+     "redX": -50,
      "redY": -21,
-     "blueX": -47,
-     "blueY": 21
+     "blueX": 47,
+     "blueY": -21
     },
     "slitScan": {
      "amplitude": 33,
@@ -52154,24 +52577,25 @@
      "target": "bright",
      "threshold": 53,
      "amount": 22,
-     "grain": 44
+     "grain": 44,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 86,
-     "radius": 21,
-     "threshold": 65
+     "intensity": 69,
+     "radius": 25,
+     "threshold": 86
     }
    }
   },
   {
    "level": 3,
    "seed": 3310936812,
-   "draws": 75,
+   "draws": 76,
    "effects": {
     "rgbShift": {
      "redX": 49,
      "redY": 20,
-     "blueX": 39,
+     "blueX": -39,
      "blueY": -11
     },
     "scanLines": {
@@ -52238,20 +52662,21 @@
      "target": "bright",
      "threshold": 45,
      "amount": 4,
-     "grain": 49
+     "grain": 49,
+     "color": "pink"
     }
    }
   },
   {
    "level": 3,
    "seed": 3485437173,
-   "draws": 87,
+   "draws": 88,
    "effects": {
     "rgbShift": {
-     "redX": -27,
+     "redX": 27,
      "redY": 23,
      "blueX": 31,
-     "blueY": 23
+     "blueY": -23
     },
     "scanLines": {
      "spacing": 4,
@@ -52328,12 +52753,13 @@
      "target": "bright",
      "threshold": 39,
      "amount": 27,
-     "grain": 46
+     "grain": 46,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 74,
-     "radius": 19,
-     "threshold": 78
+     "intensity": 66,
+     "radius": 30,
+     "threshold": 50
     }
    }
   },
@@ -52513,13 +52939,13 @@
   {
    "level": 3,
    "seed": 1737370028,
-   "draws": 107,
+   "draws": 108,
    "effects": {
     "rgbShift": {
      "redX": 44,
-     "redY": 21,
-     "blueX": -35,
-     "blueY": 14
+     "redY": -21,
+     "blueX": 35,
+     "blueY": -14
     },
     "slitScan": {
      "amplitude": 43,
@@ -52625,25 +53051,26 @@
      "target": "bright",
      "threshold": 50,
      "amount": 24,
-     "grain": 38
+     "grain": 38,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 70,
-     "radius": 28,
-     "threshold": 87
+     "intensity": 80,
+     "radius": 34,
+     "threshold": 77
     }
    }
   },
   {
    "level": 3,
    "seed": 4022985791,
-   "draws": 95,
+   "draws": 96,
    "effects": {
     "rgbShift": {
-     "redX": 31,
-     "redY": -23,
-     "blueX": 36,
-     "blueY": -24
+     "redX": -31,
+     "redY": 23,
+     "blueX": -36,
+     "blueY": 24
     },
     "slitScan": {
      "amplitude": 30,
@@ -52738,23 +53165,24 @@
      "target": "bright",
      "threshold": 52,
      "amount": 23,
-     "grain": 45
+     "grain": 45,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 76,
-     "radius": 34,
-     "threshold": 74
+     "intensity": 88,
+     "radius": 29,
+     "threshold": 82
     }
    }
   },
   {
    "level": 3,
    "seed": 193839365,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
      "redX": 34,
-     "redY": 13,
+     "redY": -13,
      "blueX": -35,
      "blueY": -10
     },
@@ -52854,12 +53282,13 @@
      "target": "bright",
      "threshold": 51,
      "amount": 16,
-     "grain": 35
+     "grain": 35,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 79,
-     "radius": 35,
-     "threshold": 43
+     "intensity": 90,
+     "radius": 16,
+     "threshold": 88
     }
    }
   },
@@ -53083,10 +53512,10 @@
   {
    "level": 3,
    "seed": 2791564857,
-   "draws": 114,
+   "draws": 115,
    "effects": {
     "rgbShift": {
-     "redX": 41,
+     "redX": -41,
      "redY": -22,
      "blueX": -29,
      "blueY": -24
@@ -53213,11 +53642,12 @@
      "target": "bright",
      "threshold": 54,
      "amount": 8,
-     "grain": 36
+     "grain": 36,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 82,
-     "radius": 32,
+     "intensity": 85,
+     "radius": 33,
      "threshold": 83
     }
    }
@@ -53225,12 +53655,12 @@
   {
    "level": 3,
    "seed": 3877568105,
-   "draws": 83,
+   "draws": 84,
    "effects": {
     "rgbShift": {
-     "redX": 37,
-     "redY": -25,
-     "blueX": 45,
+     "redX": -37,
+     "redY": 25,
+     "blueX": -45,
      "blueY": -14
     },
     "slitScan": {
@@ -53318,25 +53748,26 @@
      "target": "bright",
      "threshold": 42,
      "amount": 14,
-     "grain": 35
+     "grain": 35,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 70,
-     "radius": 35,
-     "threshold": 82
+     "intensity": 90,
+     "radius": 32,
+     "threshold": 76
     }
    }
   },
   {
    "level": 3,
    "seed": 2254265796,
-   "draws": 81,
+   "draws": 82,
    "effects": {
     "rgbShift": {
-     "redX": -45,
+     "redX": 45,
      "redY": 14,
      "blueX": 44,
-     "blueY": 14
+     "blueY": -14
     },
     "slitScan": {
      "amplitude": 30,
@@ -53407,12 +53838,13 @@
      "target": "bright",
      "threshold": 47,
      "amount": 26,
-     "grain": 35
+     "grain": 35,
+     "color": "pink"
     },
     "glowBloom": {
-     "intensity": 78,
-     "radius": 31,
-     "threshold": 88
+     "intensity": 84,
+     "radius": 34,
+     "threshold": 56
     }
    }
   },
@@ -53587,13 +54019,13 @@
   {
    "level": 3,
    "seed": 1132772571,
-   "draws": 96,
+   "draws": 97,
    "effects": {
     "rgbShift": {
-     "redX": -35,
+     "redX": 35,
      "redY": 22,
-     "blueX": 39,
-     "blueY": -20
+     "blueX": -39,
+     "blueY": 20
     },
     "slitScan": {
      "amplitude": 39,
@@ -53683,23 +54115,24 @@
      "target": "bright",
      "threshold": 40,
      "amount": 7,
-     "grain": 40
+     "grain": 40,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 87,
-     "radius": 25,
-     "threshold": 87
+     "intensity": 74,
+     "radius": 34,
+     "threshold": 41
     }
    }
   },
   {
    "level": 3,
    "seed": 3556612922,
-   "draws": 94,
+   "draws": 95,
    "effects": {
     "rgbShift": {
-     "redX": 45,
-     "redY": -25,
+     "redX": -45,
+     "redY": 25,
      "blueX": 35,
      "blueY": 14
     },
@@ -53800,12 +54233,13 @@
      "target": "bright",
      "threshold": 41,
      "amount": 3,
-     "grain": 53
+     "grain": 53,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 68,
-     "radius": 24,
-     "threshold": 55
+     "intensity": 73,
+     "radius": 21,
+     "threshold": 72
     }
    }
   },
@@ -53912,13 +54346,13 @@
   {
    "level": 3,
    "seed": 3679839513,
-   "draws": 92,
+   "draws": 93,
    "effects": {
     "rgbShift": {
      "redX": -39,
-     "redY": -11,
+     "redY": 11,
      "blueX": 50,
-     "blueY": 21
+     "blueY": -21
     },
     "scanLines": {
      "spacing": 4,
@@ -54008,12 +54442,13 @@
      "target": "bright",
      "threshold": 39,
      "amount": 13,
-     "grain": 36
+     "grain": 36,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 65,
-     "radius": 16,
-     "threshold": 72
+     "intensity": 62,
+     "radius": 28,
+     "threshold": 46
     }
    }
   },
@@ -54220,7 +54655,7 @@
   {
    "level": 3,
    "seed": 1101714919,
-   "draws": 70,
+   "draws": 71,
    "effects": {
     "rgbShift": {
      "redX": -32,
@@ -54291,12 +54726,13 @@
      "target": "bright",
      "threshold": 48,
      "amount": 18,
-     "grain": 37
+     "grain": 37,
+     "color": "cyan"
     },
     "glowBloom": {
-     "intensity": 72,
-     "radius": 29,
-     "threshold": 55
+     "intensity": 82,
+     "radius": 21,
+     "threshold": 46
     }
    }
   },
@@ -54416,13 +54852,13 @@
   {
    "level": 3,
    "seed": 2558331084,
-   "draws": 100,
+   "draws": 101,
    "effects": {
     "rgbShift": {
      "redX": -36,
      "redY": -12,
      "blueX": -44,
-     "blueY": -21
+     "blueY": 21
     },
     "slitScan": {
      "amplitude": 39,
@@ -54529,25 +54965,26 @@
      "target": "bright",
      "threshold": 50,
      "amount": 17,
-     "grain": 53
+     "grain": 53,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 84,
-     "radius": 17,
-     "threshold": 78
+     "intensity": 63,
+     "radius": 30,
+     "threshold": 65
     }
    }
   },
   {
    "level": 3,
    "seed": 3811278542,
-   "draws": 105,
+   "draws": 106,
    "effects": {
     "rgbShift": {
      "redX": -32,
-     "redY": -14,
+     "redY": 14,
      "blueX": 26,
-     "blueY": 22
+     "blueY": -22
     },
     "scanLines": {
      "spacing": 5,
@@ -54661,12 +55098,13 @@
      "target": "bright",
      "threshold": 51,
      "amount": 15,
-     "grain": 53
+     "grain": 53,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 67,
-     "radius": 15,
-     "threshold": 60
+     "intensity": 60,
+     "radius": 23,
+     "threshold": 49
     }
    }
   },
@@ -54788,13 +55226,13 @@
   {
    "level": 3,
    "seed": 2597383105,
-   "draws": 99,
+   "draws": 100,
    "effects": {
     "rgbShift": {
      "redX": 41,
-     "redY": 12,
+     "redY": -12,
      "blueX": -25,
-     "blueY": -13
+     "blueY": 13
     },
     "scanLines": {
      "spacing": 4,
@@ -54892,25 +55330,26 @@
      "target": "bright",
      "threshold": 42,
      "amount": 1,
-     "grain": 35
+     "grain": 35,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 89,
+     "intensity": 82,
      "radius": 30,
-     "threshold": 77
+     "threshold": 76
     }
    }
   },
   {
    "level": 3,
    "seed": 3844760565,
-   "draws": 101,
+   "draws": 102,
    "effects": {
     "rgbShift": {
-     "redX": -31,
+     "redX": 31,
      "redY": 15,
-     "blueX": 25,
-     "blueY": -10
+     "blueX": -25,
+     "blueY": 10
     },
     "slitScan": {
      "amplitude": 36,
@@ -55023,20 +55462,21 @@
      "target": "bright",
      "threshold": 42,
      "amount": 9,
-     "grain": 54
+     "grain": 54,
+     "color": "cyan"
     }
    }
   },
   {
    "level": 3,
    "seed": 2935835785,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
-     "redX": -33,
-     "redY": 12,
+     "redX": 33,
+     "redY": -12,
      "blueX": -30,
-     "blueY": -23
+     "blueY": 23
     },
     "scanLines": {
      "spacing": 5,
@@ -55122,7 +55562,8 @@
      "target": "bright",
      "threshold": 52,
      "amount": 30,
-     "grain": 39
+     "grain": 39,
+     "color": "cyan"
     }
    }
   },
@@ -55230,13 +55671,13 @@
   {
    "level": 3,
    "seed": 2269667559,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
-     "redX": -47,
+     "redX": 47,
      "redY": 24,
      "blueX": 33,
-     "blueY": 11
+     "blueY": -11
     },
     "slitScan": {
      "amplitude": 35,
@@ -55323,25 +55764,26 @@
      "target": "bright",
      "threshold": 43,
      "amount": 11,
-     "grain": 53
+     "grain": 53,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 62,
-     "radius": 27,
-     "threshold": 43
+     "intensity": 78,
+     "radius": 16,
+     "threshold": 40
     }
    }
   },
   {
    "level": 3,
    "seed": 2929970735,
-   "draws": 91,
+   "draws": 92,
    "effects": {
     "rgbShift": {
-     "redX": 46,
-     "redY": -24,
+     "redX": -46,
+     "redY": 24,
      "blueX": 30,
-     "blueY": 25
+     "blueY": -25
     },
     "slitScan": {
      "amplitude": 42,
@@ -55436,20 +55878,21 @@
      "target": "bright",
      "threshold": 39,
      "amount": 25,
-     "grain": 46
+     "grain": 46,
+     "color": "pink"
     }
    }
   },
   {
    "level": 3,
    "seed": 2593320665,
-   "draws": 94,
+   "draws": 95,
    "effects": {
     "rgbShift": {
      "redX": -47,
-     "redY": -13,
-     "blueX": 47,
-     "blueY": -22
+     "redY": 13,
+     "blueX": -47,
+     "blueY": 22
     },
     "slitScan": {
      "amplitude": 40,
@@ -55540,19 +55983,20 @@
      "target": "bright",
      "threshold": 51,
      "amount": 10,
-     "grain": 52
+     "grain": 52,
+     "color": "mono"
     },
     "glowBloom": {
-     "intensity": 66,
-     "radius": 24,
-     "threshold": 82
+     "intensity": 73,
+     "radius": 32,
+     "threshold": 64
     }
    }
   },
   {
    "level": 3,
    "seed": 1652256217,
-   "draws": 113,
+   "draws": 114,
    "effects": {
     "rgbShift": {
      "redX": 31,
@@ -55686,12 +56130,13 @@
      "target": "bright",
      "threshold": 46,
      "amount": 28,
-     "grain": 51
+     "grain": 51,
+     "color": "acid"
     },
     "glowBloom": {
-     "intensity": 83,
-     "radius": 27,
-     "threshold": 78
+     "intensity": 79,
+     "radius": 30,
+     "threshold": 84
     }
    }
   },
@@ -55939,12 +56384,12 @@
   {
    "level": 3,
    "seed": 2091591550,
-   "draws": 89,
+   "draws": 90,
    "effects": {
     "rgbShift": {
-     "redX": -49,
-     "redY": 12,
-     "blueX": -50,
+     "redX": 49,
+     "redY": -12,
+     "blueX": 50,
      "blueY": 19
     },
     "slitScan": {
@@ -56034,7 +56479,8 @@
      "target": "bright",
      "threshold": 45,
      "amount": 7,
-     "grain": 52
+     "grain": 52,
+     "color": "cyan"
     }
    }
   },

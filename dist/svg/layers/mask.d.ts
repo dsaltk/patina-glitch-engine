@@ -1,4 +1,10 @@
 import { type Layer, type PlanContext } from "../context.js";
+export interface NoiseColor {
+    readonly ink: readonly [number, number, number];
+    readonly ground: string;
+    readonly lift: readonly [number, number];
+}
+export declare const NOISE_COLORS: Readonly<Record<string, NoiseColor | null>>;
 export declare function planNoiseMask(ctx: PlanContext): {
     targetDark: boolean;
     amount: number;
@@ -7,6 +13,7 @@ export declare function planNoiseMask(ctx: PlanContext): {
     slope: number;
     intercept: number;
     aIntH: number;
+    color: string;
 };
 export declare const BSOD = "#0000aa";
 /** The prompt line, and how long one blink of its cursor takes, in seconds. */

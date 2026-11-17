@@ -12,7 +12,7 @@
 export { planContext, activeLayers, additiveShare, splitOffsets, colourSlopes, lehmer } from "./build.js";
 export { planDisplacementMap, planPixelDistortion, planByteBend, bbRampLevel, planEdgeGlow, planMirror, planVhs, planBlockCorrupt, planSlitScan, planFreqMod, planHalftone, planDataMosh, SS_SLABS, SH_SLABS, } from "./layers/raster.js";
 export { planCrt, planScanLines } from "./layers/crt.js";
-export { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK } from "./layers/mask.js";
+export { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK, NOISE_COLORS } from "./layers/mask.js";
 export { planMeltDrip, planMeltStreams, planStaircase } from "./layers/melt.js";
 export { planLiquidFlow, LF_SPREADS } from "./layers/liquid.js";
 export { planLiquidGlow, planGlowBloom } from "./layers/glow.js";

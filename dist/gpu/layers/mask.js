@@ -1,7 +1,7 @@
 /* Noise Mask and Blue Screen, from svg/layers/mask.ts: a luminance cut on the
  * picture as displayed, and what fills it.
  */
-import { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK } from "../../svg/plans.js";
+import { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK, NOISE_COLORS } from "../../svg/plans.js";
 import { fx } from "../../svg/fmt.js";
 import { asWritten, cycle, discrete } from "../smil.js";
 import { bakeField } from "../ops.js";
@@ -88,13 +88,21 @@ fn cutAt(u: vec2f) -> f32 {
   let L = luma(gf.rgb);
   let level = 1.0 - sat(U[0].w + 0.25 * (L - 0.5));
   let dt = smoothstep(level - aa, level + aa, n);
-  let ink = sat3(gf.rgb * 1.5 + 0.08);
-  let ground = vec3f(8.0, 8.0, 12.0) / 255.0;
+  /* U[1].w = 1 for a coloured grain: the picture's luma, boosted and
+     clamped first so the hue never drifts, carried in the plan's ink
+     (U[1].xyz), on the same hue pushed nearly black (U[2]). U[3].xy is
+     the plan's lift, scaled as this paint scales Mono's (2 / 0.13 here
+     is 1.5 / 0.08). */
+  let mono = sat3(gf.rgb * 1.5 + 0.08);
+  let tinted = U[1].xyz * sat(L * U[3].x + U[3].y);
+  let ink = select(mono, tinted, U[1].w > 0.5);
+  let ground = select(vec3f(8.0, 8.0, 12.0) / 255.0, U[2].xyz, U[1].w > 0.5);
   let col = mix(ground, ink, dt);
   return overP(base, vec4f(col, 1.0) * m);
 }`;
 const noiseMask = (key, s0) => {
     const p = planNoiseMask(s0.ctx);
+    const tint = NOISE_COLORS[p.color];
     return {
         key,
         animated: true,
@@ -107,7 +115,10 @@ const noiseMask = (key, s0) => {
             s.e.run({
                 key: "noiseMask2", code: NOISE, textures: [base, s.gateT, s.gateFull], target: out,
                 /* amount 0..1 -> a speck density of about 8..55%. */
-                uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), gs, 0.08 + 0.47 * p.amount],
+                uniforms: [Number(fx(p.slope, 3)), Number(fx(p.intercept, 3)), gs, 0.08 + 0.47 * p.amount,
+                    ...(tint ? [...tint.ink.map((k) => k / 1000), 1] : [0, 0, 0, 0]),
+                    ...(tint ? [...hexRGB(tint.ground), 0] : [0, 0, 0, 0]),
+                    ...(tint ? [(tint.lift[0] / 1000) * 0.75, (tint.lift[1] / 1000) * (0.08 / 0.13), 0, 0] : [0, 0, 0, 0])],
             });
             return out;
         },

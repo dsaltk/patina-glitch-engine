@@ -27,7 +27,44 @@ function luminanceCut(threshold: number, targetDark: boolean, halfWidth: number)
   };
 }
 
-export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: number; intercept: number; aIntH: number } {
+/* Noise Mask's colours. `ink` is what the speckles light up in, as
+   thousandths per channel; `ground` is the wash under them, the same hue
+   pushed nearly to black — so a coloured grain reads as one colour in its
+   dark AND its bright form, never as neon specks on a grey field.
+
+   `lift` is how the picture's luma lights the ink, slope and intercept in
+   thousandths. Cyan keeps Mono's 2 / +0.13. Pink and acid green are pushed
+   to 2.6 / +0.42 by request: at Mono's lift their speckles over mid-tones
+   and shadows came out a dim magenta-grey and olive rather than neon —
+   unlike cyan, neither colour is bright on its own, so they need the
+   picture's darker tones lifted nearly to full ink to read as lit. The
+   tone survives in the brightest third only, which is the trade.
+   Their inks are also pure two-channel colours — no third channel, which
+   is what greyed the pink (#ff2ea8 had green in it) — and the acid sits
+   further toward green, where it reads electric rather than lime.
+   Their grounds are deep saturated shades rather than near-black: between
+   the speckles the ground is half the area, and a black one dulled the
+   whole region however bright the ink. The acid's ground has no red in
+   it — #1f4200 read as olive, grass under the grain.
+
+   Mono is null on purpose: it keeps the original markup byte for byte (the
+   picture's own boosted colours on #08080c). Which colour a token gets is
+   options.csv's: Slight never rolls one (no draw, Mono), Medium rolls Mono
+   or Cyan, Hard and Extreme all four. Every value is an integer so the
+   contract only has to copy the table — LayersC2 holds the same one. */
+export interface NoiseColor {
+  readonly ink: readonly [number, number, number];
+  readonly ground: string;
+  readonly lift: readonly [number, number];
+}
+export const NOISE_COLORS: Readonly<Record<string, NoiseColor | null>> = {
+  mono: null,
+  cyan: { ink: [0, 940, 1000], ground: "#001418", lift: [2000, 130] },
+  pink: { ink: [1000, 0, 760], ground: "#4a0036", lift: [2600, 420] },
+  acid: { ink: [600, 1000, 0], ground: "#0a3c00", lift: [2600, 420] },
+};
+
+export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: number; intercept: number; aIntH: number; color: string } {
   const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
   const amount = ctx.n("noiseMask", "amount", 70) / 100;
   /* Thousandths, and floored, because this reaches the output: the float form
@@ -50,7 +87,9 @@ export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: 
    * which is exactly the negative-division trap the notes warn about. */
   const amt = ctx.n("noiseMask", "amount", 70);
   const aIntH = -Math.floor((8400 - 42 * amt) / 10);
-  return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH };
+  const c = ctx.s("noiseMask", "color", "mono");
+  const color = NOISE_COLORS[c] !== undefined ? c : "mono";
+  return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH, color };
 }
 
 const noiseMask: Layer = {
@@ -68,7 +107,27 @@ const noiseMask: Layer = {
   order: 17,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, src, srcFull } = ctx;
-    const { freqT, darkOp, slope, intercept, aIntH } = planNoiseMask(ctx);
+    const { freqT, darkOp, slope, intercept, aIntH, color } = planNoiseMask(ctx);
+    const tint = NOISE_COLORS[color];
+    /* Mono boosts the picture's own colours. A colour boosts the picture's
+       LUMA by the same slope 2 / +0.13 and then multiplies it by the ink, so
+       the grain keeps the picture's tone and only its hue is set. Two
+       primitives, not one matrix, because every primitive's result is
+       clamped: boosting inside the ink matrix clipped each channel on its
+       own, and a bright region of pink came out lavender, of acid green
+       yellow. Clamping the grey first and tinting after keeps the hue exact
+       at every brightness. */
+    const boost = tint
+      ? `<feColorMatrix in="SourceGraphic" type="matrix" values="` +
+        [0, 1, 2].map(() => [2126, 7152, 722].map((w) => fx((w * tint.lift[0]) / 1e7, 4)).join(" ") +
+          ` 0 ${fx(tint.lift[1] / 1000, 3)}`).join("  ") +
+        `  0 0 0 1 0"/>` +
+        `<feColorMatrix type="matrix" values="` +
+        tint.ink.map((k, i) => [0, 1, 2].map((j) => (j === i ? fx(k / 1000, 3) : "0")).join(" ") + " 0 0").join("  ") +
+        `  0 0 0 1 0" result="boosted"/>`
+      : `<feComponentTransfer in="SourceGraphic" result="boosted">` +
+        `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
+        `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>`;
 
     const defs =
       `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
@@ -99,14 +158,12 @@ const noiseMask: Layer = {
       `</feTurbulence>` +
       `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.34 0.33 0.33 0 0" result="na"/>` +
       `<feComponentTransfer in="na" result="spk"><feFuncA type="linear" slope="14" intercept="${fx(aIntH / 100, 2)}"/></feComponentTransfer>` +
-      `<feComponentTransfer in="SourceGraphic" result="boosted">` +
-      `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
-      `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>` +
+      boost +
       `<feComposite in="boosted" in2="spk" operator="in"/></filter>`;
 
     const overlay =
       `\n  <g data-l="noiseMask" mask="url(#nmMask)">` +
-      `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="#08080c" opacity="${fx(darkOp)}"/>` +
+      `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${tint ? tint.ground : "#08080c"}" opacity="${fx(darkOp)}"/>` +
       /* srcFull, not src: the grain is coloured FROM the picture, and this
            paints last — over everything beneath, including Block Corrupt, Data Mosh and Halftone. Reading
            the lean gate meant it laid a grainy copy of the plain picture over all

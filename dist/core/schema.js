@@ -160,6 +160,7 @@ export const EFFECTS = [
             { key: "threshold", type: "range", min: 5, max: 95, value: 45 },
             { key: "amount", type: "range", min: 1, max: 100, value: 70 },
             { key: "grain", type: "range", min: 1, max: 100, value: 50 },
+            { key: "color", type: "select", value: "mono", options: ["mono", "cyan", "pink", "acid"] },
         ] },
     { key: "glowBloom", params: [
             { key: "intensity", type: "range", min: 1, max: 100, value: 60 },

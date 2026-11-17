@@ -198,6 +198,9 @@ export const OPTIONS = {
     "dotScreen": {
         "target": [["color", "color", "dark", "bright"], ["color", "color", "dark", "bright"], ["color", "color", "dark", "bright"], ["color", "color", "dark", "bright"]],
     },
+    "noiseMask": {
+        "color": [[], ["mono", "cyan"], ["mono", "cyan", "pink", "acid"], ["mono", "cyan", "pink", "acid"]],
+    },
     "pixelate": {
         "zone": [[], ["sides", "topBottom"], ["anywhere", "anywhere", "sides", "topBottom"], ["anywhere"]],
     },

@@ -3,7 +3,7 @@ export { planDisplacementMap, planPixelDistortion, planByteBend, bbRampLevel, pl
 export type { BBSection, BBZone, ByteBendPlan, MirrorPlan, VhsPlan, BlockOp, SlitScanPlan, FreqModPlan, HalftoneRect, } from "./layers/raster.js";
 export { planCrt, planScanLines } from "./layers/crt.js";
 export type { CrtPlan } from "./layers/crt.js";
-export { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK } from "./layers/mask.js";
+export { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK, NOISE_COLORS } from "./layers/mask.js";
 export type { BlueScreenPlan } from "./layers/mask.js";
 export { planMeltDrip, planMeltStreams, planStaircase } from "./layers/melt.js";
 export type { MeltDrip, MeltLane, StairBar } from "./layers/melt.js";

@@ -190,6 +190,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "threshold": { label: "Threshold" },
     "amount": { label: "Amount" },
     "grain": { label: "Grain" },
+    "color": { label: "Colour", options: { "mono": "Mono", "cyan": "Cyan", "pink": "Pink", "acid": "Acid Green" } },
   },
   "glowBloom": {
     label: "Glow / Bloom",

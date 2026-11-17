@@ -179,6 +179,7 @@ export const LABELS = {
         "threshold": { label: "Threshold" },
         "amount": { label: "Amount" },
         "grain": { label: "Grain" },
+        "color": { label: "Colour", options: { "mono": "Mono", "cyan": "Cyan", "pink": "Pink", "acid": "Acid Green" } },
     },
     "glowBloom": {
         label: "Glow / Bloom",

@@ -25,7 +25,7 @@ export type {
 export { planCrt, planScanLines } from "./layers/crt.js";
 export type { CrtPlan } from "./layers/crt.js";
 
-export { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK } from "./layers/mask.js";
+export { planNoiseMask, planBlueScreen, BSOD, BSOD_PROMPT, BSOD_BLINK, NOISE_COLORS } from "./layers/mask.js";
 export type { BlueScreenPlan } from "./layers/mask.js";
 
 export { planMeltDrip, planMeltStreams, planStaircase } from "./layers/melt.js";
