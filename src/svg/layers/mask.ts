@@ -49,8 +49,8 @@ function luminanceCut(threshold: number, targetDark: boolean, halfWidth: number)
 
    Mono is null on purpose: it keeps the original markup byte for byte (the
    picture's own boosted colours on #08080c). Which colour a token gets is
-   options.csv's: Slight never rolls one (no draw, Mono), Medium rolls Mono
-   or Cyan, Hard and Extreme all four. Every value is an integer so the
+   options.csv's: Slight never rolls one (no draw, Mono), Medium rolls Mono,
+   Cyan or Acid Green, Hard and Extreme all four. Every value is an integer so the
    contract only has to copy the table — LayersC2 holds the same one. */
 export interface NoiseColor {
   readonly ink: readonly [number, number, number];

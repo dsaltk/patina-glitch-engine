@@ -260,6 +260,57 @@ export const FREQ_TINT: Readonly<Record<string, readonly [number, number, number
  *  painted before is covered — being part of that render is the only way in. */
 export const CRT_SLOT = "<!--crtSlot-->";
 
+/** Token the CRT layer leaves just AFTER its group, where every order-1/2
+ *  layer but Mirror is painted when the tube is on: Frequency Mod first (see
+ *  CRT_SCREEN), then in registry order Melt / Drip, Melt Streams, Block
+ *  Corrupt, Data Mosh, VHS, Halftone, Edge Glow.
+ *
+ *  They used to go into CRT_SLOT, which saved them from being erased (the
+ *  tube rebuilds the frame, so anything painted beneath it is covered) but
+ *  put them through the phosphor: boost, dot mask, a 3x gain and the bloom.
+ *  That washed copied blocks and bands into the same glow as the picture
+ *  around them, and with the tube on Block Corrupt was all but invisible.
+ *  Over the tube they read as damage done to the screen. Each paints in its
+ *  own group through #crtSkin (crt.ts), which prints the tube's dot mask onto
+ *  it and keeps its own picture — one group per layer, so the registry order
+ *  holds across the ones that are not skinned (CRT_FRONT and the additive
+ *  Edge Glow, whose screen blend would blend with nothing inside a filtered,
+ *  and therefore isolated, group).
+ *
+ *  Frequency Mod was kept inside because it lays an opaque frame and on top
+ *  it hides the tube outright. It does — but inside, the tube's gain and
+ *  bloom washed its lines to a teal haze, and the artist wanted to see it.
+ *  So it paints over the tube, FIRST (CRT_SCREEN), and the skin puts the
+ *  screen back on its lines: with it on, it is the screen. Mirror stays inside: it swaps a slab of the
+ *  picture rather than adding to it. So do the CRT-aware layers that route
+ *  themselves there (Staircase, Blue Screen). The melts were among those
+ *  until their lanes, strips of the same picture, washed out inside just as
+ *  Block Corrupt had. */
+export const CRT_TOP = "<!--crtTop-->";
+
+/** Order-1/2 layers that stay INSIDE the tube when it is on; see CRT_TOP. */
+export const TUBE_INNER: readonly string[] = ["mirror"];
+
+/** Order-1/2 layers painted over the tube WITHOUT the skin, in front of the
+ *  screen, as they look with the tube off. Halftone: the skin's dot mask lands
+ *  on its own dots and the two screens muddle into one texture.
+ *
+ *  Its gaps show whatever is beneath, and that is what makes it visible: each
+ *  dot is the colour of the picture cell it sits on, so it only reads against
+ *  something that differs from the picture — the melts, the other damage,
+ *  the tube. A copy of the picture laid under its regions was tried, to keep
+ *  the tube's dots out of the gaps; the dots matched it and vanished, and it
+ *  covered the melt lanes beneath. */
+export const CRT_FRONT: readonly string[] = ["halftoneRegions"];
+
+/** Order-1/2 layers that, with the tube on, BECOME the screen: painted first
+ *  over the tube, before every other layer there, so the damage paints over
+ *  them as it paints over the tube. Frequency Mod lays an opaque frame; as the
+ *  last of its order (where it stays with the tube off) it covered the melts,
+ *  Halftone and the rest, and with the tube on they had always painted over
+ *  it, because it used to rebuild inside the tube. */
+export const CRT_SCREEN: readonly string[] = ["freqMod"];
+
 /** Backdrop the artwork is composited over. The on-chain PNGs are flattened
  *  onto this same colour, so alpha never has to survive the round trip. */
 export const BACKDROP = "#0a0a0f";

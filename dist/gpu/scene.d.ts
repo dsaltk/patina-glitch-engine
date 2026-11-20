@@ -22,6 +22,7 @@ export declare class Composition implements Scene {
     readonly ctx: PlanContext;
     readonly crtOn: boolean;
     readonly additive: number;
+    now: number;
     readonly noise: NoiseBank;
     readonly glyphs: Glyphs;
     readonly src: GPUTexture;

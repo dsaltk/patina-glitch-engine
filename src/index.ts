@@ -21,3 +21,6 @@ export {
   BLOOM_SLOTS, BLOOM_OPEN_DAYS, BLOOM_PAUSE_DAYS,
 } from "./svg/index.js";
 export type { BloomState, Flower } from "./svg/index.js";
+/* Strobe's frame, for anything that samples the SVG over time (the tool's GIF
+   export): a sampler slower than one frame per slot lands mostly on black. */
+export { SLOT_MS as STROBE_SLOT_MS } from "./svg/layers/strobe.js";

@@ -38,6 +38,7 @@ export const CHANCE: Readonly<Record<string, readonly number[]>> = {
   "noiseMask": [55,55,60,60],
   "glowBloom": [40,50,60,60],
   "blueScreen": [0,10,15,35],
+  "strobe": [0,14,25,15],
 };
 
 /** Value range per parameter, per level. null = keep the schema default. */
@@ -181,6 +182,10 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
   "blueScreen": {
     "threshold": [null, [30, 45], [35, 55], [25, 65]],
   },
+  "strobe": {
+    "depth": [null, [55, 55], [55, 55], [55, 55]],
+    "boil": [null, [3, 3], [3, 4], [4, 6]],
+  },
 };
 
 /** Allowed dropdown values per level. Repeats are weights, not accidents. */
@@ -205,10 +210,13 @@ export const OPTIONS: Readonly<Record<string, Readonly<Record<string, readonly (
     "target": [["color","color","dark","bright"], ["color","color","dark","bright"], ["color","color","dark","bright"], ["color","color","dark","bright"]],
   },
   "noiseMask": {
-    "color": [[], ["mono","cyan"], ["mono","cyan","pink","acid"], ["mono","cyan","pink","acid"]],
+    "color": [[], ["mono","cyan","acid"], ["mono","cyan","pink","acid"], ["mono","cyan","pink","acid"]],
   },
   "pixelate": {
     "zone": [[], ["sides","topBottom"], ["anywhere","anywhere","sides","topBottom"], ["anywhere"]],
+  },
+  "liquidGlow": {
+    "color": [[], ["cyan","pink","gold"], ["cyan","pink","gold"], ["cyan","pink","gold"]],
   },
 };
 
@@ -240,6 +248,7 @@ export const PRIORITY: Readonly<Record<string, number>> = {
   "noiseMask": 24,
   "glowBloom": 28,
   "blueScreen": 29,
+  "strobe": 30,
 };
 
 /** Pairs that must not appear together, at the levels listed. Codegen expands

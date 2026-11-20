@@ -91,3 +91,5 @@ Glow / Bloom,glowBloom,Intensity,intensity,1,100,60,20,40,30,55,45,70,60,90,yes,
 Glow / Bloom,glowBloom,Radius,radius,1,50,15,4,8,6,12,10,20,15,35,yes,
 Glow / Bloom,glowBloom,Threshold,threshold,0,255,80,140,200,110,170,70,130,40,90,yes,Lower = more pixels bloom
 Blue Screen,blueScreen,Threshold,threshold,5,95,40,,,30,45,35,55,25,65,yes,Where the picture splits; Extreme roams widest
+Strobe,strobe,Depth,depth,10,55,55,,,55,55,55,55,55,55,yes,"How dark the black frames go: 55 at most, so the piece always shows through them"
+Strobe,strobe,Boil,boil,0,12,4,,,3,3,3,4,4,6,yes,"How much of the picture re-forms each time it comes back: black patches grown out of the darks"

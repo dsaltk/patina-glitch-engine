@@ -10,22 +10,22 @@ import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } f
 
 /* Liquid Glow's tint used to come from the image's dominant hue, computed by a
  * canvas pass that snapped the circular mean to one of these three. Since the
- * result was always one of three anyway, rolling it from the parameters gives
- * the same visual vocabulary, drops a whole pixel-analysis pass, and — the part
- * that matters here — is reproducible in Solidity, which cannot decode a PNG. */
-const TINTS = ["rgb(0,229,255)", "rgb(255,64,180)", "rgb(255,214,64)"] as const;
-
-/** Small deterministic hash over the layer's own parameters. Liquid Glow has no
- *  seed param, so its identity has to come from the values generateLevel
- *  already chose. */
-function tintFor(ctx: PlanContext, key: string): string {
-  let h = 0x811c9dc5;
-  for (const [k, v] of Object.entries(ctx.params(key))) {
-    for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
-    h = Math.imul(h ^ (typeof v === "number" ? v | 0 : v.length), 0x01000193) >>> 0;
-  }
-  return TINTS[h % TINTS.length]!;
-}
+ * result was always one of three anyway, choosing it gives the same visual
+ * vocabulary, drops a whole pixel-analysis pass, and — the part that matters
+ * here — is reproducible in Solidity, which cannot decode a PNG.
+ *
+ * It is a parameter of its own, `color`, rolled by the presets. It used to be
+ * a hash of every other parameter, which kept it deterministic but tied it to
+ * all of them: nudging Flow or Wiggle in the tool jumped the lines to another
+ * colour, and since the presets leave most of those at their defaults, nearly
+ * every Hard and Extreme piece came out the same tint. The contract also
+ * hashed a different formula, so on chain the colour could disagree with the
+ * tool. Order matches the option list: cyan, pink, gold. */
+export const LIQUID_TINTS: Readonly<Record<string, string>> = {
+  cyan: "rgb(0,229,255)",
+  pink: "rgb(255,64,180)",
+  gold: "rgb(255,214,64)",
+};
 
 export function planLiquidGlow(ctx: PlanContext): { dispFlow: number; dispWig: number; slope: number; blur: number; dDis: number; bands: number; tint: string } {
   const { sw, sh } = ctx;
@@ -42,7 +42,7 @@ export function planLiquidGlow(ctx: PlanContext): { dispFlow: number; dispWig: n
   /* Brisk boil: the seed sweeps a wide range quickly so motion reads from the
      first frame, and the wide range keeps each loop's reset a small step. */
   const dDis = 240 / speed;
-  return { dispFlow, dispWig, slope, blur, dDis, bands, tint: tintFor(ctx, "liquidGlow") };
+  return { dispFlow, dispWig, slope, blur, dDis, bands, tint: LIQUID_TINTS[ctx.s("liquidGlow", "color", "cyan")] ?? LIQUID_TINTS.cyan! };
 }
 
 /* Contours of the picture as displayed. Reading SRC drew the contours of an

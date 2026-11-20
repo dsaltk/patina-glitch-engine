@@ -9,14 +9,20 @@
  * dots bleed into their neighbours, then a refresh flicker and a slight
  * animated shimmer ride on top.
  *
- * It is also the layer that owns CRT_SLOT: Melt / Drip, Melt Streams,
- * Staircase and Blue Screen render INSIDE the phosphor pass so they pick up the
- * same dot mask and misconvergence as the image, rather than sitting crisply on
- * top of the tube.
+ * It is also the layer that owns CRT_SLOT and CRT_TOP: Staircase and Blue
+ * Screen render INSIDE the phosphor pass, and the order-1/2 damage that adds
+ * to the picture (the melts among it) paints over the tube at CRT_TOP, with
+ * the tube's dot mask printed onto it as #crtSkin.
  */
 
 import { fx, ix, clamp } from "../fmt.js";
-import { CRT_SLOT, SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
+import { CRT_SLOT, CRT_TOP, SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
+
+/** The tube's tone, for the skin: what the tube makes of input 0, 0.1 ... 1,
+ *  per channel, over the print's 0.95. Measured; see crtSkin below. Exported
+ *  for the GPU skin, which applies the same curve. */
+export const SKIN_RB = "0 0.165 0.301 0.442 0.541 0.632 0.702 0.772 0.826 0.867 0.875";
+export const SKIN_G = "0 0.128 0.256 0.367 0.446 0.512 0.574 0.636 0.693 0.739 0.747";
 
 /** The tube's numbers. Every length is in display units; `stat` and `fl` are
  *  0-1 and switch the static and the refresh flicker off at zero. */
@@ -200,7 +206,70 @@ const crtStatic: Layer = {
     }
     crt += `</g>`;
 
-    return { defs, overlay: `\n  ${crt}` };
+    /* The skin, for the damage painted over the tube (CRT_TOP), and for
+       nothing else: build.ts wraps each such layer in it. It prints the
+       tube's dot mask ONTO the damage and gives it the tube's tone, and
+       leaves the damage's own picture alone.
+
+       The mask: each cell is the tube's triad, the same round dots in the
+       same positions, tiled from the same origin so they land on the tube's.
+       In a dot the damage keeps its colour tinted 60% towards that phosphor;
+       between the dots it drops to 40%; a x1.9 gain holds the mean.
+
+       The tone: the tube is far from linear. It lifts the darks (a 10% grey
+       comes out at 16%), holds the whites back (white comes out at 83%),
+       casts lavender (green runs about 15% under red and blue) and saturates
+       hard. A print that kept the damage's own values was measured at 0.95 of
+       the input, flat and neutral, so on a light piece every melt lane read as
+       a pale white bar flashing over a purple screen. So the damage is
+       saturated x1.6 and run through per-channel tables taken from the tube
+       itself — eleven greys and six colours through crtBoost, the triad and
+       crtTube, read back in the tool's own browser, at the default CRT
+       settings — and divided by the print's 0.95. The tube's response moves a
+       little with Glow and Opacity; these follow the defaults.
+
+       What it deliberately does NOT do is the tube's own treatment. Inside
+       the tube (where the damage first was) and through a copy of the tube's
+       gain and bloom, the bloom spread the damage into the picture around it
+       and the gain clipped the midtones it differs by: on a light piece every
+       block went to a flat lavender or a white checkerboard, "eaten". A
+       per-pixel tone table changes no shape, so the damage keeps its detail.
+       It used to add a red/blue misconvergence fringe at the damage's edges;
+       on the melt lanes that drew a coloured rim round every strip, so it went.
+
+       A pattern cannot be handed to a filter (feImage takes no internal
+       reference in Blink), so the cell goes in as a tiny external SVG. Judge
+       any change in the tool itself, at its working size, on a light piece. */
+    const H2 = fx(rowH * 2);
+    const cellSvg =
+      `%3Csvg xmlns='http://www.w3.org/2000/svg' width='${ix(P)}' height='${H2}' viewBox='0 0 ${ix(P)} ${H2}'%3E` +
+      `%3Crect width='${ix(P)}' height='${H2}' fill='%23666'/%3E` +
+      `%3Ccircle cx='${fx(P / 6)}' cy='${fx(cy1)}' r='${fx(r)}' fill='%23f66'/%3E` +
+      `%3Ccircle cx='${fx(P / 2)}' cy='${fx(cy1)}' r='${fx(r)}' fill='%236f6'/%3E` +
+      `%3Ccircle cx='${fx((5 * P) / 6)}' cy='${fx(cy1)}' r='${fx(r)}' fill='%2366f'/%3E` +
+      `%3Ccircle cx='${fx((2 * P) / 3)}' cy='${fx(cy2)}' r='${fx(r)}' fill='%23f66'/%3E` +
+      `%3Ccircle cx='0' cy='${fx(cy2)}' r='${fx(r)}' fill='%236f6'/%3E` +
+      `%3Ccircle cx='${ix(P)}' cy='${fx(cy2)}' r='${fx(r)}' fill='%236f6'/%3E` +
+      `%3Ccircle cx='${fx(P / 3)}' cy='${fx(cy2)}' r='${fx(r)}' fill='%2366f'/%3E%3C/svg%3E`;
+    defs += `<filter id="crtSkin" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" color-interpolation-filters="sRGB">` +
+      `<feColorMatrix in="SourceGraphic" type="saturate" values="1.6"/>` +
+      `<feComponentTransfer result="tone"><feFuncR type="table" tableValues="${SKIN_RB}"/>` +
+      `<feFuncG type="table" tableValues="${SKIN_G}"/><feFuncB type="table" tableValues="${SKIN_RB}"/></feComponentTransfer>` +
+      `<feImage href="data:image/svg+xml,${cellSvg}" x="0" y="0" width="${ix(P)}" height="${H2}" preserveAspectRatio="none" result="cell"/>` +
+      `<feTile in="cell" result="mask"/>` +
+      /* Multiply by the mask at k1 = 1, THEN gain the colour. Arithmetic
+         works on premultiplied values and scales alpha by k1 too: a gain
+         folded into k1 made a half-transparent pixel 1.9x as opaque and left
+         its colour unlifted, so every Melt / Drip drip went dark grey while
+         it faded in and out. feComponentTransfer works on straight colour
+         and leaves alpha alone. */
+      `<feComposite in="tone" in2="mask" operator="arithmetic" k1="1"/>` +
+      `<feComponentTransfer><feFuncR type="linear" slope="1.9"/><feFuncG type="linear" slope="1.9"/>` +
+      `<feFuncB type="linear" slope="1.9"/></feComponentTransfer></filter>`;
+
+    /* CRT_TOP after the group: the damage layers paint over the tube rather
+       than through it. Outside the group, so the flicker does not dim them. */
+    return { defs, overlay: `\n  ${crt}${CRT_TOP}` };
   },
 };
 

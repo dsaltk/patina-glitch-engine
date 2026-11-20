@@ -8,6 +8,7 @@
  */
 
 import { planCrt, planScanLines } from "../../svg/plans.js";
+import { SKIN_RB, SKIN_G } from "../../svg/layers/crt.js";
 import { HQ, bloom } from "../hq.js";
 import type { Paint, PaintFactory } from "../paint.js";
 
@@ -245,5 +246,95 @@ const scanLines: PaintFactory = (key, s0) => {
     },
   };
 };
+
+/* The skin, from the SVG's #crtSkin: the tube's dot mask printed onto the
+   damage painted over the tube, keeping the damage's own picture.
+
+   The same round triad as the tube, on the same cell from the same origin,
+   antialiased per device pixel: in a dot the damage keeps its colour tinted
+   60% towards that phosphor, between dots it drops to 40%, and a x1.9 gain
+   brings the mean back. Before that it takes the SVG tube's tone — x1.6
+   saturation and the per-channel tables SKIN_RB / SKIN_G, interpolated
+   exactly as feFuncR type="table" does — so a light piece's melt lanes are
+   not pale bars on a purple screen. Applied wherever the damage changed the frame — the
+   one thing this paint reads the image for, and it decides nothing by it:
+   the layers, their order and their geometry are the plans'. The first paint
+   keeps a copy of the frame as the tube left it, the second compares. */
+const COPY = /* wgsl */ `
+@fragment fn fs(i: VO) -> @location(0) vec4f { return textureLoad(t0, vec2i(i.pos.xy), 0); }`;
+
+const SKIN = HQ + /* wgsl */ `
+fn tbl(v: f32, t: array<f32, 11>) -> f32 {
+  let x = sat(v) * 10.0;
+  let i = min(u32(floor(x)), 9u);
+  return mix(t[i], t[i + 1u], x - f32(i));
+}
+fn dotAt(l: vec2f, c: vec2f, r: f32, px: f32) -> f32 {
+  return smoothstep(r + px * 0.5, r - px * 0.5, length(l - c));
+}
+@fragment fn fs(i: VO) -> @location(0) vec4f {
+  let u = user(i.pos);
+  let post = textureLoad(t0, vec2i(i.pos.xy), 0);
+  if (!inside(u)) { return post; }
+  let pre = textureLoad(t1, vec2i(i.pos.xy), 0);
+  let dd = abs(post - pre);
+  let w = smoothstep(0.015, 0.06, max(max(dd.r, dd.g), dd.b));
+  if (w <= 0.0) { return post; }
+  let P = U[0].x;
+  let ch = U[0].y;
+  let r = U[0].z;
+  let y1 = U[0].w;
+  let y2 = U[1].x;
+  let l = vec2f(u.x - floor(u.x / P) * P, u.y - floor(u.y / ch) * ch);
+  let px = 1.0 / F.k;
+  let red = max(dotAt(l, vec2f(P / 6.0, y1), r, px), dotAt(l, vec2f(P * 2.0 / 3.0, y2), r, px));
+  let grn = max(max(dotAt(l, vec2f(P / 2.0, y1), r, px), dotAt(l, vec2f(0.0, y2), r, px)), dotAt(l, vec2f(P, y2), r, px));
+  let blu = max(dotAt(l, vec2f(P * 5.0 / 6.0, y1), r, px), dotAt(l, vec2f(P / 3.0, y2), r, px));
+  /* The tube's tone: saturate as feColorMatrix does, then the tables. */
+  let RB = array<f32, 11>(${SKIN_RB.split(" ").map(Number).map((v) => v.toFixed(3)).join(", ")});
+  let G = array<f32, 11>(${SKIN_G.split(" ").map(Number).map((v) => v.toFixed(3)).join(", ")});
+  let L = dot(post.rgb, vec3f(0.2126, 0.7152, 0.0722));
+  let s = sat3(vec3f(L) + 1.6 * (post.rgb - vec3f(L)));
+  let toned = vec3f(tbl(s.r, RB), tbl(s.g, G), tbl(s.b, RB));
+  /* Gap 0.4; a dot is 1 in its own channel and 0.4 in the others. */
+  let m = vec3f(0.4) + 0.6 * vec3f(red, grn, blu);
+  let printed = vec4f(min(toned * m * 1.9, vec3f(1.0)) * post.a, post.a);
+  return mix(post, printed, w);
+}`;
+
+/** The skin's two paints, to go either side of the damage over the tube. */
+export function crtSkin(s0: Parameters<PaintFactory>[1]): readonly [Paint, Paint] {
+  const p = planCrt(s0.ctx);
+  let kept: GPUTexture | null = null;
+  return [
+    {
+      key: "crtSkinKeep",
+      animated: true,
+      inner: false,
+      draw(s, _t, base) {
+        if (kept) s.e.release(kept);
+        kept = s.e.take();
+        s.e.run({ key: "crtSkinCopy", code: COPY, textures: [base], target: kept });
+        return base;
+      },
+    },
+    {
+      key: "crtSkin",
+      animated: true,
+      inner: false,
+      draw(s, _t, base) {
+        if (!kept) return base;
+        const out = s.e.take();
+        s.e.run({
+          key: "crtSkin", code: SKIN, textures: [base, kept], target: out,
+          uniforms: [p.P, p.rowH * 2, p.r, p.cy1, p.cy2, 0, 0, 0],
+        });
+        s.e.release(kept);
+        kept = null;
+        return out;
+      },
+    },
+  ];
+}
 
 export const CRT: Record<string, PaintFactory> = { crtStatic, scanLines };

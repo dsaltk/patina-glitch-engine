@@ -131,8 +131,8 @@ const meltDrip = {
   
        This also puts the drips under the rest of order 2 — Block Corrupt, Data
        Mosh, VHS, Halftone, Edge Glow — which is the wider consequence of the
-       move. It only applies with the tube OFF; with CRT on these return crtInner
-       and are stitched into the phosphor regardless of order. */
+       move. With CRT on both melts paint over the tube, in CRT_TOP, ahead of
+       the order-2 damage there; see meltStreams for why not inside it. */
     order: 1,
     crtAware: true,
     emit(ctx) {
@@ -153,7 +153,8 @@ const meltDrip = {
                     `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite"/>` +
                     `<g clip-path="url(#${stripId})"><g${laneLook}><use href="${SRC}"/></g></g></g></g>`;
         }
-        return crtOn ? { defs, crtInner: markup } : { defs, overlay: markup };
+        /* Over the tube, not inside it — see meltStreams. */
+        return { defs, overlay: markup };
     },
 };
 export function planMeltStreams(ctx) {
@@ -238,7 +239,14 @@ const meltStreams = {
         if (!bandStr)
             return {};
         const markup = `\n  <g data-l="meltStreams">${bandStr}</g>`;
-        return crtOn ? { defs, crtInner: markup } : { defs, overlay: markup };
+        /* With the tube on this lands in CRT_TOP, straight after the tube's
+           group, like the rest of the order-1/2 damage that ADDS to the picture.
+           It used to go inside the phosphor (crtInner), where a lane is a strip of
+           the same picture shifted down, and the phosphor's 3x gain, bloom and dot
+           mask washed it into the identical picture around it: with CRT on both
+           melts all but vanished. Over the tube the lanes read undotted, as
+           Block Corrupt's copies do. */
+        return { defs, overlay: markup };
     },
 };
 export function planStaircase(ctx) {

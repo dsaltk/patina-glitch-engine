@@ -11,6 +11,7 @@ import { GLOW } from "./glow.js";
 import { ASCII } from "./ascii.js";
 import { PIXELATE } from "./pixelate.js";
 import { MAP } from "./map.js";
+import { STROBE_PAINTS } from "./strobe.js";
 /** The four treatment layers live in the base chain (look.ts) and paint
  *  nothing of their own, exactly as their SVG layers emit only baseFilter. */
 const chain = (key) => ({ key, animated: false, inner: false, draw: (_s, _t, base) => base });
@@ -28,5 +29,6 @@ export const PAINTS = {
     ...ASCII,
     ...PIXELATE,
     ...MAP,
+    ...STROBE_PAINTS,
 };
 //# sourceMappingURL=index.js.map

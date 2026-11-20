@@ -10,7 +10,7 @@
  * the picture, and several layers reference its filters.
  */
 import { fx, ix, escAttr, clamp } from "./fmt.js";
-import { CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL, } from "./context.js";
+import { CRT_SLOT, CRT_TOP, TUBE_INNER, CRT_FRONT, CRT_SCREEN, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL, } from "./context.js";
 import { LAYERS } from "./layers/index.js";
 import { bloomMarkup } from "./bloom.js";
 /** Channel-isolating colour matrices, shared by the base split and the CRT. */
@@ -292,6 +292,10 @@ export function buildSVG(opts) {
     /* ── layers ──────────────────────────────────────────────────────────── */
     let overlays = "";
     let crtInner = "";
+    /* Order-1/2 damage painted over the tube rather than inside it; see CRT_TOP. */
+    let crtTop = "";
+    /* What becomes the screen with the tube on; painted before crtTop. */
+    let crtScreen = "";
     /* Second pass. Layers whose markup depends on the resolved look attributes —
        the ones that paint their own copies of the source — are re-emitted now
        that #glitchLook exists. The rest reuse what the first pass produced. */
@@ -318,8 +322,18 @@ export function buildSVG(opts) {
            Re-parenting is the same trick Melt / Drip already used, and it also
            means they pick up the dots rather than sitting crisply under them. */
         if (out.overlay) {
-            if (crtOn && layer.order <= 2)
-                crtInner += out.overlay;
+            if (crtOn && layer.order <= 2) {
+                if (TUBE_INNER.includes(layer.key))
+                    crtInner += out.overlay;
+                /* Over the tube, each in its own skin, except what must stay bare:
+                   see CRT_TOP and CRT_FRONT. */
+                else if (CRT_SCREEN.includes(layer.key))
+                    crtScreen += `<g filter="url(#crtSkin)">${out.overlay}</g>`;
+                else if (layer.additive === true || CRT_FRONT.includes(layer.key))
+                    crtTop += out.overlay;
+                else
+                    crtTop += `<g filter="url(#crtSkin)">${out.overlay}</g>`;
+            }
             else
                 overlays += out.overlay;
         }
@@ -328,6 +342,8 @@ export function buildSVG(opts) {
        in the markup (main pass and bloom pass), so every occurrence is filled. */
     if (overlays.includes(CRT_SLOT))
         overlays = overlays.split(CRT_SLOT).join(crtInner);
+    if (overlays.includes(CRT_TOP))
+        overlays = overlays.split(CRT_TOP).join(crtScreen + crtTop);
     /* isolation:isolate — the layers blend with mix-blend-mode, and a blend
        composites against the nearest ISOLATED ancestor, not the nearest element.
        Standalone that is this root either way; injected inline into a page it is

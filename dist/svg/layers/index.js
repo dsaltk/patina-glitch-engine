@@ -20,8 +20,9 @@ import ascii from "./ascii.js";
 import pixelate from "./pixelate.js";
 import map from "./map.js";
 import raster from "./raster.js";
+import strobe from "./strobe.js";
 export const LAYERS = [
-    ...raster, ...crt, ...mask, ...melt, ...liquid, ...glow, ...ascii, ...pixelate, ...map,
+    ...raster, ...crt, ...mask, ...melt, ...liquid, ...glow, ...ascii, ...pixelate, ...map, ...strobe,
 ];
 /** Effects intentionally implemented in build.ts rather than as layers. */
 export const BUILTIN = ["colorChannel", "rgbShift"];

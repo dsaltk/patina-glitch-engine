@@ -505,12 +505,41 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
   const boost = out.indexOf('filter="url(#crtBoost)"');
   const triad = out.indexOf('fill="url(#crtTriad)"');
   assert.ok(boost !== -1 && triad > boost, "the phosphor is not built as expected");
-  for (const tag of ["mirror", "edgeGlow", "blockCorrupt",
-    "dataMosh", "vhs", "halftone", "freqMod"]) {
+  /* Mirror swaps a slab of the picture and rebuilds inside the tube. */
+  for (const tag of ["mirror"]) {
     const hits = [...out.matchAll(new RegExp(`data-l="${tag}"`, "g"))].map((m) => m.index);
     assert.equal(hits.length, 1, `${tag} is emitted ${hits.length} times, expected once`);
     assert.ok(hits[0] > boost && hits[0] < triad,
       `${tag} is not rendering inside the tube`);
+  }
+  /* The layers that ADD damage paint over it, once, after the tube's group
+     closes. Inside, the phosphor's gain and bloom washed them into the glow
+     around them and Block Corrupt all but vanished. Before the tube they would
+     be covered outright. */
+  /* Where the tube's own <g> closes, by depth from its opening tag. */
+  const crtOpen = out.lastIndexOf("<g", out.indexOf('data-l="crtStatic"'));
+  let depth = 0, tubeEnd = -1;
+  for (const m of out.slice(crtOpen).matchAll(/<g[\s>]|<\/g>/g)) {
+    depth += m[0] === "</g>" ? -1 : 1;
+    if (depth === 0) { tubeEnd = crtOpen + m.index; break; }
+  }
+  assert.ok(tubeEnd > triad, "could not find where the tube closes");
+  for (const tag of ["edgeGlow", "blockCorrupt", "dataMosh", "vhs", "halftone", "freqMod"]) {
+    const hits = [...out.matchAll(new RegExp(`data-l="${tag}"`, "g"))].map((m) => m.index);
+    assert.equal(hits.length, 1, `${tag} is emitted ${hits.length} times, expected once`);
+    assert.ok(hits[0] > tubeEnd, `${tag} is not painting over the tube`);
+  }
+  /* Each damage layer in its own skin, so the bare ones keep their place
+     between them: Halftone and Edge Glow bare, the rest skinned, and Frequency
+     Mod — a replacement — still last. */
+  const skinned = (tag) => new RegExp(`<g filter="url\\(#crtSkin\\)">\\s*<g data-l="${tag}"`).test(out);
+  for (const tag of ["blockCorrupt", "dataMosh", "vhs", "freqMod"]) assert.ok(skinned(tag), `${tag} is not in its own skin`);
+  for (const tag of ["halftone", "edgeGlow"]) assert.ok(!skinned(tag), `${tag} should paint bare, in front of the screen`);
+  const at = (tag) => out.indexOf(`data-l="${tag}"`);
+  /* Frequency Mod becomes the screen with the tube on: first over it, so the
+     rest of the damage paints over its opaque frame instead of under it. */
+  for (const tag of ["blockCorrupt", "dataMosh", "vhs", "halftone", "edgeGlow"]) {
+    assert.ok(at("freqMod") < at(tag), `Frequency Mod covers ${tag} with the tube on`);
   }
 
   /* With the tube off they paint once, on top, as before. */

@@ -19,5 +19,6 @@ export { planLiquidGlow, planGlowBloom } from "./layers/glow.js";
 export { planAscii, RAMP, bandTableValues } from "./layers/ascii.js";
 export { planPixelate, DETAIL_GAIN } from "./layers/pixelate.js";
 export { planMapCollage } from "./layers/map.js";
+export { planStrobe, patchFreq, SLOT_MS, CYCLE_MS, PATCHES } from "./layers/strobe.js";
 export { FREQ_TINT, BACKDROP } from "./context.js";
 //# sourceMappingURL=plans.js.map

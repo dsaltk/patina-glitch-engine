@@ -24,11 +24,13 @@
  */
 import { LAYERS } from "../svg/layers/index.js";
 import { activeLayers, additiveShare, planContext, BACKDROP } from "../svg/plans.js";
+import { TUBE_INNER, CRT_FRONT, CRT_SCREEN } from "../svg/context.js";
 import { BLEND_OVER } from "./engine.js";
 import { NoiseBank } from "./turbulence.js";
 import { Glyphs } from "./glyphs.js";
 import { lookSetup } from "./look.js";
 import { PAINTS } from "./layers/index.js";
+import { crtSkin } from "./layers/crt.js";
 import { HQ } from "./hq.js";
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const BASE = /* wgsl */ `
@@ -77,6 +79,7 @@ const PRESENT = HQ + /* wgsl */ `
 export const GIF_FPS = 12;
 export class Composition {
     constructor(e, opts) {
+        this.now = 0;
         this.noise = new NoiseBank();
         /** Paints the tube draws inside itself, in order. */
         this.inner = [];
@@ -99,14 +102,44 @@ export class Composition {
         this.src = e.texture(img.width, img.height, "rgba8unorm");
         e.device.queue.copyExternalImageToTexture({ source: img }, { texture: this.src, premultipliedAlpha: true }, [img.width, img.height]);
         this.lookFx = lookSetup(this.effects, this.ctx, (k) => this.on(k), this.noise);
-        this.paints = active.map((l) => {
+        let paints = active.map((l) => {
             const make = PAINTS[l.key];
             if (!make)
                 throw new Error(`no GPU paint for "${l.key}"`);
             return make(l.key, this);
         });
-        if (this.crtOn)
-            this.inner.push(...this.paints.filter((p) => p.inner));
+        if (this.crtOn) {
+            /* The order-1/2 layers paint over the tube, straight after it, rather
+               than inside it — buildSVG's CRT_TOP. Through the phosphor's gain and
+               bloom they washed out; Block Corrupt all but vanished, Frequency
+               Mod's lines went to a haze. Mirror swaps a slab of the picture and
+               stays in. */
+            const over = (i) => paints[i].inner && active[i].order <= 2 && !TUBE_INNER.includes(active[i].key);
+            /* Each in its own skin (crtSkin), in registry order, as buildSVG wraps
+               each in #crtSkin — except the light-only layers and CRT_FRONT, which
+               paint bare in front of the screen. */
+            const top = [];
+            const screen = [];
+            paints.forEach((p, i) => {
+                if (!over(i))
+                    return;
+                const flat = { ...p, inner: false };
+                if (active[i].additive === true || CRT_FRONT.includes(active[i].key)) {
+                    top.push(flat);
+                    return;
+                }
+                const [keep, skin] = crtSkin(this);
+                /* CRT_SCREEN goes first: with the tube on it is the screen, and the
+                   rest paints over it. */
+                (CRT_SCREEN.includes(active[i].key) ? screen : top).push(keep, flat, skin);
+            });
+            top.unshift(...screen);
+            paints = paints.filter((_, i) => !over(i));
+            const at = paints.findIndex((p) => p.key === "crtStatic") + 1;
+            paints.splice(at, 0, ...top);
+            this.inner.push(...paints.filter((p) => p.inner));
+        }
+        this.paints = paints;
         e.setNoise(this.noise.tables());
     }
     on(key) {
@@ -195,7 +228,9 @@ export class Composition {
     /** Render the frame at time `t` seconds into `target`. */
     render(t, target) {
         const e = this.e;
-        /* Time comes in GIF frames: everything steps, nothing glides. */
+        /* Time comes in GIF frames: everything steps, nothing glides — except
+           Strobe, which reads the unstepped clock. */
+        this.now = t;
         const frame = Math.floor(t * GIF_FPS);
         t = frame / GIF_FPS;
         e.begin({ time: t });

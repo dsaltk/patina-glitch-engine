@@ -160,6 +160,7 @@ export const EFFECTS: readonly EffectDef[] = [
       { key: "bands", type: "range", min: 3, max: 12, value: 6 },
       { key: "glow", type: "range", min: 1, max: 100, value: 55 },
       { key: "speed", type: "range", min: 10, max: 100, value: 50 },
+      { key: "color", type: "select", value: "cyan", options: ["cyan", "pink", "gold"] },
   ] },
   { key: "dotScreen", params: [
       { key: "density", type: "range", min: 1, max: 100, value: 60 },
@@ -186,6 +187,10 @@ export const EFFECTS: readonly EffectDef[] = [
       { key: "intensity", type: "range", min: 1, max: 100, value: 60 },
       { key: "radius", type: "range", min: 1, max: 50, value: 15 },
       { key: "threshold", type: "range", min: 0, max: 255, value: 80 },
+  ] },
+  { key: "strobe", params: [
+      { key: "depth", type: "range", min: 10, max: 55, value: 55 },
+      { key: "boil", type: "range", min: 0, max: 12, value: 4 },
   ] },
 ];
 

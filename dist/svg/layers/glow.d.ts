@@ -1,5 +1,6 @@
 import { ix } from "../fmt.js";
 import { type Layer, type PlanContext } from "../context.js";
+export declare const LIQUID_TINTS: Readonly<Record<string, string>>;
 export declare function planLiquidGlow(ctx: PlanContext): {
     dispFlow: number;
     dispWig: number;

@@ -167,6 +167,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "bands": { label: "Bands" },
     "glow": { label: "Glow" },
     "speed": { label: "Speed" },
+    "color": { label: "Colour", options: { "cyan": "Cyan", "pink": "Pink", "gold": "Gold" } },
   },
   "dotScreen": {
     label: "ASCII Art",
@@ -197,5 +198,10 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "intensity": { label: "Intensity" },
     "radius": { label: "Radius" },
     "threshold": { label: "Threshold" },
+  },
+  "strobe": {
+    label: "Strobe",
+    "depth": { label: "Depth" },
+    "boil": { label: "Boil" },
   },
 };

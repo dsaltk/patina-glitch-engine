@@ -16,6 +16,8 @@ export { planPixelate, DETAIL_GAIN } from "./layers/pixelate.js";
 export type { PixelatePlan } from "./layers/pixelate.js";
 export { planMapCollage } from "./layers/map.js";
 export type { MapTile, MapMark, MapPlan } from "./layers/map.js";
+export { planStrobe, patchFreq, SLOT_MS, CYCLE_MS, PATCHES } from "./layers/strobe.js";
+export type { StrobePlan } from "./layers/strobe.js";
 export { FREQ_TINT, BACKDROP } from "./context.js";
 export type { PlanContext } from "./context.js";
 //# sourceMappingURL=plans.d.ts.map

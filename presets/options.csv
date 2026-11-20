@@ -8,7 +8,8 @@ Edge Glow,edgeGlow,Color,color,cyan | magenta | green | white,"cyan, magenta, gr
 ASCII Art,dotScreen,Apply To,target,color | dark | bright,"color, color, dark, bright","color, color, dark, bright","color, color, dark, bright","color, color, dark, bright",
 Staircase,staircase,Flow,direction,ccw | cw,,,,,NOT in presets
 Noise Mask,noiseMask,Target,target,bright | dark,,,,,NOT in presets
-Noise Mask,noiseMask,Colour,color,mono | cyan | pink | acid,,"mono, cyan","mono, cyan, pink, acid","mono, cyan, pink, acid",Slight stays Mono; Medium adds Cyan; Hard and Extreme draw all four evenly
+Noise Mask,noiseMask,Colour,color,mono | cyan | pink | acid,,"mono, cyan, acid","mono, cyan, pink, acid","mono, cyan, pink, acid",Slight stays Mono; Medium adds Cyan and Acid Green; Hard and Extreme draw all four evenly
 Pixelate,pixelate,Area,zone,anywhere | sides | topBottom | edges,,"sides, topBottom","anywhere, anywhere, sides, topBottom",anywhere,Extreme drops the edge banding — blocks anywhere
 Blue Screen,blueScreen,Target,target,dark | bright,,,,,Which side of the cut becomes the blue screen
 Blue Screen,blueScreen,Message,text,classic | off,,,,,"The stop-screen text, cursor and all"
+Liquid Glow,liquidGlow,Colour,color,cyan | pink | gold,,"cyan, pink, gold","cyan, pink, gold","cyan, pink, gold","Its own parameter, so the other sliders no longer change it; every level that can show Liquid Glow draws the three evenly"

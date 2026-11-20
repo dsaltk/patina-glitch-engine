@@ -22,6 +22,10 @@ export interface Scene {
   readonly crtOn: boolean;
   /** The screen-blend share, as buildSVG computes it. */
   readonly additive: number;
+  /** The frame's time in seconds BEFORE it is stepped to the GIF clock. Every
+   *  paint draws at the stepped `t`; Strobe alone reads this, because its 30 ms
+   *  flicker is the effect and 12 frames a second turned it into a slow blink. */
+  readonly now: number;
   readonly noise: NoiseBank;
   readonly glyphs: Glyphs;
   /** The artwork, at its own resolution. Sample with srcAt(). */

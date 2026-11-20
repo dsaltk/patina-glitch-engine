@@ -13,7 +13,7 @@
 import type { Effects, ParamValue } from "../core/generate.js";
 import { fx, ix, escAttr, clamp } from "./fmt.js";
 import {
-  CRT_SLOT, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL,
+  CRT_SLOT, CRT_TOP, TUBE_INNER, CRT_FRONT, CRT_SCREEN, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL,
   type Layer, type LayerContext, type PlanContext, type Emission,
 } from "./context.js";
 import { LAYERS } from "./layers/index.js";
@@ -332,6 +332,10 @@ export function buildSVG(opts: BuildOptions): string {
 
   let overlays = "";
   let crtInner = "";
+  /* Order-1/2 damage painted over the tube rather than inside it; see CRT_TOP. */
+  let crtTop = "";
+  /* What becomes the screen with the tube on; painted before crtTop. */
+  let crtScreen = "";
 
   /* Second pass. Layers whose markup depends on the resolved look attributes —
      the ones that paint their own copies of the source — are re-emitted now
@@ -356,14 +360,21 @@ export function buildSVG(opts: BuildOptions): string {
        Re-parenting is the same trick Melt / Drip already used, and it also
        means they pick up the dots rather than sitting crisply under them. */
     if (out.overlay) {
-      if (crtOn && layer.order <= 2) crtInner += out.overlay;
-      else overlays += out.overlay;
+      if (crtOn && layer.order <= 2) {
+        if (TUBE_INNER.includes(layer.key)) crtInner += out.overlay;
+        /* Over the tube, each in its own skin, except what must stay bare:
+           see CRT_TOP and CRT_FRONT. */
+        else if (CRT_SCREEN.includes(layer.key)) crtScreen += `<g filter="url(#crtSkin)">${out.overlay}</g>`;
+        else if (layer.additive === true || CRT_FRONT.includes(layer.key)) crtTop += out.overlay;
+        else crtTop += `<g filter="url(#crtSkin)">${out.overlay}</g>`;
+      } else overlays += out.overlay;
     }
   }
 
   /* Drop the collected layers into the CRT phosphor render — it appears twice
      in the markup (main pass and bloom pass), so every occurrence is filled. */
   if (overlays.includes(CRT_SLOT)) overlays = overlays.split(CRT_SLOT).join(crtInner);
+  if (overlays.includes(CRT_TOP)) overlays = overlays.split(CRT_TOP).join(crtScreen + crtTop);
 
   /* isolation:isolate — the layers blend with mix-blend-mode, and a blend
      composites against the nearest ISOLATED ancestor, not the nearest element.
