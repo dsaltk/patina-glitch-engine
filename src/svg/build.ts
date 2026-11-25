@@ -234,7 +234,9 @@ export function buildSVG(opts: BuildOptions): string {
      the same as responding to what is there. */
   /* freqMod is here because it lays an OPAQUE backdrop and rebuilds the frame:
      what it rebuilds from is the only picture left, so it needs the bodies. */
-  const REDRAWS = ["dotScreen", "pixelate", "edgeGlow", "liquidGlow", "noiseMask", "freqMod"] as const;
+  /* liquidFlow and mapCollage: their New looks redraw the picture as
+     displayed — marbled, and flattened to map tiles. */
+  const REDRAWS = ["dotScreen", "pixelate", "edgeGlow", "liquidGlow", "noiseMask", "freqMod", "liquidFlow", "mapCollage"] as const;
   /* Safe unconditionally: every REDRAWS layer declares samplesTreated, so the
      gate below is emitted whenever one of them is on. */
   const srcFull = SRC_FULL;

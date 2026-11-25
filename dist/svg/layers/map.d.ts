@@ -64,6 +64,11 @@ export interface MapPlan {
     readonly marks: readonly MapMark[] | null;
     readonly grainOp: number;
 }
+/** The tile size at the artwork's own resolution, shared by the motion
+ *  tiles and New's grid so the two land on the same cells. Integer, the
+ *  artwork's long edge over 600 — the contract computes the same from the
+ *  frame it renders at. */
+export declare function mapCell(ctx: PlanContext): number;
 export declare function planMapCollage(ctx: PlanContext): MapPlan;
 declare const _default: Layer[];
 export default _default;

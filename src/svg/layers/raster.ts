@@ -14,7 +14,7 @@
  * they compose in registry order over the picture itself.
  */
 
-import { fx, ix, clamp, rgb } from "../fmt.js";
+import { fx, fxDiv, ix, clamp, rgb } from "../fmt.js";
 import { lehmer } from "../build.js";
 import {
   SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE,
@@ -481,6 +481,52 @@ export function planByteBend(ctx: PlanContext): ByteBendPlan | null {
   };
 }
 
+/* Byte Bend, New: the echo. Databending's most recognisable artefact is an
+ * audio effect run over an image's bytes: an echo adds a delayed copy of the
+ * stream at a fraction of its level, and a sum past full scale does not clip,
+ * it wraps — 250 + 20 is 14. So the frame is mixed with itself delayed 3% of
+ * a row (later in the stream, so to the right) at gain 0.35, and the sum
+ * folds round through a table: every value that would exceed white comes
+ * back up from black, the solarised ghost streaks bent files are known for.
+ * The mix is scaled into 0-1 first, (F + aE) / (1 + a), so the fold is a
+ * plain table on it.
+ *
+ * Wherever bytes were moved: the shifted sections and the shearing staircase
+ * zones, which together are most of the frame. Confined to the sections
+ * alone, which are a pixel or two tall, it was invisible; across the zones it
+ * recolours the bent picture into the wrapped palette of a corrupted file,
+ * and that is the version that was chosen. */
+function bbEcho(plan: ByteBendPlan, sw: number, sh: number, look: number): string {
+  const d = Math.max(2, Math.floor((sw * 3) / 100));
+  const t: string[] = [];
+  for (let k = 0; k <= 8; k++) {
+    let v = Math.floor((k * (10000 + 35 * look) * 1000) / 80000);
+    if (v > 1000) v -= 1000;
+    t.push(fx(v / 1000, 3));
+  }
+  const tv = t.join(" ");
+  let bands = "", nodes = "";
+  plan.sections.forEach((sec, i) => {
+    if (sec.kind !== "shift") return;
+    bands += `<feOffset in="bbW" dx="0" dy="0" x="0" y="${ix(sec.y)}" width="${ix(sw)}" height="${ix(sec.h)}" result="bbK${i}"/>`;
+    nodes += `<feMergeNode in="bbK${i}"/>`;
+  });
+  for (const { z, a, b } of plan.zones) {
+    bands += `<feOffset in="bbW" dx="0" dy="0" ` +
+      (plan.vertical ? `x="0" y="${ix(a)}" width="${ix(sw)}" height="${ix(b - a)}"`
+                     : `x="${ix(a)}" y="0" width="${ix(b - a)}" height="${ix(sh)}"`) +
+      ` result="bbJ${z}"/>`;
+    nodes += `<feMergeNode in="bbJ${z}"/>`;
+  }
+  if (!bands) return `<feOffset in="bbFin" dx="0" dy="0" result="${CHAIN_OUT}"/>`;
+  return `<feOffset in="bbFin" dx="${ix(d)}" dy="0" result="bbX"/>` +
+    `<feComposite in="bbFin" in2="bbX" operator="arithmetic" k2="${fxDiv(10000, 10000 + 35 * look, 3)}" k3="${fxDiv(35 * look, 10000 + 35 * look, 3)}" result="bbU"/>` +
+    `<feComponentTransfer in="bbU" result="bbW"><feFuncR type="table" tableValues="${tv}"/>` +
+    `<feFuncG type="table" tableValues="${tv}"/><feFuncB type="table" tableValues="${tv}"/></feComponentTransfer>` +
+    bands +
+    `<feMerge result="${CHAIN_OUT}"><feMergeNode in="bbFin"/>${nodes}</feMerge>`;
+}
+
 const byteBend: Layer = {
   key: "byteBend",
   order: 2,
@@ -504,6 +550,10 @@ const byteBend: Layer = {
     let chain = "";
     const src = CHAIN_IN;
     let secs = "";
+    let seams = "";
+    const look = Math.max(0, Math.min(100, Math.round(ctx.n("byteBend", "look", 100))));
+    /* One row of the byte stream, in display units. */
+    const row = Math.max(1, Math.round(ctx.scale));
     plan.sections.forEach((sec, i) => {
       const { y, h } = sec;
       const band = ` x="0" y="${ix(y)}" width="${ix(sw)}" height="${ix(h)}"`;
@@ -523,6 +573,17 @@ const byteBend: Layer = {
              back to 1, which is the opaque band we want. */
           `<feComposite in="bbP${i}" in2="bbQ${i}" operator="arithmetic" ` +
           `k1="0" k2="1" k3="1" k4="0"${band} result="${out}"/>`;
+        /* New: the stream wraps. Bytes run row after row, so a row shifted
+           left by q pixels takes its last q from the START of the row below —
+           a seam of the left edge's content one row up at the right edge, in
+           the same channel rotation. Left alone the strip shows the unshifted
+           picture, which no byte stream could produce. */
+        if (look > 0 && q > 0) {
+          const seam = ` x="${ix(sw - q)}" y="${ix(y)}" width="${ix(q)}" height="${ix(h)}"`;
+          chain += `<feOffset in="${src}" dx="${ix(sw - q)}" dy="${ix(-row)}"${seam} result="bbE${i}"/>` +
+            `<feColorMatrix in="bbE${i}" type="matrix" values="${ma}"${seam} result="bbV${i}"/>`;
+          seams += `<feMergeNode in="bbV${i}"/>`;
+        }
       } else if (sec.kind === "swap") {
         chain += `<feColorMatrix in="${src}" type="matrix" ` +
           `values="${BB_SWAP[sec.which]}"${band} result="${out}"/>`;
@@ -545,7 +606,8 @@ const byteBend: Layer = {
 
       /* Transparent outside its subregion, so the merge drops it into place
          without touching the rest of the picture. */
-      secs += `<feMergeNode in="${out}"/>`;
+      secs += `<feMergeNode in="${out}"/>` + seams;
+      seams = "";
     });
 
     /* Stage 1's result, which the staircase then shifts. Named only when there
@@ -701,7 +763,8 @@ const byteBend: Layer = {
       /* Over the unshattered frame: a shard at the border samples from outside
          the picture, which SVG returns as transparent, and a transparent shard
          is a hole rather than a break. */
-      `<feComposite in="shOut" in2="bbStair" operator="over" result="${CHAIN_OUT}"/>`;
+      `<feComposite in="shOut" in2="bbStair" operator="over" result="${look > 0 ? "bbFin" : CHAIN_OUT}"/>`;
+    if (look > 0) chain += bbEcho(plan, sw, sh, look);
     return { baseFilter: chain };
   },
 };
@@ -889,32 +952,147 @@ export function planVhs(ctx: PlanContext): VhsPlan {
   return { bleed, bands };
 }
 
+/* VHS Tracking, New: a tape, not a few shifted strips.
+ *
+ * What makes a frame read as VHS is the way the format records it, and every
+ * part of it is a filter graph that never reads a pixel:
+ *
+ * COLOUR-UNDER. VHS records luma at ~3 MHz and colour at a sixth of that, on
+ * a carrier under it. So the picture is split into luma and chroma (the
+ * picture minus its luma, around 0.5): chroma is blurred six times wider than
+ * luma and delayed to the right, which is the colour bleeding off every edge;
+ * luma is softened, then edge-enhanced the way decks did it, (1+k)Y - kBlur(Y),
+ * which rings — a light halo beside every dark edge. Added back, and nothing
+ * else: no saturation cut and no black lift. A tape's milky, faded colour
+ * read as a wash over the whole artwork, and the piece's palette is not
+ * this effect's to change.
+ *
+ * TIME BASE ERROR. Each line arrives a little early or late: noise that is
+ * flat along a line (turbulence with x-frequency 0) displaces whole lines
+ * sideways — fine and per line, a ragged edge. A low frequency at four
+ * times the amplitude swam the whole frame like a broken corrector. In the last 3% of the frame the heads switch and the lines skew
+ * hard right, four flat slabs over the jitter map.
+ *
+ * Both go into the base chain, so the whole picture is on tape and everything
+ * that samples the treated picture sees it.
+ *
+ * TRACKING. The bands keep their places and offsets, but are torn line by
+ * line as a mistracked head reads them, and keep the old channel split —
+ * their colour untouched, for the same reason. Over them and over the head switch, dropouts: sparse
+ * white streaks, a static noise field jumped between eight offsets like CRT's
+ * snow — it flickers without re-running a filter.
+ *
+ * Every number is a fraction of integers (fxDiv), scaled by the display
+ * scale in thousandths, which is the identity on chain. */
+const VHS_SNOW = [0, 5, 2, 7, 4, 1, 6, 3];
+
+/** A picture's chroma around 0.5: the picture minus its Rec.601 luma. */
+const LUMA_TO_CHROMA =
+  "0.701 -0.587 -0.114 0 0.5  -0.299 0.413 -0.114 0 0.5  -0.299 -0.587 0.886 0 0.5  0 0 0 1 0";
+
+function vhsTape(ctx: LayerContext, I: number, B: number, L: number): string {
+  const { sh } = ctx;
+  const k = Math.round(ctx.scale * 1000);
+  const u = (num: number, den: number, d = 2) => fxDiv(k * num, den * 1000, d);
+  const hb = Math.max(4, Math.floor((sh * 3) / 100));
+  const q = fxDiv(10 * (20 + I), 48 * (60 + I), 3);
+  const qi = fxDiv(48 * (60 + I) - 10 * (20 + I), 96 * (60 + I), 3);
+  let slabs = "", merge = `<feMergeNode in="vJm"/>`;
+  for (let j = 0; j < 4; j++) {
+    const y0 = sh - hb + Math.floor((hb * j) / 4);
+    const y1 = j === 3 ? sh + hb : sh - hb + Math.floor((hb * (j + 1)) / 4);
+    const g = Math.floor((255 * (5 + j)) / 8);
+    slabs += `<feFlood flood-color="${rgb(g, 128, 0)}" x="-50%" y="${ix(y0)}" width="200%" height="${ix(y1 - y0)}" result="vH${j}"/>`;
+    merge += `<feMergeNode in="vH${j}"/>`;
+  }
+  return (
+    `<feColorMatrix in="${CHAIN_IN}" type="matrix" values="${LUMA_ROWS}" result="vY"/>` +
+    `<feGaussianBlur in="vY" stdDeviation="${u(6, 10)} 0" result="vYs"/>` +
+    `<feGaussianBlur in="vYs" stdDeviation="${u(16, 10)} 0" result="vYb"/>` +
+    `<feComposite in="vYs" in2="vYb" operator="arithmetic" k2="${fxDiv(1000 + 9 * L, 1000, 3)}" k3="${fxDiv(-9 * L, 1000, 3)}" result="vYr"/>` +
+    `<feColorMatrix in="${CHAIN_IN}" type="matrix" values="${LUMA_TO_CHROMA}" result="vC"/>` +
+    `<feGaussianBlur in="vC" stdDeviation="${u(10000 + 5 * B * L, 10000)} 0" result="vCb"/>` +
+    `<feOffset in="vCb" dx="${u(25 * B * L, 100000)}" dy="0" result="vCo"/>` +
+    `<feComposite in="vYr" in2="vCo" operator="arithmetic" k2="1" k3="1" k4="-0.5" result="vT"/>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0 0.45" numOctaves="1" seed="4" result="vJ0"/>` +
+    `<feColorMatrix in="vJ0" type="matrix" values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1" result="vJ1"/>` +
+    `<feComponentTransfer in="vJ1" result="vJm"><feFuncR type="linear" slope="${q}" intercept="${qi}"/></feComponentTransfer>` +
+    slabs + `<feMerge result="vJ">${merge}</feMerge>` +
+    `<feDisplacementMap in="vT" in2="vJ" scale="${u(2 * (60 + I) * L, 1000)}" xChannelSelector="R" yChannelSelector="G" result="${CHAIN_OUT}"/>`
+  );
+}
+
 const vhsTracking: Layer = {
   key: "vhsTracking",
   order: 2,
+  /* The New bands paint copies of the picture, so they take the lane look. */
+  readsLook: true,
   emit(ctx: LayerContext): Emission {
-    const { sw } = ctx;
+    const { sw, sh } = ctx;
     const { bleed, bands } = planVhs(ctx);
+    const L = Math.max(0, Math.min(100, Math.round(ctx.n("vhsTracking", "look", 100))));
+    const I = Math.round(ctx.n("vhsTracking", "intensity", 40));
 
     let defs =
       `<filter id="vhsBleed" color-interpolation-filters="sRGB">` +
       `<feColorMatrix type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="vR"/>` +
-      `<feOffset in="vR" dx="${fx((bleed / 100) * 4, 1)}" dy="0" result="vRo"/>` +
+      `<feOffset in="vR" dx="${fxDiv(4 * bleed, 100, 1)}" dy="0" result="vRo"/>` +
       `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="vG"/>` +
       `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="vB"/>` +
-      `<feOffset in="vB" dx="${fx((-bleed / 100) * 4, 1)}" dy="0" result="vBo"/>` +
+      `<feOffset in="vB" dx="${fxDiv(-4 * bleed, 100, 1)}" dy="0" result="vBo"/>` +
       `<feBlend in="vRo" in2="vG" mode="screen" result="vRG"/>` +
       `<feBlend in="vRG" in2="vBo" mode="screen"/></filter>`;
 
-    let overlay = `\n  <g data-l="vhs">`;
+    if (L === 0) {
+      let overlay = `\n  <g data-l="vhs">`;
+      for (let i = 0; i < bands.length; i++) {
+        const { y, h, dx } = bands[i]!;
+        const id = ctx.id("b", i);
+        defs += `<clipPath id="${id}"><rect x="0" y="${ix(y)}" width="${ix(sw)}" height="${ix(h)}"/></clipPath>`;
+        overlay += `<g clip-path="url(#${id})"><use href="${SRC}" filter="url(#vhsBleed)" transform="translate(${fx(dx, 1)},0)"/></g>`;
+      }
+      overlay += `</g>`;
+      return { defs, overlay };
+    }
+
+    const k = Math.round(ctx.scale * 1000);
+    const u = (num: number, den: number, d = 2) => fxDiv(k * num, den * 1000, d);
+    /* The tear: lines thrown sideways and the bleed split. */
+    defs +=
+      `<filter id="vhsT" color-interpolation-filters="sRGB">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0 0.35" numOctaves="2" seed="5" result="tN"/>` +
+      `<feColorMatrix in="tN" type="matrix" values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1" result="tM"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="tM" scale="${u(4 * (400 + 16 * I) * L, 30000)}" xChannelSelector="R" yChannelSelector="G" result="tD"/>` +
+      `<feColorMatrix in="tD" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="tR"/>` +
+      `<feOffset in="tR" dx="${fxDiv(4 * bleed, 100, 1)}" dy="0" result="tRo"/>` +
+      `<feColorMatrix in="tD" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="tG"/>` +
+      `<feColorMatrix in="tD" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="tB"/>` +
+      `<feOffset in="tB" dx="${fxDiv(-4 * bleed, 100, 1)}" dy="0" result="tBo"/>` +
+      `<feBlend in="tRo" in2="tG" mode="screen" result="tRG"/>` +
+      `<feBlend in="tRG" in2="tBo" mode="screen"/></filter>` +
+      /* Dropouts: long thin white streaks, sparse. */
+      `<filter id="vhsN" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.025 0.9" numOctaves="2" seed="9" result="nN"/>` +
+      `<feColorMatrix in="nN" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  10 0 0 0 -6.2"/></filter>`;
+
+    const hb = Math.max(4, Math.floor((sh * 3) / 100));
+    let all = `<rect x="0" y="${ix(sh - hb)}" width="${ix(sw)}" height="${ix(hb)}"/>`;
+    let overlay = `\n  <g data-l="vhs"><g filter="url(#vhsT)">`;
     for (let i = 0; i < bands.length; i++) {
       const { y, h, dx } = bands[i]!;
       const id = ctx.id("b", i);
       defs += `<clipPath id="${id}"><rect x="0" y="${ix(y)}" width="${ix(sw)}" height="${ix(h)}"/></clipPath>`;
-      overlay += `<g clip-path="url(#${id})"><use href="${SRC}" filter="url(#vhsBleed)" transform="translate(${fx(dx, 1)},0)"/></g>`;
+      all += `<rect x="0" y="${ix(y)}" width="${ix(sw)}" height="${ix(h)}"/>`;
+      overlay += `<g clip-path="url(#${id})"><g${ctx.laneLook}><use href="${SRC}" transform="translate(${fx(dx, 1)},0)"/></g></g>`;
     }
-    overlay += `</g>`;
-    return { defs, overlay };
+    const allId = ctx.id("a");
+    defs += `<clipPath id="${allId}">${all}</clipPath>`;
+    const vals = VHS_SNOW.map((n) => `0,-${ix(Math.floor((sh * n) / 8))}`).join(";");
+    overlay += `</g><g clip-path="url(#${allId})" style="mix-blend-mode:screen" opacity="${fxDiv(85 * L, 10000)}">` +
+      `<g style="will-change:transform"><rect width="${ix(sw)}" height="${ix(sh * 2)}" filter="url(#vhsN)"/>` +
+      `<animateTransform attributeName="transform" type="translate" values="${vals}" dur="0.5s" calcMode="discrete" repeatCount="indefinite"/>` +
+      `</g></g></g>`;
+    return { defs, overlay, baseFilter: vhsTape(ctx, I, bleed, L) };
   },
 };
 

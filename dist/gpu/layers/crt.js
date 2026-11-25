@@ -7,7 +7,7 @@
  * group lies over the frame at the tube's opacity.
  */
 import { planCrt, planScanLines } from "../../svg/plans.js";
-import { SKIN_RB, SKIN_G } from "../../svg/layers/crt.js";
+import { skinTables } from "../../svg/layers/crt.js";
 import { HQ, bloom } from "../hq.js";
 /* CRT Static, as a tube is built.
 
@@ -88,8 +88,9 @@ fn beam(c: f32, d: f32) -> f32 {
     c = max(vec3f(0.0), c + vec3f(n) * stat * 0.11);
   }
 
-  /* Beam: scan lines at half the cell height. */
-  let lp = row * 0.5;
+  /* Beam: one scan line per two triad cells, as the SVG draws it — a line
+     as fine as the mask merges into it and reads as a dot screen. */
+  let lp = row * 2.0;
   let d = fract(u.y / lp) - 0.5;
   var lit = vec3f(c.r * beam(c.r, d), c.g * beam(c.g, d), c.b * beam(c.b, d));
   let lpx = lp * F.k;
@@ -249,7 +250,7 @@ const scanLines = (key, s0) => {
    antialiased per device pixel: in a dot the damage keeps its colour tinted
    60% towards that phosphor, between dots it drops to 40%, and a x1.9 gain
    brings the mean back. Before that it takes the SVG tube's tone — x1.6
-   saturation and the per-channel tables SKIN_RB / SKIN_G, interpolated
+   saturation and the per-channel tables skinTables(look), interpolated
    exactly as feFuncR type="table" does — so a light piece's melt lanes are
    not pale bars on a purple screen. Applied wherever the damage changed the frame — the
    one thing this paint reads the image for, and it decides nothing by it:
@@ -257,11 +258,19 @@ const scanLines = (key, s0) => {
    keeps a copy of the frame as the tube left it, the second compares. */
 const COPY = /* wgsl */ `
 @fragment fn fs(i: VO) -> @location(0) vec4f { return textureLoad(t0, vec2i(i.pos.xy), 0); }`;
-const SKIN = HQ + /* wgsl */ `
+/* The tables depend on Old / New, so the shader is built per Look and keyed
+   by it. */
+const skinCode = (look) => {
+    const t = skinTables(look);
+    return HQ + /* wgsl */ `
 fn tbl(v: f32, t: array<f32, 11>) -> f32 {
   let x = sat(v) * 10.0;
   let i = min(u32(floor(x)), 9u);
   return mix(t[i], t[i + 1u], x - f32(i));
+}
+fn beamS(c: f32, d: f32) -> f32 {
+  let sg = mix(0.3, 0.5, sqrt(sat(c)));
+  return mix(1.0, exp(-pow(abs(d) / sg, 2.4)), 0.5);
 }
 fn dotAt(l: vec2f, c: vec2f, r: f32, px: f32) -> f32 {
   return smoothstep(r + px * 0.5, r - px * 0.5, length(l - c));
@@ -285,16 +294,21 @@ fn dotAt(l: vec2f, c: vec2f, r: f32, px: f32) -> f32 {
   let grn = max(max(dotAt(l, vec2f(P / 2.0, y1), r, px), dotAt(l, vec2f(0.0, y2), r, px)), dotAt(l, vec2f(P, y2), r, px));
   let blu = max(dotAt(l, vec2f(P * 5.0 / 6.0, y1), r, px), dotAt(l, vec2f(P / 3.0, y2), r, px));
   /* The tube's tone: saturate as feColorMatrix does, then the tables. */
-  let RB = array<f32, 11>(${SKIN_RB.split(" ").map(Number).map((v) => v.toFixed(3)).join(", ")});
-  let G = array<f32, 11>(${SKIN_G.split(" ").map(Number).map((v) => v.toFixed(3)).join(", ")});
+  let RB = array<f32, 11>(${t.rb.split(" ").map(Number).map((v) => v.toFixed(5)).join(", ")});
+  let G = array<f32, 11>(${t.g.split(" ").map(Number).map((v) => v.toFixed(5)).join(", ")});
   let L = dot(post.rgb, vec3f(0.2126, 0.7152, 0.0722));
   let s = sat3(vec3f(L) + 1.6 * (post.rgb - vec3f(L)));
   let toned = vec3f(tbl(s.r, RB), tbl(s.g, G), tbl(s.b, RB));
   /* Gap 0.4; a dot is 1 in its own channel and 0.4 in the others. */
   let m = vec3f(0.4) + 0.6 * vec3f(red, grn, blu);
-  let printed = vec4f(min(toned * m * 1.9, vec3f(1.0)) * post.a, post.a);
+  /* The beam, on the tube's lines and half as deep, as the SVG skin burns
+     it: the tables were measured on the tube without its beam. */
+  let d = fract(u.y / (ch * 2.0)) - 0.5;
+  let bw = mix(vec3f(1.0), vec3f(beamS(toned.r, d), beamS(toned.g, d), beamS(toned.b, d)), U[1].y);
+  let printed = vec4f(min(toned * bw * m * 1.9, vec3f(1.0)) * post.a, post.a);
   return mix(post, printed, w);
 }`;
+};
 /** The skin's two paints, to go either side of the damage over the tube. */
 export function crtSkin(s0) {
     const p = planCrt(s0.ctx);
@@ -321,8 +335,8 @@ export function crtSkin(s0) {
                     return base;
                 const out = s.e.take();
                 s.e.run({
-                    key: "crtSkin", code: SKIN, textures: [base, kept], target: out,
-                    uniforms: [p.P, p.rowH * 2, p.r, p.cy1, p.cy2, 0, 0, 0],
+                    key: `crtSkin${p.look}`, code: skinCode(p.look), textures: [base, kept], target: out,
+                    uniforms: [p.P, p.rowH * 2, p.r, p.cy1, p.cy2, p.look / 100, 0, 0],
                 });
                 s.e.release(kept);
                 kept = null;

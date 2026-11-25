@@ -46,6 +46,19 @@ export function fx(value, decimals = 2) {
         frac = frac.slice(0, -1);
     return (neg ? "-" : "") + whole + (frac ? "." + frac : "");
 }
+/**
+ * num / den to `decimals` places, rounded half away from zero on the exact
+ * integer ratio. Mirrors Fmt.fxDiv. Use it wherever a value is a fraction of
+ * integers: fx(29 * 0.035) rounds the double 1.01499..., not 1.015, and
+ * comes out a hundredth under what the contract writes.
+ */
+export function fxDiv(num, den, decimals = 2) {
+    const p = POW10[decimals] ?? 10 ** decimals;
+    const s = num * p;
+    const h = Math.trunc(den / 2);
+    const q = s >= 0 ? Math.trunc((s + h) / den) : Math.trunc((s - h) / den);
+    return fx(q / p, decimals);
+}
 /** Integer emit. Rounds rather than truncating, so callers never have to. */
 export function ix(value) {
     const n = roundHalf(value);

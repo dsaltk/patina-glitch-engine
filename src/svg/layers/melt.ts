@@ -418,7 +418,13 @@ const staircase: Layer = {
       `<animate attributeName="scale" values="6;0;-6;0;6" dur="7s" repeatCount="indefinite"/></feDisplacementMap></filter>`;
 
     const markup = `<g data-l="staircase"><g filter="url(#stairWave)">${blocks}</g></g>`;
-    return crtOn ? { defs, crtInner: markup } : { defs, overlay: `\n  ${markup}` };
+    /* Over the tube with the CRT on, through its skin, as the melts are —
+       never inside it. Inside, the tube composited the blocks WITH the
+       picture and then gained the result x3 and bloomed it: the gain clipped
+       the midtones a block differs by and the bloom spread it, so the bars
+       read as faint ghosts. Order 6 already paints after the tube's group,
+       so it only needs the skin to wear the dots and the tone. */
+    return { defs, overlay: crtOn ? `\n  <g filter="url(#crtSkin)">${markup}</g>` : `\n  ${markup}` };
   },
 };
 

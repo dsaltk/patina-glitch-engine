@@ -34,6 +34,7 @@ export const EFFECTS = [
             { key: "shift", type: "range", min: 0, max: 100, value: 30 },
             { key: "static", type: "range", min: 0, max: 8, value: 4 },
             { key: "flicker", type: "range", min: 0, max: 100, value: 30 },
+            { key: "look", type: "range", min: 0, max: 100, value: 100 },
         ] },
     { key: "dataMosh", params: [
             { key: "blockSize", type: "range", min: 2, max: 60, value: 16 },
@@ -63,6 +64,7 @@ export const EFFECTS = [
             { key: "intensity", type: "range", min: 1, max: 100, value: 40 },
             { key: "bands", type: "range", min: 1, max: 15, value: 4 },
             { key: "bleed", type: "range", min: 0, max: 100, value: 50 },
+            { key: "look", type: "range", min: 0, max: 100, value: 100 },
         ] },
     { key: "halftoneRegions", params: [
             { key: "regionCount", type: "range", min: 1, max: 20, value: 5 },
@@ -74,6 +76,7 @@ export const EFFECTS = [
             { key: "chunkSize", type: "range", min: 1, max: 50, value: 15 },
             { key: "diagonal", type: "range", min: 0, max: 100, value: 50 },
             { key: "direction", type: "select", value: "down", options: ["none", "down", "up", "left", "right", "diagonal-down", "diagonal-up"] },
+            { key: "look", type: "range", min: 0, max: 100, value: 100 },
         ] },
     { key: "meltDrip", params: [
             { key: "intensity", type: "range", min: 1, max: 100, value: 50 },
@@ -104,6 +107,7 @@ export const EFFECTS = [
             { key: "motion", type: "range", min: 0, max: 100, value: 35 },
             { key: "marks", type: "range", min: 0, max: 100, value: 60 },
             { key: "seed", type: "range", min: 1, max: 99, value: 23 },
+            { key: "look", type: "range", min: 0, max: 100, value: 100 },
         ] },
     { key: "liquidFlow", params: [
             { key: "warp", type: "range", min: 0, max: 100, value: 55 },
@@ -113,6 +117,7 @@ export const EFFECTS = [
             { key: "haze", type: "range", min: 0, max: 100, value: 45 },
             { key: "speed", type: "range", min: 1, max: 100, value: 50 },
             { key: "seed", type: "range", min: 1, max: 99, value: 7 },
+            { key: "look", type: "range", min: 0, max: 100, value: 100 },
         ] },
     { key: "staircase", params: [
             { key: "blockSize", type: "range", min: 8, max: 50, value: 28 },

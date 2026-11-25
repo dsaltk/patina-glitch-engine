@@ -11,7 +11,7 @@
  * whole UI overlay — the part that actually reads as "map collage".
  */
 
-import { fx, ix, esc } from "../fmt.js";
+import { fx, fxDiv, ix, esc } from "../fmt.js";
 import { lehmer } from "../build.js";
 import { stripRect } from "./melt.js";
 import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
@@ -48,6 +48,16 @@ export interface MapPlan {
   readonly grainOp: number;
 }
 
+/** The tile size at the artwork's own resolution, shared by the motion
+ *  tiles and New's grid so the two land on the same cells. Integer, the
+ *  artwork's long edge over 600 — the contract computes the same from the
+ *  frame it renders at. */
+export function mapCell(ctx: PlanContext): number {
+  const bs = Math.round(ctx.n("mapCollage", "blockSize", 40));
+  const srcDim = Math.round(Math.max(ctx.sw, ctx.sh) / ctx.scale);
+  return Math.max(6, Math.floor((bs * srcDim * 2 + 600) / 1200));
+}
+
 export function planMapCollage(ctx: PlanContext): MapPlan {
   const { sw, sh, scale } = ctx;
   const mf = ctx.n("mapCollage", "marks", 60) / 100;
@@ -60,8 +70,7 @@ export function planMapCollage(ctx: PlanContext): MapPlan {
   const tiles: MapTile[] = [];
   if (motion > 0) {
     const mrand = lehmer(seed * 379 + 101);
-    const srcDim = Math.max(sw, sh) / scale;
-    const cell = Math.max(6, Math.round(ctx.n("mapCollage", "blockSize", 40) * srcDim / 600)) * scale;
+    const cell = mapCell(ctx) * scale;
     const cols = Math.max(1, Math.floor(sw / cell));
     const rows = Math.max(1, Math.floor(sh / cell));
     /* 12, down from 26. Each tile scrolls its own copy of the picture, and a
@@ -197,11 +206,150 @@ export function planMapCollage(ctx: PlanContext): MapPlan {
   return { tiles, marks, grainOp: 0.06 + mf * 0.08 };
 }
 
+/* Map Collage, New: the frame as a tiled map being rebuilt.
+ *
+ * Taken apart from a reference the artist chose. Four things, none of them
+ * reading a pixel:
+ *
+ * FLAT TILES. The frame is a grid of C-unit tiles, and every tile with
+ * little detail in it — sky, a wall, a backdrop — collapses to one flat
+ * colour with paper grain, the way an unloaded map tile is a flat swatch.
+ * Busy tiles (the subject) survive. The renderer decides which: detail is
+ * |luma - blur(luma)|, spread by a wide blur, sampled once per tile and grown
+ * to fill it (Pixelate's mosaic construction); the tile's colour is sampled
+ * the same way. So the subject comes out cut on the grid, its silhouette a
+ * staircase of tiles, which is the look.
+ *
+ * THE BAND. Two full rows of tiles across the frame show other tiles: each
+ * either a tile from elsewhere in the picture, or a single column of one
+ * stretched across the whole tile into horizontal streaks (scale(C,1) about
+ * that column). Shuffle is how many swap and how much of the frame goes
+ * flat, Stretch how many streak. Three of
+ * them flick to a second source on a slow discrete cycle.
+ *
+ * SEAMS. A faint hairline at every tile edge, over everything.
+ *
+ * The band's tiles go under ONE colour look rather than one each: the look
+ * is per pixel and commutes with the translations, and a filter per tile is
+ * a full-frame evaluation per tile. The band is drawn once in the defs and
+ * each tile is a use of it, clipped, so a tile can shake on its own.
+ *
+ * Its own integer generator, so the motion tiles and the marks never move,
+ * and every coordinate is an integer, for the contract. */
+function mcRand(seed: number): (n: number) => number {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return (n: number) => {
+    s = (s * 16807 + 7) % 2147483647;
+    return Math.floor((s * n) / 2147483647);
+  };
+}
+
+/** The shake's eight steps, in half display pixels. */
+const SHAKE_X = [0, 1, 0, -1, 0, 0, 1, -1];
+const SHAKE_Y = [0, 0, 1, 0, 0, -1, 1, -1];
+
+function mapNew(ctx: LayerContext, look: number): { defs: string; overlay: string } {
+  const { sw, sh, laneLook } = ctx;
+  const shuffle = Math.round(ctx.n("mapCollage", "shuffle", 55));
+  const stretch = Math.round(ctx.n("mapCollage", "stretch", 40));
+  const seed = Math.round(ctx.n("mapCollage", "seed", 23)) || 23;
+  const sc = Math.round(ctx.scale * 1000);
+  /* The motion tiles' cell, so the grid, the band and the moving tiles all
+     sit on the same cells. */
+  const C = Math.floor((mapCell(ctx) * sc) / 1000);
+  const H = Math.floor(C / 2);
+  const cols = Math.max(1, Math.floor(sw / C));
+  const rows = Math.max(1, Math.floor(sh / C));
+  const nx = mcRand(seed * 523 + 17);
+  const k = 8 + Math.floor((100 - shuffle) / 4);
+  const dot =
+    `<feFlood x="${ix(H - 1)}" y="${ix(H - 1)}" width="2" height="2" flood-color="#fff" result="d1"/>` +
+    `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" width="${ix(C)}" height="${ix(C)}" result="d2"/>` +
+    `<feTile in="d2" result="d3"/>`;
+  let defs =
+    `<filter id="mcFlat" x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
+    dot +
+    `<feComposite in="SourceGraphic" in2="d3" operator="in" result="c1"/>` +
+    `<feMorphology in="c1" operator="dilate" radius="${ix(H)}" result="cF"/>` +
+    `<feColorMatrix in="SourceGraphic" type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1" result="L"/>` +
+    `<feGaussianBlur in="L" stdDeviation="${fxDiv(C, 8)}" result="Lb"/>` +
+    `<feBlend in="L" in2="Lb" mode="difference" result="dd"/>` +
+    `<feGaussianBlur in="dd" stdDeviation="${fxDiv(C, 3)}" result="dw"/>` +
+    `<feComposite in="dw" in2="d3" operator="in" result="e1"/>` +
+    `<feMorphology in="e1" operator="dilate" radius="${ix(H)}" result="eF"/>` +
+    `<feColorMatrix in="eF" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -${ix(k)} 0 0 0 1" result="g"/>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="${ix(seed)}" result="n0"/>` +
+    `<feColorMatrix in="n0" type="matrix" values="0.15 0 0 0 0.85  0.15 0 0 0 0.85  0.15 0 0 0 0.85  0 0 0 0 1" result="n1"/>` +
+    `<feBlend in="n1" in2="cF" mode="multiply" result="cG"/>` +
+    /* And only where a cell was sampled. A part-cell at the right or bottom
+       edge too narrow to hold a dot has no colour, and its detail gate is
+       zero, so it read as flat: the grain alone, a white strip that widened
+       with Block Size. It keeps the picture instead. */
+    `<feComposite in="cG" in2="g" operator="in" result="cH"/>` +
+    `<feComposite in="cH" in2="cF" operator="in"/></filter>` +
+    `<pattern id="mcSeam" patternUnits="userSpaceOnUse" width="${ix(C)}" height="${ix(C)}">` +
+    `<rect width="${ix(C)}" height="1" fill="#fff"/><rect width="1" height="${ix(C)}" fill="#fff"/></pattern>`;
+  /* The band: two rows in the middle third. */
+  const rb = Math.floor(((rows - 1) * (33 + nx(34))) / 100);
+  let band = "", alts = "", paint = "";
+  let flick = 0;
+  const bId = ctx.id("b", 0), aId = ctx.id("a", 0);
+  for (let t = 0; t < cols * 2; t++) {
+    const j = t % cols;
+    const x0 = j * C;
+    const y0 = (rb + Math.floor(t / cols)) * C;
+    const swap = nx(100) < 40 + Math.floor((shuffle * 6) / 10);
+    const streak = nx(100) < stretch;
+    const sx = nx(cols) * C, sy = nx(rows) * C;
+    const col = sx + nx(C);
+    const alt = nx(cols) * C;
+    if (!swap) continue;
+    const id = ctx.id("t", t);
+    defs += `<clipPath id="${id}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(C)}" height="${ix(C)}"/></clipPath>`;
+    const body = streak
+      ? `<use href="${SRC}" transform="translate(${ix(x0)},${ix(y0)}) scale(${ix(C)},1) translate(-${ix(col)},-${ix(sy)})"/>`
+      : `<use href="${SRC}" transform="translate(${ix(x0 - sx)},${ix(y0 - sy)})"/>`;
+    band += `<g clip-path="url(#${id})">${body}</g>`;
+    /* Each tile trembles, as the reference's pieces do: eight discrete
+       half-pixel steps round its home in 0.2-0.36 s, phase and rate from its
+       index so neighbours never move together. Half a pixel, not one: the
+       compositor resamples a sub-pixel offset, so the tile shimmers in place
+       rather than visibly hopping. The tile is a USE of the band, which
+       sits in the defs under its colour look, static. The shake is a
+       transform on a promoted group outside that filter, so the compositor
+       moves a raster cut once. Animating a tile inside the filtered band
+       would re-run the look on every frame. */
+    let vals = "";
+    for (let i = 0; i < 8; i++) {
+      const q = (i + t) % 8;
+      vals += (i ? ";" : "") + `${fxDiv(SHAKE_X[q]! * sc, 2000)},${fxDiv(SHAKE_Y[q]! * sc, 2000)}`;
+    }
+    paint += `<g style="will-change:transform"><animateTransform attributeName="transform" type="translate" values="${vals}" calcMode="discrete" dur="${fxDiv(20 + 4 * (t % 5), 100)}s" repeatCount="indefinite"/>` +
+      `<use href="#${bId}" clip-path="url(#${id})"/>`;
+    if (flick < 3) {
+      flick++;
+      alts += `<g clip-path="url(#${id})"><use href="${SRC}" transform="translate(${ix(x0 - alt)},${ix(y0 - sy)})"/></g>`;
+      paint += `<use href="#${aId}" clip-path="url(#${id})" opacity="0" style="will-change:opacity">` +
+        `<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.5;1" calcMode="discrete" dur="${ix(3 + flick)}s" repeatCount="indefinite"/></use>`;
+    }
+    paint += `</g>`;
+  }
+  if (band) defs += `<g id="${bId}"${laneLook}>${band}</g>` + (alts ? `<g id="${aId}"${laneLook}>${alts}</g>` : "");
+  const L = fxDiv(look, 100);
+  const overlay =
+    `<g opacity="${L}"><use href="${ctx.srcFull}" filter="url(#mcFlat)"/>` + paint + `</g>` +
+    `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#mcSeam)" opacity="${fxDiv(22 * look, 10000)}"/>`;
+  return { defs, overlay };
+}
+
 const mapCollage: Layer = {
   key: "mapCollage",
   order: 14,
   /* Its motion tiles paint their own copies of the source. */
   readsLook: true,
+  /* New redraws the frame as displayed, flattened to tiles. */
+  samplesTreated: true,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, laneLook } = ctx;
     const plan = planMapCollage(ctx);
@@ -299,6 +447,12 @@ const mapCollage: Layer = {
       parts += g;
     }
 
+    const look = Math.max(0, Math.min(100, Math.round(ctx.n("mapCollage", "look", 100))));
+    if (look > 0) {
+      const nw = mapNew(ctx, look);
+      defs = nw.defs + defs;
+      parts = nw.overlay + parts;
+    }
     if (!parts) return {};
     return { defs, overlay: `\n  <g data-l="mapCollage" font-family="monospace">${parts}</g>` };
   },

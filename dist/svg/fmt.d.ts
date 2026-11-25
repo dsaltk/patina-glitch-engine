@@ -6,6 +6,13 @@
  * bundle is under a hard ceiling.
  */
 export declare function fx(value: number, decimals?: number): string;
+/**
+ * num / den to `decimals` places, rounded half away from zero on the exact
+ * integer ratio. Mirrors Fmt.fxDiv. Use it wherever a value is a fraction of
+ * integers: fx(29 * 0.035) rounds the double 1.01499..., not 1.015, and
+ * comes out a hundredth under what the contract writes.
+ */
+export declare function fxDiv(num: number, den: number, decimals?: number): string;
 /** Integer emit. Rounds rather than truncating, so callers never have to. */
 export declare function ix(value: number): string;
 /** Percentage 0-100 as a 0-1 ratio, two decimals. */

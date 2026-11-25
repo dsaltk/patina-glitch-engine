@@ -43,6 +43,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "shift": { label: "RGB Shift" },
     "static": { label: "Static" },
     "flicker": { label: "Flicker" },
+    "look": { label: "Old / New" },
   },
   "dataMosh": {
     label: "Data Mosh",
@@ -78,6 +79,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "intensity": { label: "Intensity" },
     "bands": { label: "Bands" },
     "bleed": { label: "Color Bleed" },
+    "look": { label: "Old / New" },
   },
   "halftoneRegions": {
     label: "Halftone Regions",
@@ -91,6 +93,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "chunkSize": { label: "Chunk Size" },
     "diagonal": { label: "Diagonal" },
     "direction": { label: "Flow", options: { "none": "None", "down": "Down", "up": "Up", "left": "Left", "right": "Right", "diagonal-down": "Diagonal ↘", "diagonal-up": "Diagonal ↗" } },
+    "look": { label: "Old / New" },
   },
   "meltDrip": {
     label: "Melt / Drip",
@@ -125,6 +128,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "motion": { label: "Motion" },
     "marks": { label: "Marks" },
     "seed": { label: "Seed" },
+    "look": { label: "Old / New" },
   },
   "liquidFlow": {
     label: "Liquid Flow",
@@ -135,6 +139,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     "haze": { label: "Mist" },
     "speed": { label: "Speed" },
     "seed": { label: "Seed" },
+    "look": { label: "Old / New" },
   },
   "staircase": {
     label: "Staircase",
