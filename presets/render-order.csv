@@ -1,0 +1,25 @@
+#,Layer,Effect Key,Notes
+1,Mirror,mirror,"First painted. Swaps a slab of the picture for its reflection rather than adding to it, so it is also part of the treated-picture gate (#srcT) that masks are cut from. With CRT Static on it is the one order-1/2 layer rebuilt INSIDE the tube (TUBE_INNER)."
+1,Melt / Drip,meltDrip,"Order 1, behind Frequency Mod. Its copies of the picture carry the look inside the clip, so a strip has no coloured rim. With CRT Static on: painted OVER the tube in its own CRT skin — the tube's dots printed onto it, its picture kept. Inside the tube its strips washed into the picture around them."
+1,Melt Streams,meltStreams,"As Melt / Drip: order 1; with CRT Static on, over the tube in its own CRT skin."
+2,Treatment chain,—,"Channel Shift and Channel Corruption (the colour look), Displacement Map, Pixel Distortion, Byte Bend, Slit Scan: filters on the picture itself, chained CHAIN_IN to CHAIN_OUT. Every copy of the picture a layer paints carries it, and CRT Static redraws the picture through it."
+2,Block Corrupt,blockCorrupt,Adds damage. With CRT Static on: over the tube in its own CRT skin (it all but vanished inside the tube).
+2,Data Mosh,dataMosh,Adds damage. With CRT Static on: over the tube in its own CRT skin.
+2,VHS Tracking,vhsTracking,Adds damage. With CRT Static on: over the tube in its own CRT skin.
+2,Halftone Regions,halftoneRegions,"Adds damage. With CRT Static on: over the tube BARE, in front of the screen (CRT_FRONT) — the skin's dots landed on its own dots and both screens muddled. Its gaps must show what is beneath: each dot is the colour of the picture cell it sits on, so it only reads against something different (the melts, the tube). A clean picture laid under it made the dots vanish and hid the melts."
+2,Edge Glow,edgeGlow,"Last of the order-2 damage, after Halftone, so its light lands on the screened dots. Light only (screen blend). With CRT Static on: over the tube BARE — a screen blend inside a filtered group would blend with nothing."
+2,Frequency Mod,freqMod,"Replaces the frame (opaque backdrop plus lines), so with CRT Static off it is LAST of its order: anything painted after it would survive a replacement meant to be total. With CRT Static on it becomes the screen (CRT_SCREEN): painted FIRST over the tube, in its CRT skin, and the melts, Halftone and the rest paint over it. Last, it covered them; inside the tube its lines washed to a teal haze."
+3,CRT Static,crtStatic,"Redraws the treated picture through the phosphor mask; it covers, it does not filter. Mirror, Staircase and Blue Screen render INSIDE it. Every other order-1/2 layer paints over it at CRT_TOP, each in its own CRT skin (#crtSkin: the tube's own round dots printed onto the layer, its picture kept, a misconvergence fringe at its edges) unless it paints bare. Not the tube's own gain and bloom on them: that is what ate them."
+6,Blue Screen,blueScreen,Inside the tube when CRT Static is on.
+6,Staircase,staircase,"Inside the tube when CRT Static is on; its copies drop the channel split there, since the tube does its own."
+8,Scan Lines,scanLines,A flat pattern over the screen.
+10,Liquid Flow,liquidFlow,"Light (screen blend), sharing the additive budget."
+11,ASCII Art,dotScreen,"Glyphs tiled as a pattern, the picture masked through them; reads the treated picture."
+13,Liquid Glow,liquidGlow,Light (screen blend); traces the treated picture's contours.
+14,Map Collage,mapCollage,"Scrolling copies of the picture, carrying the look."
+15,Glow / Bloom,glowBloom,"Last of the light layers, so it blooms over the overlays beneath it. Blooms the treated base picture, not the overlays above it — a filter cannot be handed the composited frame."
+16,Pixelate,pixelate,"Above Liquid Glow, Map Collage and Glow / Bloom. The mosaic is a redraw of the frame, so anything painted after it survives a treatment meant to cover everything; the colour layers belong underneath. Honours Halftone's keep-out."
+17,Noise Mask,noiseMask,"LAST of the image, so the wash and the grain land on the finished picture. At order 7 they covered a seven-layer-old version of the frame."
+18,Strobe,strobe,"Over everything, Noise Mask included: the black frames black out the whole piece and the patches land on the picture as finally seen."
+—,Bloom garden,—,"Not an effect: painted after everything, outside every filter and the tube, when the owner has switched Bloom on."
+,Ties,,"Layers with the same number paint in the registry order of src/svg/layers/index.ts, and the contract mirrors that order as its group list in Deploy.sol plus each group's own call order — three places to change together."

@@ -1,0 +1,6 @@
+# Marks this package as its own pnpm root. When a consumer installs the engine
+# from git, pnpm runs `pnpm install` in a temporary clone to build it. On
+# Vercel that clone sits inside the consumer's project, so without this file
+# the install walked up to the consumer's workspace, reinstalled the consumer
+# and the engine again, and recursed until the build ran out of memory.
+packages: []

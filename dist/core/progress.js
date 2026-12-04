@@ -1,0 +1,281 @@
+/* Progressive decay — what a token looks like after `transfers` transfers.
+ *
+ * A token used to re-roll its whole composition on every transfer: one press
+ * of the tool's Randomize at the severity its count put it in, so consecutive
+ * owners saw unrelated pictures. Now a token has one life and moves along it:
+ *
+ *   - Its first effects come from its Slight roll, exactly as before, and it
+ *     keeps them for good.
+ *   - Every transfer pushes each effect a little further along the workbook's
+ *     own arc, from where it sits in this level's range towards where it will
+ *     sit in the next level's. Nothing is re-rolled.
+ *   - At the first transfer of each new band (5, 21, 51 with bands [4, 20, 50])
+ *     1-2 new effects join (GROWTH). They are drawn under that level's rules,
+ *     but only from what can join the frame as it stands: nothing already on
+ *     is switched off or retuned to make room.
+ *   - Past the last band there is no next level, so each value climbs in even
+ *     steps to the intense end of its Extreme range, arriving EXTREME_SPAN
+ *     transfers in, and holds there.
+ *
+ * Still a pure function of (seed, transfers): no history, no stored state.
+ * Every decision is integer arithmetic over the preset tables with bounded
+ * loops, so it can be mirrored in Solidity the way generateLevel is — but the
+ * contract does NOT mirror it yet; it still re-rolls through generateLevel.
+ *
+ * Streams. Each decision has its own stream, so no decision can move another:
+ *   - the Slight set:       transferSeed(seed, 0), through generateLevel(0)
+ *   - joining at band L:    transferSeed(seed, GROWTH_SALT + L)
+ *   - effect i's character: transferSeed(seed, CHARACTER_SALT + i)
+ * An effect's character is one raw draw per parameter (plus four signs for
+ * Channel Shift), taken whether or not the effect is ever on. The same raw
+ * draw is scaled into every level's range, so an effect that sits low in its
+ * Slight range sits low in its Medium, Hard and Extreme ranges too: it keeps
+ * its personality and only its strength moves.
+ */
+import { EFFECTS, EFFECT_KEYS } from "./schema.js";
+import * as T from "./tables.js";
+import { appliesAt, severityFor } from "./severity.js";
+import { generateLevel, initEffects } from "./generate.js";
+import { mulberry32, transferSeed, index, roundHalfUp } from "./rng.js";
+const TWO32 = 4294967296;
+const EXTREME = T.SEVERITY_BANDS.length;
+/* Far above any transfer count a token will reach, so these streams can never
+   be the stream of a real transfer. transferSeed folds the count in through a
+   uint32 multiply, so any uint32 is a valid salt. */
+const GROWTH_SALT = 0x40000000;
+const CHARACTER_SALT = 0x40000100;
+/** Effects that wear an Old look when they arrive at Extreme. See step 10 of
+ *  generateLevel; here it is decided once, at arrival, so a tube that has been
+ *  on since Slight does not swap its look at transfer 51. */
+const OLD_AT_EXTREME = ["crtStatic"];
+/** First transfer of a band. */
+export function bandStart(level) {
+    return level === 0 ? 0 : T.SEVERITY_BANDS[level - 1] + 1;
+}
+/** `lo + floor(raw * span / 2^32)` — rr's scaling with a draw taken earlier,
+ *  so one draw can be placed in every level's range. uint64 in Solidity. */
+const scale = (raw, lo, hi) => hi < lo ? lo : lo + Math.floor((raw * (hi - lo + 1)) / TWO32);
+const clampP = (v, p) => Math.min(p.max ?? v, Math.max(p.min ?? v, v));
+/** a + (b - a) * n / d, the difference taken as a magnitude so nothing
+ *  negative is ever divided (JS floors, Solidity truncates — see CLAUDE.md).
+ *
+ *  `up` rounds towards b instead of to nearest. Inside a band the nearest
+ *  value is right: a coarse parameter (ASCII's letter size, 1 or 2) then
+ *  steps over in the middle of the band rather than on its first or last
+ *  transfer. Extreme's climb rounds up, so a value with any distance left
+ *  moves on the very first step: to nearest, a 20-point gap over 50
+ *  transfers did not, and one token in four came out of transfer 52
+ *  identical to transfer 51. */
+const lerp = (a, b, n, d, up = false) => {
+    const step = (gap) => up ? Math.floor((gap * n + d - 1) / d) : Math.floor((2 * gap * n + d) / (2 * d));
+    return b >= a ? a + step(b - a) : a - step(a - b);
+};
+const breaks = (k) => T.BREAKS_SHAPE.includes(k);
+/* ── who is on ──────────────────────────────────────────────────────────── */
+/**
+ * The effects a token carries in each band, and the band each one joined in.
+ *
+ * `sets[l]` is the frame for all of band l. Computed for every level up to
+ * `upTo`; a level's set always contains the one before it.
+ */
+export function composition(seed, upTo = EXTREME) {
+    const base = generateLevel(0, mulberry32(transferSeed(seed, 0)));
+    const on = EFFECT_KEYS.filter((k) => base[k].enabled);
+    const joined = {};
+    for (const k of on)
+        joined[k] = 0;
+    const sets = [[...on]];
+    for (let L = 1; L <= upTo; L++) {
+        const level = L;
+        const rng = mulberry32(transferSeed(seed, GROWTH_SALT + L));
+        const lo = T.GROWTH_MIN[L] ?? 0;
+        const hi = T.GROWTH_MAX[L] ?? lo;
+        const n = lo + index(rng, hi - lo + 1); // always one draw
+        for (let j = 0; j < n; j++) {
+            const cand = candidates(on, level);
+            if (!cand.length)
+                break;
+            // Weighted by the level's own enable chance: what the workbook makes
+            // common at this level is what usually arrives. One draw.
+            let total = 0;
+            for (const k of cand)
+                total += T.CHANCE[k][L];
+            let r = index(rng, total);
+            let pickK = cand[cand.length - 1];
+            for (const k of cand) {
+                const c = T.CHANCE[k][L];
+                if (r < c) {
+                    pickK = k;
+                    break;
+                }
+                r -= c;
+            }
+            on.push(pickK);
+            joined[pickK] = level;
+        }
+        // Keep schema order, which is the order everything else walks in.
+        on.sort((a, b) => EFFECT_KEYS.indexOf(a) - EFFECT_KEYS.indexOf(b));
+        sets.push([...on]);
+    }
+    return { sets, joined };
+}
+/**
+ * What may join a frame at `level` without disturbing anything already in it.
+ *
+ * generateLevel resolves its rules by switching effects OFF; a token that
+ * keeps what it has cannot do that, so every one of those rules becomes a
+ * filter on the newcomer instead.
+ */
+function candidates(on, level) {
+    const cap = T.CAP[level] ?? 0;
+    if (cap > 0 && on.length >= cap)
+        return [];
+    if (on.some((k) => appliesAt(T.SOLO[k] ?? "", level)))
+        return [];
+    const gates = T.COMPANIONS.filter((c) => appliesAt(c.levels, level));
+    const active = gates.filter((c) => on.includes(c.key));
+    const breakers = on.filter(breaks);
+    const shapeCap = T.SHAPE_CAP[level] ?? 0;
+    const loner = on.some((k) => appliesAt(T.ONLY_BREAKER[k] ?? "", level));
+    const cand = EFFECT_KEYS.filter((k) => !on.includes(k) &&
+        (T.CHANCE[k]?.[level] ?? 0) > 0 &&
+        // a solo effect would clear the frame it joined
+        !appliesAt(T.SOLO[k] ?? "", level) &&
+        // every companion list in force must admit it…
+        active.every((c) => c.allow.includes(k)) &&
+        // …and its own list, if it brings one, must admit everything already on
+        gates.filter((c) => c.key === k).every((c) => on.every((o) => c.allow.includes(o))) &&
+        !T.CONFLICTS.some(([a, b, code]) => appliesAt(code, level) && ((a === k && on.includes(b)) || (b === k && on.includes(a)))) &&
+        (!breaks(k) || ((shapeCap === 0 || breakers.length < shapeCap) && !loner)) &&
+        (!appliesAt(T.ONLY_BREAKER[k] ?? "", level) || breakers.length === 0));
+    /* SHAPE_MIN and WANTS_COMPANY ask for a breaker. generateLevel forces one
+       in; here they only steer the choice, towards a breaker when one can
+       join at all. */
+    const wantBreaker = breakers.length < (T.SHAPE_MIN[level] ?? 0) ||
+        on.some((k) => appliesAt(T.WANTS_COMPANY[k] ?? "", level) && breakers.every((b) => b === k));
+    if (wantBreaker) {
+        const b = cand.filter(breaks);
+        if (b.length)
+            return b;
+    }
+    return cand;
+}
+/* ── how strong ─────────────────────────────────────────────────────────── */
+/** One effect's fixed character: a raw draw per parameter, then Channel
+ *  Shift's four directions. A fixed count of draws, whatever the effect. */
+function character(seed, i) {
+    const def = EFFECTS[i];
+    const rng = mulberry32(transferSeed(seed, CHARACTER_SALT + i));
+    const raw = def.params.map(() => rng.next());
+    const sign = def.key === "rgbShift" ? [0, 1, 2, 3].map(() => (index(rng, 2) ? 1 : -1)) : [];
+    return { raw, sign };
+}
+/**
+ * The token's effects after `transfers` transfers.
+ *
+ * Per ranged parameter, an anchor is placed in each level's range from the
+ * effect's character, and the dampers generateLevel applies (soft pairs, the
+ * Hard shape damp, pair caps) are applied to the anchor of the level whose
+ * frame triggers them. A transfer inside band l then sits between anchor l
+ * and anchor l+1 by how far through the band it is. Because the dampers act
+ * on anchors rather than on the live value, a newcomer that brings a damper
+ * bends the curve of what was already on from the start of the band before,
+ * and nothing ever jumps at a boundary.
+ */
+export function generateProgressive(seed, transfers) {
+    const t = Math.max(0, Math.floor(transfers));
+    const band = severityFor(t);
+    const top = (band < EXTREME ? band + 1 : EXTREME);
+    const { sets, joined } = composition(seed, top);
+    const eff = initEffects();
+    for (let i = 0; i < EFFECTS.length; i++) {
+        const def = EFFECTS[i];
+        const from = joined[def.key];
+        if (from === undefined || from > band)
+            continue;
+        const e = eff[def.key];
+        e.enabled = true;
+        const { raw, sign } = character(seed, i);
+        def.params.forEach((p, pi) => {
+            if (p.type === "select") {
+                // Chosen from the options of the level it arrived in, and kept.
+                const allowed = T.OPTIONS[def.key]?.[p.key]?.[from];
+                if (allowed?.length)
+                    e.params[p.key] = allowed[Math.floor((raw[pi] * allowed.length) / TWO32)];
+                return;
+            }
+            const ranges = T.RANGES[def.key]?.[p.key];
+            if (!ranges?.some(Boolean))
+                return; // keeps its default, as in generateLevel
+            // anchors[l] for every level from arrival to `top`
+            const anchors = [];
+            for (let l = from; l <= top; l++) {
+                const r = ranges[l];
+                const prev = l > from ? anchors[l - 1] : p.value;
+                anchors[l] = r ? clampP(scale(raw[pi], r[0], r[1]), p) : prev;
+                anchors[l] = damped(def.key, p, raw[pi], anchors[l], l, sets[l]);
+            }
+            let v;
+            if (band < EXTREME) {
+                const s = bandStart(band);
+                v = lerp(anchors[band], anchors[band + 1], t - s, bandStart((band + 1)) - s);
+            }
+            else {
+                const k = Math.min(t - bandStart(EXTREME), T.EXTREME_SPAN);
+                v = lerp(anchors[EXTREME], intenseEnd(ranges, anchors[EXTREME]), k, T.EXTREME_SPAN, true);
+            }
+            v = clampP(v, p);
+            // Channel Shift ranges are magnitudes; each offset keeps one direction.
+            if (sign.length)
+                v = v * sign[pi];
+            e.params[p.key] = v;
+        });
+        if (from === EXTREME && OLD_AT_EXTREME.includes(def.key))
+            e.params.look = 0;
+    }
+    return eff;
+}
+/** One level's anchor after the dampers that level's frame triggers, in
+ *  generateLevel's order: soft pairs (7), shape damp (8), pair caps (9). */
+function damped(key, p, raw, v, level, on) {
+    if (p.key === "seed")
+        return v; // a seed picks a pattern, not a level
+    const has = (k) => on.includes(k);
+    const floor = T.RANGES[key]?.[p.key]?.[level]?.[0] ?? p.min ?? 0;
+    const damp = (pct) => clampP(roundHalfUp(floor * 100 + (v - floor) * pct, 100), p);
+    for (const { a, b, levels, intensity } of T.SOFT_PAIRS) {
+        if (intensity >= 100 || !appliesAt(levels, level) || !has(a) || !has(b))
+            continue;
+        if (key === a || key === b)
+            v = damp(intensity);
+    }
+    const shapeCap = T.SHAPE_CAP[level] ?? 0;
+    const pct = T.SHAPE_DAMP[level] ?? 0;
+    if (pct > 0 && pct < 100 && shapeCap > 0 && breaks(key) && on.filter(breaks).length >= shapeCap)
+        v = damp(pct);
+    for (const c of T.PAIR_CAPS) {
+        if (c.key !== key || c.param !== p.key || !appliesAt(c.levels, level) || !has(c.a) || !has(c.b))
+            continue;
+        // With a window the value takes the same place inside it its character
+        // gives it everywhere else; without one it is only held down.
+        v = c.min !== undefined ? clampP(scale(raw, c.min, c.max), p) : Math.min(v, c.max);
+    }
+    return v;
+}
+/** Where a value heads once it is past the last band: the end of its Extreme
+ *  range that the workbook's arc points at. An arc that widens both ways
+ *  (Channel Corruption: [-5, 9] at Slight, [-45, 70] at Extreme) pushes a
+ *  value outwards on whichever side it already leans; one that does not move
+ *  (seeds, phase, speed) holds. */
+function intenseEnd(ranges, v) {
+    const first = ranges.find(Boolean);
+    const last = ranges[EXTREME];
+    if (!first || !last)
+        return v;
+    if (last[0] < first[0] && last[1] > first[1])
+        return 2 * v < first[0] + first[1] ? last[0] : last[1];
+    const was = first[0] + first[1];
+    const now = last[0] + last[1];
+    return now > was ? last[1] : now < was ? last[0] : v;
+}
+//# sourceMappingURL=progress.js.map

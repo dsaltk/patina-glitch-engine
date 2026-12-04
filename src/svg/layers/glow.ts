@@ -1,0 +1,175 @@
+/* Glow / Bloom and Liquid Glow — the light-emitting overlays.
+ *
+ * Each outputs ONLY light (transparent elsewhere) and screen-blends it over
+ * whatever is beneath, so effects rendering earlier in the stack stay visible
+ * under them instead of being buried by an opaque re-render of the base image.
+ */
+
+import { fx, ix } from "../fmt.js";
+import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
+
+/* Liquid Glow's tint used to come from the image's dominant hue, computed by a
+ * canvas pass that snapped the circular mean to one of these three. Since the
+ * result was always one of three anyway, choosing it gives the same visual
+ * vocabulary, drops a whole pixel-analysis pass, and — the part that matters
+ * here — is reproducible in Solidity, which cannot decode a PNG.
+ *
+ * It is a parameter of its own, `color`, rolled by the presets. It used to be
+ * a hash of every other parameter, which kept it deterministic but tied it to
+ * all of them: nudging Flow or Wiggle in the tool jumped the lines to another
+ * colour, and since the presets leave most of those at their defaults, nearly
+ * every Hard and Extreme piece came out the same tint. The contract also
+ * hashed a different formula, so on chain the colour could disagree with the
+ * tool. Order matches the option list: cyan, pink, gold. */
+export const LIQUID_TINTS: Readonly<Record<string, string>> = {
+  cyan: "rgb(0,229,255)",
+  pink: "rgb(255,64,180)",
+  gold: "rgb(255,214,64)",
+};
+
+export function planLiquidGlow(ctx: PlanContext): { dispFlow: number; dispWig: number; slope: number; blur: number; dDis: number; bands: number; tint: string } {
+  const { sw, sh } = ctx;
+  const flow = ctx.n("liquidGlow", "flow", 25);
+  const wiggle = ctx.n("liquidGlow", "wiggle", 45);
+  const bands = Math.max(3, Math.round(ctx.n("liquidGlow", "bands", 6)));
+  const glow = ctx.n("liquidGlow", "glow", 55);
+  const speed = ctx.n("liquidGlow", "speed", 50) || 50;
+
+  const dispFlow = flow * 0.4;                       // static warp: how far contours sit off the edges
+  const dispWig = 2 + wiggle * 0.42;                 // animated warp: the movement range
+  const slope = 2 + (glow / 100) * 9;                // contour brightness
+  const blur = Math.max(sw, sh) * 0.004 + 0.4;
+  /* Brisk boil: the seed sweeps a wide range quickly so motion reads from the
+     first frame, and the wide range keeps each loop's reset a small step. */
+  const dDis = 240 / speed;
+  return { dispFlow, dispWig, slope, blur, dDis, bands, tint: LIQUID_TINTS[ctx.s("liquidGlow", "color", "cyan")] ?? LIQUID_TINTS.cyan! };
+}
+
+/* Contours of the picture as displayed. Reading SRC drew the contours of an
+   image the chain has already moved — with Slit Scan on, lines boiling where
+   the wave used to be. */
+const liquidGlow: Layer = {
+  key: "liquidGlow",
+  order: 13,
+  additive: true,
+  samplesTreated: true,
+  emit(ctx: LayerContext): Emission {
+    const { dispFlow, dispWig, slope, blur, dDis, bands, tint } = planLiquidGlow(ctx);
+    /* N evenly spaced posterize steps produce N brightness bands, and a contour
+       appears at each boundary. */
+    const table = Array.from({ length: bands }, (_, i) => fx(i / (bands - 1), 3)).join(" ");
+
+    /* The lines are displaced twice — a static warp (Flow) and an animated
+       one (Wiggle) — which keeps Flow, Wiggle and Speed independent axes.
+
+       Everything up to the static warp is its own filter, lgStat, on a
+       promoted element, and the animated one reads it as SourceGraphic. This
+       used to be one filter on the belief that the browser caches what sits
+       above the animation in a graph. It does not: an animated filter re-runs
+       its whole graph every SMIL tick, and here the graph's input is #srcTF —
+       the treated picture with Mirror's reflections, Block Corrupt and
+       Halftone in it — so every tick repainted all of that and extracted its
+       contours again. That was 54 ms a frame on its own on a retina Extreme
+       token. A promoted child is rasterised once and kept, and a filter on
+       its parent reads that raster: the same frame is now the cost of the
+       wiggle, and the picture is identical. The child's will-change is the
+       cache; without it nothing is saved. */
+    const region = `x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB"`;
+    const defs = `<filter id="lgStat" ${region}>` +
+      `<feComponentTransfer in="SourceGraphic" result="post">` +
+      `<feFuncR type="discrete" tableValues="${table}"/>` +
+      `<feFuncG type="discrete" tableValues="${table}"/>` +
+      `<feFuncB type="discrete" tableValues="${table}"/></feComponentTransfer>` +
+      `<feConvolveMatrix in="post" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgeRaw"/>` +
+      `<feColorMatrix in="edgeRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="edgeA"/>` +
+      `<feComponentTransfer in="edgeA" result="edgeMask"><feFuncA type="linear" slope="${fx(slope)}" intercept="0"/></feComponentTransfer>` +
+      `<feFlood flood-color="${tint}" result="tint"/>` +
+      `<feComposite in="tint" in2="edgeMask" operator="in" result="lines"/>` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="1" seed="9" result="disStat"/>` +
+      `<feDisplacementMap in="lines" in2="disStat" scale="${fx(dispFlow, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesBase"/></filter>` +
+      `<filter id="liquidGlow" ${region}>` +
+      /* baseFrequency, not seed. A turbulence seed is an integer that selects a
+         whole uncorrelated noise field, so "interpolating" it does nothing
+         between crossings and then swaps the field entirely: stepped through
+         real frames this held perfectly still and then teleported ~40% of the
+         picture, twelve times a second. That is what read as glitching.
+         Frequency IS continuous, so the field churns smoothly — the same boil
+         the seed sweep was reaching for, at a steady ~4% of pixels per frame.
+         Three values rather than two so it eases back rather than snapping at
+         the loop point. */
+      `<feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="1" seed="1" result="disAnim">` +
+      `<animate attributeName="baseFrequency" values="0.014 0.02;0.0165 0.0235;0.014 0.02" dur="${fx(dDis, 1)}s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
+      `<feDisplacementMap in="SourceGraphic" in2="disAnim" scale="${fx(dispWig, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesWarp"/>` +
+      `<feGaussianBlur in="linesWarp" stdDeviation="${fx(blur)}" result="linesBlur"/>` +
+      `<feMerge><feMergeNode in="linesBlur"/><feMergeNode in="linesWarp"/></feMerge></filter>`;
+
+    return {
+      defs,
+      overlay: `\n  <g data-l="liquidGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><g filter="url(#liquidGlow)"><g style="will-change:transform"><use href="${ctx.srcFull}" filter="url(#lgStat)"/></g></g></g>`,
+    };
+  },
+};
+
+/** Glow / Bloom's blur radius, threshold and the two passes' opacities
+ *  BEFORE the additive share, which the caller applies. */
+export function planGlowBloom(ctx: PlanContext): { r: number; op: number; opSharp: number; tNorm: number } {
+  const { scale } = ctx;
+  const r = ctx.n("glowBloom", "radius", 15) * scale * 0.5;
+  const intPct = ctx.n("glowBloom", "intensity", 60) / 100;
+  const op = Math.min(1, intPct * 1.4);
+  const opSharp = Math.min(1, intPct * 0.7);
+  const tNorm = ctx.n("glowBloom", "threshold", 80) / 255;
+  return { r, op, opSharp, tNorm };
+}
+
+const glowBloom: Layer = {
+  key: "glowBloom",
+  /* Order 15: last, so the bloom screens over every overlay rather than being
+     buried beneath the melt drips, streams and staircase bars. */
+  order: 15,
+  additive: true,
+  /* The bloom is luminance-gated, so it has to gate on the luminance that is
+     actually on screen. It still cannot reach the overlays painted above the
+     base picture — that would need the composited frame as a filter input, and
+     a filter cannot be handed a second image — but blooming the treated
+     picture is the closest thing available, and blooming SRC was not even
+     that: with Slit Scan on, the halo sat where the highlights were before the
+     wave moved. */
+  samplesTreated: true,
+  emit(ctx: LayerContext): Emission {
+    const plan = planGlowBloom(ctx);
+    const { r, tNorm } = plan;
+    const op = plan.op * ctx.additive;
+    const opSharp = plan.opSharp * ctx.additive;
+
+    /* Luminance-gated bloom that keeps the ORIGINAL RGB of bright pixels, with
+       only the alpha thresholded by brightness. Per-channel clipping is what
+       used to shift saturated colours — pink drips came out red — so it is
+       avoided here. */
+    const lumaMask =
+      `<feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 ${fx(-tNorm, 3)}" result="m"/>` +
+      `<feComponentTransfer in="m" result="mask"><feFuncA type="linear" slope="8" intercept="0"/></feComponentTransfer>` +
+      `<feComposite in="SourceGraphic" in2="mask" operator="in" result="bright"/>`;
+
+    const defs =
+      /* Frame-sized, like the look filters: the halo past the edge is never
+         shown, and what lights the inside is inside. */
+      `<filter id="glowFilter" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">` +
+      `${lumaMask}<feGaussianBlur in="bright" stdDeviation="${fx(r)}"/></filter>` +
+      `<filter id="glowFilterSharp" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">` +
+      `${lumaMask}<feGaussianBlur in="bright" stdDeviation="${fx(r * 0.4)}"/></filter>`;
+
+    return {
+      defs,
+      overlay:
+        /* One newline for the emission, not one per element: the second <use>
+           runs on so the markup matches the contract byte for byte and the
+           differential harness can see this layer at all. */
+        `\n  <use href="${ctx.src}" style="mix-blend-mode:screen" filter="url(#glowFilter)" opacity="${fx(op)}"/>` +
+        `<use href="${ctx.src}" style="mix-blend-mode:screen" filter="url(#glowFilterSharp)" opacity="${fx(opSharp)}"/>`,
+    };
+  },
+};
+
+export { ix };
+export default [liquidGlow, glowBloom];

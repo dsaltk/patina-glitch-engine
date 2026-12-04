@@ -1,0 +1,5 @@
+*.tsbuildinfo
+.DS_Store
+node_modules/
+preview/
+spike/format/out/

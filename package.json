@@ -1,0 +1,50 @@
+{
+  "name": "@dsaltk/patina-glitch",
+  "version": "0.1.0",
+  "description": "Deterministic SVG glitch engine. One recipe, rendered identically by TypeScript and Solidity.",
+  "license": "UNLICENSED",
+  "private": false,
+  "type": "module",
+  "files": [
+    "dist",
+    "presets",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./svg": {
+      "types": "./dist/svg/index.d.ts",
+      "import": "./dist/svg/index.js"
+    },
+    "./labels": {
+      "types": "./dist/core/labels.d.ts",
+      "import": "./dist/core/labels.js"
+    },
+    "./presets/*": "./presets/*"
+  },
+  "scripts": {
+    "codegen": "node scripts/codegen.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "prepare": "npm run codegen && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.0",
+    "esbuild": "^0.25.0",
+    "playwright": "^1.62.1",
+    "sharp": "^0.35.3",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
