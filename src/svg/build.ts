@@ -236,7 +236,7 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
   }
   const mainFilter = hasChain ? ' filter="url(#glitchMain)"' : "";
 
-  /* Melt / Drip, Melt Streams and Staircase paint their own copies of the
+  /* Melt / Drip and Staircase paint their own copies of the
      source, so without this they miss the channel split and colour slopes the
      base image gets and read as a different photograph laid over it. Baking
      both into one shared filter is cheaper than instancing three channel layers
@@ -291,7 +291,7 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
   /* Emitted for the melt family, and also when the treated-picture gate below
      goes lite — the gate then carries this look, and without the def it would
      silently drop the channel split from every mask. */
-  const laneNeeded = ["meltDrip", "meltStreams", "staircase", "mapCollage"].some(on) ||
+  const laneNeeded = ["meltDrip", "staircase", "mapCollage"].some(on) ||
     (chainParts.length >= 2 && LAYERS.some((l) => l.samplesTreated === true && on(l.key)));
   if (lanePrims !== "" && laneNeeded) {
     defs += `<filter id="laneLook" x="-12%" y="-10%" width="124%" height="120%" color-interpolation-filters="sRGB">${lanePrims}</filter>`;

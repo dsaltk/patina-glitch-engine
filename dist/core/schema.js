@@ -29,7 +29,7 @@ export const EFFECTS = [
         ] },
     { key: "crtStatic", params: [
             { key: "opacity", type: "range", min: 5, max: 100, value: 90 },
-            { key: "pitch", type: "range", min: 3, max: 14, value: 6 },
+            { key: "pitch", type: "range", min: 3, max: 6, value: 6 },
             { key: "glow", type: "range", min: 0, max: 100, value: 65 },
             { key: "shift", type: "range", min: 0, max: 100, value: 30 },
             { key: "static", type: "range", min: 0, max: 8, value: 4 },
@@ -67,7 +67,7 @@ export const EFFECTS = [
         ] },
     { key: "halftoneRegions", params: [
             { key: "regionCount", type: "range", min: 1, max: 20, value: 5 },
-            { key: "dotSize", type: "range", min: 3, max: 80, value: 10 },
+            { key: "dotSize", type: "range", min: 3, max: 12, value: 10 },
             { key: "coverage", type: "range", min: 5, max: 100, value: 40 },
         ] },
     { key: "byteBend", params: [
@@ -77,7 +77,7 @@ export const EFFECTS = [
             { key: "direction", type: "select", value: "down", options: ["none", "down", "up", "left", "right", "diagonal-down", "diagonal-up"] },
         ] },
     { key: "meltDrip", params: [
-            { key: "intensity", type: "range", min: 1, max: 100, value: 50 },
+            { key: "intensity", type: "range", min: 1, max: 150, value: 50 },
             { key: "columns", type: "range", min: 3, max: 60, value: 15 },
             { key: "dripLength", type: "range", min: 5, max: 100, value: 50 },
             { key: "speed", type: "range", min: 1, max: 100, value: 50 },
@@ -90,13 +90,6 @@ export const EFFECTS = [
             { key: "dots", type: "range", min: 0, max: 100, value: 45 },
             { key: "focus", type: "range", min: 0, max: 300, value: 55 },
             { key: "color", type: "select", value: "cyan", options: ["cyan", "white", "green", "blue", "image"] },
-        ] },
-    { key: "meltStreams", params: [
-            { key: "streak", type: "range", min: 5, max: 100, value: 55 },
-            { key: "bands", type: "range", min: 6, max: 60, value: 24 },
-            { key: "coverage", type: "range", min: 10, max: 100, value: 45 },
-            { key: "speed", type: "range", min: 1, max: 100, value: 50 },
-            { key: "seed", type: "range", min: 1, max: 99, value: 42 },
         ] },
     { key: "mapCollage", params: [
             { key: "blockSize", type: "range", min: 10, max: 80, value: 40 },

@@ -99,14 +99,6 @@ export const LABELS = {
         "focus": { label: "Focus" },
         "color": { label: "Color", options: { "cyan": "Cyan", "white": "White", "green": "Green", "blue": "Blue", "image": "Image" } },
     },
-    "meltStreams": {
-        label: "Melt Streams",
-        "streak": { label: "Streak" },
-        "bands": { label: "Bands" },
-        "coverage": { label: "Coverage" },
-        "speed": { label: "Speed" },
-        "seed": { label: "Seed" },
-    },
     "mapCollage": {
         label: "Map Collage",
         "blockSize": { label: "Block Size" },

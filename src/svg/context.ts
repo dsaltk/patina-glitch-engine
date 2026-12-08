@@ -86,7 +86,7 @@ export interface LayerContext extends PlanContext {
    *  only — for layers that instantiate their look once per lane or block.
    *
    *  `layerLook` carries the full chain, and a filter is re-evaluated per
-   *  element that references it: Melt Streams alone instantiates its look up
+   *  element that references it: Melt / Drip alone instantiates its look up
    *  to 80 times, which at an Extreme preset meant 80 copies of a ~400
    *  primitive graph and 13-second frames — the browser presents that as a
    *  hang. Mirror keeps `layerLook` (one instance, and the fold is where a
@@ -276,7 +276,7 @@ export const CRT_SLOT = "<!--crtSlot-->";
 
 /** Token the CRT layer leaves just AFTER its group, where every order-1/2
  *  layer but Mirror is painted when the tube is on: Frequency Mod first (see
- *  CRT_SCREEN), then in registry order Melt / Drip, Melt Streams, Block
+ *  CRT_SCREEN), then in registry order Melt / Drip, Block
  *  Corrupt, Data Mosh, VHS, Halftone, Edge Glow.
  *
  *  They used to go into CRT_SLOT, which saved them from being erased (the

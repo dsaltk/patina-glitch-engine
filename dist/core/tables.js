@@ -22,7 +22,6 @@ export const CHANCE = {
     "byteBend": [0, 40, 55, 70],
     "meltDrip": [35, 45, 55, 60],
     "freqMod": [0, 20, 25, 60],
-    "meltStreams": [10, 20, 35, 60],
     "mapCollage": [0, 0, 5, 45],
     "liquidFlow": [15, 22, 35, 45],
     "staircase": [0, 40, 35, 55],
@@ -56,7 +55,7 @@ export const RANGES = {
     },
     "crtStatic": {
         "opacity": [[20, 60], [20, 60], [75, 95], [85, 100]],
-        "pitch": [[3, 6], [4, 7], [3, 8], [3, 10]],
+        "pitch": [[3, 6], [4, 6], [3, 6], [3, 6]],
         "glow": [[40, 60], [50, 70], [60, 80], [65, 95]],
         "shift": [[10, 25], [20, 40], [30, 55], [40, 75]],
         "static": [[1, 3], [2, 4], [3, 6], [4, 8]],
@@ -92,7 +91,7 @@ export const RANGES = {
     },
     "halftoneRegions": {
         "regionCount": [[1, 2], [2, 5], [4, 9], [7, 15]],
-        "dotSize": [[4, 8], [6, 14], [12, 28], [30, 70]],
+        "dotSize": [[4, 7], [6, 9], [8, 11], [10, 12]],
         "coverage": [[10, 20], [20, 35], [35, 60], [60, 100]],
     },
     "byteBend": {
@@ -101,7 +100,7 @@ export const RANGES = {
         "diagonal": [[15, 30], [20, 40], [35, 60], [60, 100]],
     },
     "meltDrip": {
-        "intensity": [[15, 30], [25, 45], [45, 70], [50, 85]],
+        "intensity": [[20, 45], [40, 70], [70, 110], [90, 150]],
         "columns": [[44, 60], [30, 60], [15, 35], [20, 50]],
         "dripLength": [[7, 30], [25, 45], [45, 70], [50, 85]],
         "speed": [[35, 65], [35, 65], [35, 65], [35, 65]],
@@ -112,13 +111,6 @@ export const RANGES = {
         "amp": [[0, 0], [5, 50], [20, 60], [60, 100]],
         "dots": [[0, 0], [30, 60], [65, 80], [40, 80]],
         "focus": [[0, 0], [0, 50], [60, 150], [0, 60]],
-    },
-    "meltStreams": {
-        "streak": [[0, 0], [35, 55], [55, 75], [80, 100]],
-        "bands": [[44, 60], [47, 60], [40, 60], [30, 60]],
-        "coverage": [[20, 40], [30, 55], [45, 65], [70, 100]],
-        "speed": [[30, 65], [30, 65], [30, 65], [30, 65]],
-        "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
     },
     "mapCollage": {
         "blockSize": [[45, 65], [10, 20], [10, 40], [10, 25]],
@@ -229,7 +221,6 @@ export const PRIORITY = {
     "byteBend": 15,
     "meltDrip": 9,
     "freqMod": 1,
-    "meltStreams": 8,
     "mapCollage": 4,
     "liquidFlow": 6,
     "staircase": 11,
@@ -252,24 +243,19 @@ export const CONFLICTS = [
     ["pixelDistortion", "blockCorrupt", "SMH"],
     ["pixelDistortion", "mirror", "SM"],
     ["pixelDistortion", "freqMod", "SMH"],
-    ["pixelDistortion", "meltStreams", "SMH"],
     ["pixelDistortion", "mapCollage", "SMH"],
     ["blockCorrupt", "byteBend", "SM"],
     ["blockCorrupt", "meltDrip", "SM"],
     ["blockCorrupt", "freqMod", "SMH"],
-    ["blockCorrupt", "meltStreams", "S"],
     ["blockCorrupt", "liquidFlow", "S"],
-    ["mirror", "meltStreams", "SM"],
     ["halftoneRegions", "byteBend", "S"],
     ["halftoneRegions", "meltDrip", "S"],
     ["halftoneRegions", "freqMod", "S"],
     ["halftoneRegions", "dotScreen", "SMH"],
-    ["byteBend", "meltStreams", "SMH"],
     ["byteBend", "mapCollage", "SM"],
     ["byteBend", "staircase", "SM"],
     ["meltDrip", "mapCollage", "SMH"],
     ["meltDrip", "staircase", "SMH"],
-    ["freqMod", "meltStreams", "SMH"],
     ["freqMod", "mapCollage", "SMH"],
     ["freqMod", "liquidFlow", "S"],
     ["freqMod", "staircase", "SMH"],
@@ -277,16 +263,13 @@ export const CONFLICTS = [
     ["freqMod", "displacementMap", "SM"],
     ["freqMod", "edgeGlow", "M"],
     ["freqMod", "dotScreen", "SM"],
-    ["meltStreams", "mapCollage", "SM"],
-    ["meltStreams", "liquidFlow", "SM"],
-    ["meltStreams", "displacementMap", "SM"],
     ["mapCollage", "liquidFlow", "SMH"],
     ["staircase", "liquidGlow", "SM"],
 ];
 /** Levels at which an effect, once on, takes the whole preset for itself. */
 export const SOLO = {};
 /** Effects that destroy the subject's shape rather than just treating it. */
-export const BREAKS_SHAPE = ["slitScan", "dataMosh", "pixelDistortion", "blockCorrupt", "mirror", "byteBend", "meltDrip", "freqMod", "meltStreams", "mapCollage", "staircase", "pixelate", "displacementMap"];
+export const BREAKS_SHAPE = ["slitScan", "dataMosh", "pixelDistortion", "blockCorrupt", "mirror", "byteBend", "meltDrip", "freqMod", "mapCollage", "staircase", "pixelate", "displacementMap"];
 /** Effects that must not be the only shape-breaker on, at the levels listed. */
 export const WANTS_COMPANY = {
     "meltDrip": "H",
@@ -299,7 +282,7 @@ export const ONLY_BREAKER = {
 export const COMPANIONS = [
     { key: "liquidGlow", levels: "S", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom"] },
     { key: "liquidGlow", levels: "M", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "meltDrip", "byteBend"] },
-    { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "byteBend", "staircase", "meltDrip", "meltStreams", "pixelDistortion"] },
+    { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "byteBend", "staircase", "meltDrip", "pixelDistortion"] },
     { key: "mapCollage", levels: "SMH", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "pixelDistortion"] },
     { key: "pixelDistortion", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage"] },
     { key: "pixelDistortion", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "liquidGlow"] },

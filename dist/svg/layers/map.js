@@ -185,7 +185,13 @@ export function planMapCollage(ctx) {
  * flat, Stretch how many streak. Three of
  * them flick to a second source on a slow discrete cycle.
  *
- * SEAMS. A faint hairline at every tile edge, over everything.
+ * THE GRID. A few survey lines on tile edges, drawn inside the flat-tile
+ * filter and kept to the flat tiles, so the subject cuts them the way it cuts
+ * the reference's grid. Each line is broken: a handful of segments, each
+ * nudged a unit or two off the line, some dropped, some heavier, a tick at
+ * a few joins. It replaced a hairline at EVERY tile edge — a flat grey
+ * graph-paper grid over everything, which read as an overlay rather than a
+ * map being rebuilt.
  *
  * The band's tiles go under ONE colour look rather than one each: the look
  * is per pixel and commutes with the translations, and a filter per tile is
@@ -202,6 +208,70 @@ function mcRand(seed) {
         s = (s * 16807 + 7) % 2147483647;
         return Math.floor((s * n) / 2147483647);
     };
+}
+/** The broken survey grid, as feFlood strips merged into `mgL`.
+ *
+ *  Lines sit on tile edges, every `step` tiles, with `step` stretched so
+ *  there are never more than six in a direction: the reference's grid is a
+ *  few long lines, not graph paper, and every strip is markup the contract
+ *  writes too. Each line is cut into 3-5 segments of uneven length; a
+ *  segment may be dropped (a gap), jogged up to two units off the line,
+ *  drawn two units heavy, and may carry a short tick across the line at its
+ *  start. Six draws per segment whatever it does, so the stream never
+ *  depends on a branch. Its own generator, so the band never moves.
+ *
+ *  Integer throughout, and no division of a negative: the jog is centred as
+ *  `g(5) * u - 2u`. */
+function mapGrid(C, cols, rows, seed) {
+    const g = mcRand(seed * 613 + 29);
+    const u = 1 + Math.floor(C / 24);
+    let fl = "", merge = "", n = 0;
+    const strip = (x, y, w, h, op) => {
+        fl += `<feFlood x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}" flood-color="#eaf1ff" flood-opacity="${fxDiv(op, 100)}" result="mg${n}"/>`;
+        merge += `<feMergeNode in="mg${n}"/>`;
+        n++;
+    };
+    for (let dir = 0; dir < 2; dir++) {
+        const cells = dir === 0 ? rows : cols; // lines across this many
+        const along = (dir === 0 ? cols : rows) * C; // each line this long
+        let step = 3 + g(3);
+        if (step < Math.floor((cells + 5) / 6))
+            step = Math.floor((cells + 5) / 6);
+        for (let at = 1 + g(step); at < cells; at += step) {
+            const segs = 3 + g(3);
+            let p = 0;
+            for (let k = 0; k < segs; k++) {
+                let len = Math.floor((along * (60 + g(80))) / (100 * segs));
+                if (k === segs - 1 || p + len > along)
+                    len = along - p;
+                const drop = g(100) < 20;
+                const jog = g(5) * u - 2 * u;
+                const w = g(100) < 25 ? 2 * u : u;
+                const op = 60 + g(3) * 15;
+                const tick = g(100) < 30;
+                if (!drop && len > 0) {
+                    const o = at * C + jog;
+                    if (dir === 0)
+                        strip(p, o, len, w, op);
+                    else
+                        strip(o, p, w, len, op);
+                    if (tick) {
+                        const t = Math.floor(C / 3);
+                        if (dir === 0)
+                            strip(p, at * C - Math.floor(t / 2), u, t, op);
+                        else
+                            strip(at * C - Math.floor(t / 2), p, t, u, op);
+                    }
+                }
+                p += len;
+            }
+        }
+    }
+    /* An empty grid still defines mgL, so the composite that reads it is
+       never dangling (a dangling in falls back to SourceGraphic). */
+    if (!n)
+        return `<feFlood flood-opacity="0" result="mgL"/>`;
+    return fl + `<feMerge result="mgL">${merge}</feMerge>`;
 }
 /** The shake's eight steps, in half display pixels. */
 const SHAKE_X = [0, 1, 0, -1, 0, 0, 1, -1];
@@ -242,9 +312,13 @@ function mapNew(ctx) {
            zero, so it read as flat: the grain alone, a white strip that widened
            with Block Size. It keeps the picture instead. */
         `<feComposite in="cG" in2="g" operator="in" result="cH"/>` +
-        `<feComposite in="cH" in2="cF" operator="in"/></filter>` +
-        `<pattern id="mcSeam" patternUnits="userSpaceOnUse" width="${ix(C)}" height="${ix(C)}">` +
-        `<rect width="${ix(C)}" height="1" fill="#fff"/><rect width="1" height="${ix(C)}" fill="#fff"/></pattern>`;
+        `<feComposite in="cH" in2="cF" operator="in" result="fO"/>` +
+        mapGrid(C, cols, rows, seed) +
+        /* The lines only where the frame went flat: over the subject they would
+           be a sheet of glass in front of the picture, which is the look this
+           replaced. */
+        `<feComposite in="mgL" in2="fO" operator="in" result="mgG"/>` +
+        `<feMerge><feMergeNode in="fO"/><feMergeNode in="mgG"/></feMerge></filter>`;
     /* The band: two rows in the middle third. */
     const rb = Math.floor(((rows - 1) * (33 + nx(34))) / 100);
     let band = "", alts = "", paint = "";
@@ -314,8 +388,7 @@ function mapNew(ctx) {
     }
     if (band)
         defs += `<g id="${bId}"${bandLook}>${band}</g>` + (alts ? `<g id="${aId}"${bandLook}>${alts}</g>` : "");
-    const overlay = `<g opacity="${fxDiv(100, 100)}"><use href="${ctx.srcFull}" filter="url(#mcFlat)"/>` + paint + `</g>` +
-        `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#mcSeam)" opacity="${fxDiv(2200, 10000)}"/>`;
+    const overlay = `<g opacity="${fxDiv(100, 100)}"><use href="${ctx.srcFull}" filter="url(#mcFlat)"/>` + paint + `</g>`;
     return { defs, overlay };
 }
 const mapCollage = {
@@ -340,7 +413,7 @@ const mapCollage = {
                 /* will-change, as the melt family carries. Without it these tiles are
                    not promoted, and Blink re-rasters them on the main thread every
                    frame: six pieces on a gallery page ran at 30 fps with Map Collage
-                   alone and 120 with Map Collage AND Melt Streams — MORE work and 72
+                   alone and 120 with Map Collage AND (the old) Melt Streams — MORE work and 72
                    filtered instances against 26, because melt's promoted lanes moved
                    the whole document onto the composited path and carried map along.
                    That inversion is what makes the pair look like the culprit when

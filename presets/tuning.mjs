@@ -55,7 +55,7 @@ export const COMPANIONS = [
      with Liquid Glow at S and M outright. */
   { key: "liquidGlow", levels: "S", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom"] },
   { key: "liquidGlow", levels: "M", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "meltDrip", "byteBend"] },
-  { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "byteBend", "staircase", "meltDrip", "meltStreams", "pixelDistortion"] },
+  { key: "liquidGlow", levels: "H", allow: ["crtStatic", "scanLines", "rgbShift", "colorChannel", "liquidFlow", "dotScreen", "noiseMask", "glowBloom", "displacementMap", "byteBend", "staircase", "meltDrip", "pixelDistortion"] },
   { key: "mapCollage", levels: "SMH", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "pixelDistortion"] },
   { key: "pixelDistortion", levels: "SM", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage"] },
   { key: "pixelDistortion", levels: "H", allow: ["colorChannel", "crtStatic", "scanLines", "glowBloom", "vhsTracking", "rgbShift", "mapCollage", "liquidGlow"] },

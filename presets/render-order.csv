@@ -1,7 +1,6 @@
 #,Layer,Effect Key,Notes
 1,Mirror,mirror,"First painted. Swaps a slab of the picture for its reflection rather than adding to it, so it is also part of the treated-picture gate (#srcT) that masks are cut from. With CRT Static on it is the one order-1/2 layer rebuilt INSIDE the tube (TUBE_INNER)."
 1,Melt / Drip,meltDrip,"Order 1, behind Frequency Mod. Its copies of the picture carry the look inside the clip, so a strip has no coloured rim. With CRT Static on: painted OVER the tube in its own CRT skin — the tube's dots printed onto it, its picture kept. Inside the tube its strips washed into the picture around them."
-1,Melt Streams,meltStreams,"As Melt / Drip: order 1; with CRT Static on, over the tube in its own CRT skin."
 2,Treatment chain,—,"Channel Shift and Channel Corruption (the colour look), Displacement Map, Pixel Distortion, Byte Bend, Slit Scan: filters on the picture itself, chained CHAIN_IN to CHAIN_OUT. Every copy of the picture a layer paints carries it, and CRT Static redraws the picture through it."
 2,Block Corrupt,blockCorrupt,Adds damage. With CRT Static on: over the tube in its own CRT skin (it all but vanished inside the tube).
 2,Data Mosh,dataMosh,Adds damage. With CRT Static on: over the tube in its own CRT skin.

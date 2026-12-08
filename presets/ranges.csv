@@ -10,7 +10,7 @@ Scan Lines,scanLines,Spacing,spacing,2,20,4,12,18,10,16,6,10,3,5,yes,Lower = den
 Scan Lines,scanLines,Opacity,opacity,10,100,40,10,18,15,25,25,40,45,65,yes,
 Scan Lines,scanLines,Thickness,thickness,1,10,1,1,1,1,1,1,2,2,3,yes,
 CRT Static,crtStatic,Opacity,opacity,5,100,90,20,60,20,60,75,95,85,100,yes,
-CRT Static,crtStatic,Dot Size,pitch,3,14,6,3,6,4,7,3,8,3,10,yes,Phosphor triad pitch
+CRT Static,crtStatic,Dot Size,pitch,3,6,6,3,6,4,6,3,6,3,6,yes,Phosphor triad pitch; capped at 6
 CRT Static,crtStatic,Glow,glow,0,100,65,40,60,50,70,60,80,65,95,yes,
 CRT Static,crtStatic,RGB Shift,shift,0,100,30,10,25,20,40,30,55,40,75,yes,
 CRT Static,crtStatic,Static,static,0,8,4,1,3,2,4,3,6,4,8,yes,
@@ -32,12 +32,12 @@ VHS Tracking,vhsTracking,Intensity,intensity,1,100,40,12,24,15,30,25,50,60,100,y
 VHS Tracking,vhsTracking,Bands,bands,1,15,4,1,3,1,3,2,5,6,15,yes,
 VHS Tracking,vhsTracking,Color Bleed,bleed,0,100,50,12,26,15,30,25,50,60,100,yes,
 Halftone Regions,halftoneRegions,Regions,regionCount,1,20,5,1,2,2,5,4,9,7,15,yes,
-Halftone Regions,halftoneRegions,Dot Size,dotSize,3,80,10,4,8,6,14,12,28,30,70,yes,
+Halftone Regions,halftoneRegions,Dot Size,dotSize,3,12,10,4,7,6,9,8,11,10,12,yes,"Capped at 12: past that the dots read as plain SVG circles, not a screen"
 Halftone Regions,halftoneRegions,Coverage,coverage,5,100,40,10,20,20,35,35,60,60,100,yes,
 Byte Bend,byteBend,Intensity,intensity,1,100,40,8,18,10,30,30,50,70,100,yes,Low (10-30) at Medium; stronger from Hard up
 Byte Bend,byteBend,Chunk Size,chunkSize,1,50,15,3,8,5,12,10,20,25,50,yes,
 Byte Bend,byteBend,Diagonal,diagonal,0,100,50,15,30,20,40,35,60,60,100,yes,
-Melt / Drip,meltDrip,Intensity,intensity,1,100,50,15,30,25,45,45,70,50,85,yes,
+Melt / Drip,meltDrip,Intensity,intensity,1,150,50,20,45,40,70,70,110,90,150,yes,"Lane count; up to 150 (8 Dec). Capped at 120 lanes"
 Melt / Drip,meltDrip,Columns,columns,3,60,15,44,60,30,60,15,35,20,50,yes,
 Melt / Drip,meltDrip,Drip Length,dripLength,5,100,50,7,30,25,45,45,70,50,85,yes,
 Melt / Drip,meltDrip,Speed,speed,1,100,50,35,65,35,65,35,65,35,65,yes,Level-independent today
@@ -46,11 +46,6 @@ Frequency Mod,freqMod,Line Gap,pitch,2,16,5,,,2,5,3,6,2,5,yes,Lower = more lines
 Frequency Mod,freqMod,Wave Height,amp,5,100,55,0,0,5,50,20,60,60,100,yes,Ignored in Scan mode
 Frequency Mod,freqMod,Dotting,dots,0,100,45,0,0,30,60,65,80,40,80,yes,Hard sits high — heavy dotting
 Frequency Mod,freqMod,Focus,focus,0,300,55,0,0,0,50,60,150,0,60,yes,Level-independent today; higher = tighter centre
-Melt Streams,meltStreams,Streak,streak,5,100,55,0,0,35,55,55,75,80,100,yes,
-Melt Streams,meltStreams,Bands,bands,6,60,24,44,60,47,60,40,60,30,60,yes,
-Melt Streams,meltStreams,Coverage,coverage,10,100,45,20,40,30,55,45,65,70,100,yes,How much of the frame gets melt regions
-Melt Streams,meltStreams,Speed,speed,1,100,50,30,65,30,65,30,65,30,65,yes,Level-independent today; lower = slower
-Melt Streams,meltStreams,Seed,seed,1,99,42,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
 Map Collage,mapCollage,Block Size,blockSize,10,80,40,45,65,10,20,10,40,10,25,yes,Lower = smaller tiles = busier
 Map Collage,mapCollage,Shuffle,shuffle,5,100,55,15,30,30,50,45,70,80,100,yes,
 Map Collage,mapCollage,Stretch,stretch,0,100,40,10,25,20,40,30,60,70,100,yes,
@@ -92,4 +87,4 @@ Glow / Bloom,glowBloom,Radius,radius,1,50,15,4,8,6,12,10,20,15,35,yes,
 Glow / Bloom,glowBloom,Threshold,threshold,0,255,80,140,200,110,170,70,130,40,90,yes,Lower = more pixels bloom
 Blue Screen,blueScreen,Threshold,threshold,5,95,40,,,30,45,35,55,25,65,yes,Where the picture splits; Extreme roams widest
 Strobe,strobe,Depth,depth,10,55,55,,,55,55,55,55,55,55,yes,"How dark the black frames go: 55 at most, so the piece always shows through them"
-Strobe,strobe,Boil,boil,0,12,4,,,3,3,3,4,4,6,yes,"How much of the picture re-forms each time it comes back: black patches grown out of the darks"
+Strobe,strobe,Boil,boil,0,12,4,,,3,3,3,4,4,6,yes,How much of the picture re-forms each time it comes back: black patches grown out of the darks

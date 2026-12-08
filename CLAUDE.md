@@ -28,7 +28,7 @@ of bytecode?
 
 **3. This package and `patina-contracts` must render the same thing.** Proven by
 `patina-contracts/test/Differential.t.sol` over 1000 vectors — same effects, same
-117 parameters, same PRNG draw count.
+104 parameters, same PRNG draw count.
 
 **4. `patina-glitch-tool` and `patina-website` consume this package.** They never hold
 effect logic. Both once did; the fork was 2,900 lines and already drifting.

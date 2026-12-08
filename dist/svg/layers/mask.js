@@ -6,7 +6,7 @@
  * centred on the threshold, which turns a smooth luminance ramp into a
  * near-binary mask without needing per-pixel analysis.
  */
-import { fx, ix, esc, clamp } from "../fmt.js";
+import { fx, fxDiv, ix, esc, clamp } from "../fmt.js";
 import { SRC, SRC_GEO } from "../context.js";
 /**
  * A steep linear transfer either side of `cut`, giving a near-binary mask.
@@ -39,10 +39,13 @@ export function planNoiseMask(ctx) {
        `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
        here at grain 60 — so the two were emitting visibly different grain. */
     const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
-    /* Opaque, by request. This was 0.6 + amount*0.4, so at low amounts the
-       picture showed through the wash and the layer read as a tint rather than
-       a replacement. Noise Mask REPLACES the region it selects. */
-    const darkOp = 1;
+    /* The wash, in hundredths: 0.6 + amount * 0.4, so the picture shows
+       through it and the grain reads over it. It was briefly opaque here
+       ("Noise Mask replaces the region") while the contract kept this formula;
+       compared side by side (8 Dec) the translucent one was chosen, so the
+       engine came back to the contract. Integer, floored like the contract's
+       `60 + amount * 40 / 100`. */
+    const darkOp = 60 + Math.floor((Math.round(ctx.n("noiseMask", "amount", 70)) * 40) / 100);
     const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
     /* Speckle coverage tracks amount: a lower centre lets more noise through.
      *
@@ -53,7 +56,14 @@ export function planNoiseMask(ctx) {
     const amt = ctx.n("noiseMask", "amount", 70);
     const aIntH = -Math.floor((8400 - 42 * amt) / 10);
     const c = ctx.s("noiseMask", "color", "mono");
-    const color = NOISE_COLORS[c] !== undefined ? c : "mono";
+    let color = NOISE_COLORS[c] !== undefined ? c : "mono";
+    /* Acid Green is a BRIGHT-target colour only (8 Dec, by request): over the
+       shadows its green ground read as a stain, not grain. A dark target asking
+       for it gets Mono. Tokens never roll the dark target (options.csv), so
+       this only reaches what the tool lets you pick; the contract mirrors it
+       anyway so the two can never disagree. */
+    if (targetDark && color === "acid")
+        color = "mono";
     return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH, color };
 }
 const noiseMask = {
@@ -125,7 +135,7 @@ const noiseMask = {
             boost +
             `<feComposite in="boosted" in2="spk" operator="in"/></filter>`;
         const overlay = `\n  <g data-l="noiseMask" mask="url(#nmMask)">` +
-            `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${tint ? tint.ground : "#08080c"}" opacity="${fx(darkOp)}"/>` +
+            `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${tint ? tint.ground : "#08080c"}" opacity="${fxDiv(darkOp, 100)}"/>` +
             /* srcFull, not src: the grain is coloured FROM the picture, and this
                  paints last — over everything beneath, including Block Corrupt, Data Mosh and Halftone. Reading
                  the lean gate meant it laid a grainy copy of the plain picture over all

@@ -106,7 +106,7 @@ export const FREQ_TINT = {
 export const CRT_SLOT = "<!--crtSlot-->";
 /** Token the CRT layer leaves just AFTER its group, where every order-1/2
  *  layer but Mirror is painted when the tube is on: Frequency Mod first (see
- *  CRT_SCREEN), then in registry order Melt / Drip, Melt Streams, Block
+ *  CRT_SCREEN), then in registry order Melt / Drip, Block
  *  Corrupt, Data Mosh, VHS, Halftone, Edge Glow.
  *
  *  They used to go into CRT_SLOT, which saved them from being erased (the

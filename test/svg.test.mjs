@@ -471,7 +471,7 @@ test("the treated source is defined exactly when a layer declares it", () => {
 });
 
 test("a layer painting its own copy of the picture carries the treatment", () => {
-  /* Mirror, Melt / Drip, Melt Streams and Staircase all draw the source again
+  /* Mirror, Melt / Drip and Staircase all draw the source again
      rather than filtering what is beneath. Without the look they paint an
      untreated photograph over a treated one: with Slit Scan on, one side of
      Mirror's fold had the wave and the other did not.

@@ -8,7 +8,7 @@
  *   node scripts/preview.mjs                      one token, six transfer counts
  *   node scripts/preview.mjs --token 12           a specific piece
  *   node scripts/preview.mjs --grid               many tokens at one count
- *   node scripts/preview.mjs --effect meltStreams isolate a single layer
+ *   node scripts/preview.mjs --effect meltDrip   isolate a single layer
  *
  * Chromium is the reference renderer because it supports SMIL and the full
  * filter set. resvg is used as a second opinion — it ignores animation, so a

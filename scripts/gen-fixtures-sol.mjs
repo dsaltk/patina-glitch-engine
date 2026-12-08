@@ -10,7 +10,7 @@
  *   [1..4]   seed         uint32 BE
  *   [5..6]   draws        uint16 BE
  *   [7..10]  enabled      uint32 BE, bit i = effect i
- *   [11..]   params       117 x int16 BE, flat in schema order
+ *   [11..]   params       104 x int16 BE, flat in schema order
  *
  * Every parameter is included, not just those of enabled effects. A disabled
  * effect keeps its schema default in both implementations, so comparing all of

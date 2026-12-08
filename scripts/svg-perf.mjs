@@ -65,7 +65,7 @@ const PATCHES = {
   lanes: (s) => {
     let out = s.replaceAll('<g filter="url(#laneLook)"><use href="#srcImg"/></g>', '<use href="#srcImg"/>');
     const i = out.indexOf("</defs>");
-    return out.slice(0, i + 7) + out.slice(i + 7).replace(/(<g clip-path="url\(#(meltDrip|meltStreams|staircase|mapCollage)_[^"]*\)">[\s\S]*?)(?=\n  <g data-l|<g data-l|$)/g, (m) => m);
+    return out.slice(0, i + 7) + out.slice(i + 7).replace(/(<g clip-path="url\(#(meltDrip|staircase|mapCollage)_[^"]*\)">[\s\S]*?)(?=\n  <g data-l|<g data-l|$)/g, (m) => m);
   },
   /* One promoted layer per effect, and the lane look lifted from every
      lane onto that effect's layer: animation in one effect re-rasters only
@@ -93,7 +93,7 @@ const PATCHES = {
       if (runs.length && runs.at(-1).k === k) runs.at(-1).els.push(c);
       else runs.push({ k, els: [c] });
     }
-    const LANES = ["meltDrip", "meltStreams", "staircase", "mapCollage"];
+    const LANES = ["meltDrip", "staircase", "mapCollage"];
     for (const r of runs) {
       const wrap = doc.createElementNS(NS, "g");
       wrap.setAttribute("style", "will-change:transform");
