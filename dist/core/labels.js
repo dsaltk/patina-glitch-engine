@@ -89,6 +89,8 @@ export const LABELS = {
         "dripLength": { label: "Drip Length" },
         "speed": { label: "Speed" },
         "seed": { label: "Seed" },
+        "bands": { label: "Stream Bands" },
+        "coverage": { label: "Stream Coverage" },
     },
     "freqMod": {
         label: "Frequency Mod",

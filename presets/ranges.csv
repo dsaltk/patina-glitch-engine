@@ -37,11 +37,13 @@ Halftone Regions,halftoneRegions,Coverage,coverage,5,100,40,10,20,20,35,35,60,60
 Byte Bend,byteBend,Intensity,intensity,1,100,40,8,18,10,30,30,50,70,100,yes,Low (10-30) at Medium; stronger from Hard up
 Byte Bend,byteBend,Chunk Size,chunkSize,1,50,15,3,8,5,12,10,20,25,50,yes,
 Byte Bend,byteBend,Diagonal,diagonal,0,100,50,15,30,20,40,35,60,60,100,yes,
-Melt / Drip,meltDrip,Intensity,intensity,1,150,50,20,45,40,70,70,110,90,150,yes,"Lane count; up to 150 (8 Dec). Capped at 120 lanes"
+Melt / Drip,meltDrip,Intensity,intensity,1,100,50,15,30,25,45,45,70,50,85,yes,
 Melt / Drip,meltDrip,Columns,columns,3,60,15,44,60,30,60,15,35,20,50,yes,
 Melt / Drip,meltDrip,Drip Length,dripLength,5,100,50,7,30,25,45,45,70,50,85,yes,
 Melt / Drip,meltDrip,Speed,speed,1,100,50,35,65,35,65,35,65,35,65,yes,Level-independent today
 Melt / Drip,meltDrip,Seed,seed,1,99,42,1,99,1,99,1,99,1,99,yes,Pure randomiser — leave full range
+Melt / Drip,meltDrip,Stream Bands,bands,6,60,24,44,60,47,60,40,60,30,60,yes,
+Melt / Drip,meltDrip,Stream Coverage,coverage,10,100,45,20,40,30,55,45,65,70,100,yes,How much of the frame gets melt regions
 Frequency Mod,freqMod,Line Gap,pitch,2,16,5,,,2,5,3,6,2,5,yes,Lower = more lines
 Frequency Mod,freqMod,Wave Height,amp,5,100,55,0,0,5,50,20,60,60,100,yes,Ignored in Scan mode
 Frequency Mod,freqMod,Dotting,dots,0,100,45,0,0,30,60,65,80,40,80,yes,Hard sits high — heavy dotting

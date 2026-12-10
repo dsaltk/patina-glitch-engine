@@ -10,7 +10,7 @@
  *   [1..4]   seed         uint32 BE
  *   [5..6]   draws        uint16 BE
  *   [7..10]  enabled      uint32 BE, bit i = effect i
- *   [11..]   params       104 x int16 BE, flat in schema order
+ *   [11..]   params       106 x int16 BE, flat in schema order
  *
  * Every parameter is included, not just those of enabled effects. A disabled
  * effect keeps its schema default in both implementations, so comparing all of
@@ -127,7 +127,8 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
       const id = 1 + ((k * 37) % 400);
       const seed = core.tokenSeed(id);
       const sleep = [0, 30, 0, 17, 0, 1][k % 6];
-      const markup = svg.bloomMarkup({ seed, days, sleep }, w, h);
+      /* Legacy until Bloom.sol is ported to the second garden (garden.ts). */
+      const markup = svg.bloomMarkupLegacy({ seed, days, sleep }, w, h);
       const n = svg.planBloom(seed, days, w, h).length;
       const sha = createHash("sha256").update(markup).digest();
       rec.push(

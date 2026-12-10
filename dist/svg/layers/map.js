@@ -15,6 +15,38 @@ import { lehmer } from "../build.js";
 import { stripRect } from "./melt.js";
 import { SRC } from "../context.js";
 const CS = "abcdefghikmnoprstuvw0123456789";
+/** The corner menu's row `i` as [field, value], a transaction on a block
+ *  explorer: block, hash, from, to, gas, nonce, confirmations, block hash,
+ *  status. Every digit and hex nibble is cut from `src`, the row's drawn
+ *  characters, so no draw is added. Integer index arithmetic only; the
+ *  contract does not draw this menu, but it would have to be writable there. */
+function readout(i, src) {
+    const at = (j) => CS.indexOf(src[j % src.length]);
+    const hex = (n, o) => {
+        let s = "";
+        for (let j = 0; j < n; j++)
+            s += "0123456789abcdef"[(at(j + o) * 7 + (j + o) * 3) % 16];
+        return s;
+    };
+    const dig = (n, o) => {
+        let s = "";
+        for (let j = 0; j < n; j++)
+            s += String((at(j + o) + j + o) % 10);
+        return s;
+    };
+    const addr = () => `0x${hex(4, 0)}…${hex(4, 4)}`;
+    switch (i % 9) {
+        case 0: return ["BLOCK", `#2${dig(1, 0)},${dig(3, 1)},${dig(3, 4)}`];
+        case 1: return ["TX", addr()];
+        case 2: return ["FROM", addr()];
+        case 3: return ["TO", addr()];
+        case 4: return ["GAS", `${1 + at(0) % 9}${dig(1, 1)},${dig(3, 2)}`];
+        case 5: return ["NONCE", String(at(0) * 7 + at(1))];
+        case 6: return ["CONFIRM", `${1 + (at(0) * 3 + at(1)) % 64}/64`];
+        case 7: return ["HASH", `0x${hex(8, 0)}`];
+        default: return ["STATUS", at(0) % 7 === 0 ? "REVERTED" : "SUCCESS"];
+    }
+}
 /** The tile size at the artwork's own resolution, shared by the motion
  *  tiles and New's grid so the two land on the same cells. Integer, the
  *  artwork's long edge over 600 — the contract computes the same from the
@@ -126,8 +158,15 @@ export function planMapCollage(ctx) {
     const hiRow = ni(0, nRows);
     for (let i = 0; i < nRows; i++) {
         const yy = my + i * lh;
-        const left = `${tok(1)}: ${tok(3 + ni(0, 5))}`;
-        const right = rand() < 0.6 ? tok(5 + ni(0, 8)) : "";
+        /* The rows read as a transaction on a block explorer rather than random
+           letters. The draws are exactly the ones the old random rows took, in the
+           same order (one char, a length, a token, a coin, a length, a token), so
+           the registration marks rolled after this keep their layout; the drawn
+           characters are only the material the row's digits and hex are cut from.
+           The row's field comes from its index, which costs no draw. */
+        const a = tok(1), b = tok(3 + ni(0, 5));
+        const c = rand() < 0.6 ? tok(5 + ni(0, 8)) : "";
+        const [left, right] = readout(i, a + b + c);
         if (i === hiRow) {
             marks.push({ k: "rect", x: mx - 1, y: yy - fsm, w: sw * 0.2, h: fsm * 1.3 });
         }

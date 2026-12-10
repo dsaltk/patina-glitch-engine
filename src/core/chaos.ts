@@ -33,7 +33,7 @@ const CHAOS: readonly (readonly [string, readonly Step[]])[] = [
     ["blueX", 20, 50, true], ["blueY", 5, 30, true]]],
   ["scanLines", [["spacing", 2, 4], ["opacity", 60, 100], ["thickness", 3, 10]]],
   ["meltDrip", [["intensity", 60, 100], ["columns", 20, 60], ["dripLength", 60, 100],
-    ["speed", 45, 80], ["seed", 1, 99]]],
+    ["speed", 45, 80], ["seed", 1, 99], ["bands", 25, 55], ["coverage", 50, 95]]],
   ["byteBend", [["intensity", 60, 100], ["chunkSize", 20, 50], ["diagonal", 60, 100],
     ["direction", ["down", "up", "diagonal-down", "diagonal-up", "left", "right"]]]],
   ["dataMosh", [["blockSize", 2, 12], ["shift", 60, 120], ["corruption", 70, 100]]],

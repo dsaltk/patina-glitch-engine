@@ -97,11 +97,13 @@ export const EFFECTS: readonly EffectDef[] = [
       { key: "direction", type: "select", value: "down", options: ["none", "down", "up", "left", "right", "diagonal-down", "diagonal-up"] },
   ] },
   { key: "meltDrip", params: [
-      { key: "intensity", type: "range", min: 1, max: 150, value: 50 },
+      { key: "intensity", type: "range", min: 1, max: 100, value: 50 },
       { key: "columns", type: "range", min: 3, max: 60, value: 15 },
       { key: "dripLength", type: "range", min: 5, max: 100, value: 50 },
       { key: "speed", type: "range", min: 1, max: 100, value: 50 },
       { key: "seed", type: "range", min: 1, max: 99, value: 42 },
+      { key: "bands", type: "range", min: 6, max: 60, value: 24 },
+      { key: "coverage", type: "range", min: 10, max: 100, value: 45 },
   ] },
   { key: "freqMod", params: [
       { key: "mode", type: "select", value: "waves", options: ["waves", "scan"] },

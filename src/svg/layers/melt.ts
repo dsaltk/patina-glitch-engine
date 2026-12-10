@@ -1,13 +1,13 @@
-/* Melt / Drip and Staircase — the two layers that paint their
+/* Melt / Drip, Melt Streams and Staircase — the three layers that paint their
  * own scrolling copies of the source inside fixed clip windows.
  *
- * Both share one idea: the window never moves, the image moves inside it.
+ * All three share one idea: the window never moves, the image moves inside it.
  * That reads as flowing colour without any per-pixel work, and it is why these
  * survive the move to an SVG-only engine unchanged — they were never doing
  * pixel analysis, only geometry.
  *
- * With CRT Static on, Staircase renders inside the phosphor; Melt / Drip
- * paints over the tube in its own CRT skin.
+ * All three also render INSIDE the CRT phosphor pass when CRT Static is on, so
+ * they pick up the dot mask and misconvergence rather than sitting on the tube.
  *
  * Two rules keep this family from freezing the browser, both measured on an
  * Extreme composition that shipped 13-second frames:
@@ -29,10 +29,13 @@
  *   transform attribute and freeze the flow outright.
  */
 
-import { fx, fxDiv, ix } from "../fmt.js";
+import { fx, ix } from "../fmt.js";
 import { lehmer } from "../build.js";
 import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
 
+/** One drip: a rounded window the picture slides down inside. `i` is its
+ *  index in the draw sequence (skipped drips leave gaps), `durN` and `delay`
+ *  are seconds, and `delay` is negative to start mid-cycle. */
 /* STRIPS. Every lane in this file (and Map Collage's tiles) is a window
  * with the whole picture moving behind it, and the moving group is promoted
  * (will-change) so its SMIL translate composites instead of re-rasterising.
@@ -62,98 +65,77 @@ export function stripRect(x0: number, y0: number, w: number, h: number, ox: numb
   return `<rect x="${X}" y="${Y}" width="${iv(w) + Math.abs(iv(dx)) + 2}" height="${iv(h) + Math.abs(iv(dy)) + 2}"/>`;
 }
 
-/* Melt / Drip — cut lanes.
- *
- * It used to be two effects. Melt / Drip was rounded pills easing down on a
- * spline and fading in and out — smooth, and soft enough to read as a filter
- * rather than damage. Melt Streams was the cuts: hard-edged lanes standing
- * side by side, each at its own height and its own phase, so the picture
- * broke along every lane edge. They were merged by request (8 Dec): Melt
- * Streams is gone, and its cuts are how Melt / Drip draws.
- *
- * - CLUSTERS. A drip is a run of 1-4 adjacent lanes, each born and ending at
- *   its own height and flowing at its own rate, so the run tears along its
- *   seams the way the streams did.
- * - WIDTHS ARE BIMODAL. A cluster's lanes are either slivers (0.4-1.2% of the
- *   frame) or slabs (5.5-10%), never in between: middle widths read as neither
- *   a cut nor a column, and that was the weak part of the old look.
- * - CUT EDGES, EASED FLOW. Square corners, and a lane pops on and off rather
- *   than fading (the old fade was the weak part). The flow itself stays the
- *   original eased slide: five discrete steps were tried and read as rigid.
- *
- * Integer throughout, on its own integer generator (Lehmer.next on chain),
- * so the contract writes the same markup. Eight draws per lane whatever it
- * does with them, so skipping one never shifts the next. */
-function intRand(seed: number): (n: number) => number {
-  let s = seed % 2147483647;
-  if (s <= 0) s += 2147483646;
-  return (n: number) => {
-    s = (s * 16807 + 7) % 2147483647;
-    return Math.floor((s * n) / 2147483647);
-  };
-}
-
-/** Lane ceiling. Each lane is a promoted layer instantiating `laneLook`;
- *  Raised from 80 for the long-sliver look: slivers are narrow strips, so
- *  layer memory grows far less than the count. */
-const MELT_MAX = 120;
-
-/** One lane: a hard window the picture steps down inside. `durC` and
- *  `delayC` are centiseconds; `delayC` is negative, to start mid-cycle. */
 export interface MeltDrip {
   readonly i: number;
-  readonly x: number; readonly y: number; readonly w: number; readonly h: number;
-  readonly flow: number; readonly durC: number; readonly delayC: number;
+  readonly xLeft: number; readonly startY: number; readonly dw: number; readonly maxLen: number; readonly rx: number;
+  readonly flow: number; readonly durN: number; readonly delay: number;
 }
 
 export function planMeltDrip(ctx: PlanContext): MeltDrip[] {
-  const sw = Math.round(ctx.sw), sh = Math.round(ctx.sh);
-  const cols = Math.round(ctx.n("meltDrip", "columns", 15)) || 15;
-  const intensity = Math.round(ctx.n("meltDrip", "intensity", 50));
-  const lenPct = Math.round(ctx.n("meltDrip", "dripLength", 50));
-  const sd = Math.round(ctx.n("meltDrip", "seed", 42)) || 42;
-  const speedF = 35 + Math.floor(Math.round(ctx.n("meltDrip", "speed", 50)) * 130 / 100);
+  const { sw, sh } = ctx;
+  const cols = ctx.n("meltDrip", "columns", 15) || 15;
+  const intPct = ctx.n("meltDrip", "intensity", 50) / 100;
+  const lenPct = ctx.n("meltDrip", "dripLength", 50) / 100;
+  const sd = ctx.n("meltDrip", "seed", 42) || 42;
+  /* Speed scales the flow duration: 50 is the neutral point. Integer x100,
+     matching `35 + speed * 130 / 100` in LayersB.sol — Solidity truncates, so
+     the floor here is the mirror, not a rounding preference. */
+  const speedF = 35 + Math.floor(ctx.n("meltDrip", "speed", 50) * 130 / 100);
 
-  const g = intRand(sd * 73 + cols * 41);
-  let count = Math.floor((cols * (80 + intensity)) / 100);
-  if (count > MELT_MAX) count = MELT_MAX;
+  const rand = lehmer(sd * 73 + cols * 41);
+  const dripCount = Math.floor(cols * (0.8 + intPct * 1.0));
 
-  const lanes: MeltDrip[] = [];
-  let made = 0;
-  /* At most `count` clusters, each one lane or more, so the loop is bounded
-     by the lane count whatever the draws say. */
-  for (let c = 0; c < count && made < count; c++) {
-    const cx = g(sw);
-    const top0 = g(Math.floor((sh * 45) / 100));
-    const slab = g(100) < 12;   // mostly long slivers, the odd slab (8 Dec, after a reference)
-    let lw = slab ? Math.floor((sw * (55 + g(45))) / 1000) : Math.floor((sw * (4 + g(8))) / 1000);
-    if (lw < 2) lw = 2;
-    const n = 1 + g(4);
-    let runLen = Math.floor((sh * lenPct * (60 + g(90))) / 10000);
-    if (runLen > sh) runLen = sh;
-    for (let j = 0; j < n; j++) {
-      const dTop = g(Math.floor((sh * 6) / 100));
-      const dLen = g(Math.floor((runLen * 35) / 100));
-      const rate = 100 + g(200);          // px per second, x100 — slow: at 300-800 lanes were gone before they read (8 Dec)
-      const delayR = g(10000);            // cycle fraction, x10000
-      const flowR = 60 + g(90);           // flow, permille of the height
-      const x = cx + j * lw;
-      if (made >= count || x >= sw) continue;
-      const w = x + lw > sw ? sw - x : lw;
-      const h = runLen - dLen;
-      if (h < 4) continue;
-      let flow = Math.floor((sh * flowR) / 1000);
-      if (flow > h) flow = h;
-      /* ~2.5x the old 7-47 s a cycle at neutral speed; centiseconds, both numerators
-         non-negative before the divide. */
-      const durC = Math.floor((flow * 1000000) / (rate * speedF));
-      if (durC < 1) continue;
-      const delayC = Math.floor((delayR * durC) / 10000) - Math.floor((durC * 85) / 100);
-      lanes.push({ i: made, x, y: top0 + dTop, w, h, flow, durC, delayC });
-      made++;
-    }
+  const drips: MeltDrip[] = [];
+  for (let i = 0; i < dripCount; i++) {
+    const cx = Math.round(rand() * sw);
+    const dw = Math.max(3, Math.round((sw / cols) * (0.35 + rand() * 0.85)));
+    const startY = Math.round(rand() * sh * 0.45);
+    const maxLen = Math.round(sh * lenPct * (0.3 + rand() * 0.7));
+    if (maxLen < 4) continue;
+
+    /* A RATE, not a duration — the cycle length comes from it and `flow`
+       below, once the distance is known.
+     *
+       Duration used to be a flat 90-200s whatever the distance, which made a
+       drip travel its 57-142px at well under 1.5 px/s: motionless to anyone
+       watching, and slower still for the short drips. Melt Streams, built the
+       same week, derives its cycle from distance (sh / 14-44 px/s) and does
+       visibly flow — the two siblings were 20-60x apart.
+
+       The draw stays exactly here, and stays a single rand(), so the stream
+       feeding cx / dw / startY / maxLen / flow is untouched: every drip keeps
+       the position, width and length it had. Only what this number MEANS
+       changes, so the fix is timing-only and no drip moves on screen except
+       in time. */
+    const rate = 300 + Math.floor(rand() * 500);       // px per second, x100
+    const delayR = Math.floor(rand() * 10000);         // cycle fraction, x10000
+    const xLeft = cx - Math.floor(dw / 2);
+    const rx = Math.round(dw * 0.5);
+
+    /* How far colour flows inside the strip, kept short and local so the drip
+       samples near its own position. A long flow pulls distant, differently
+       coloured regions in — bright red sky bleeding into a pinker area. */
+    const flow = Math.min(maxLen, Math.round(sh * (0.06 + rand() * 0.09)));
+
+    /* Now the distance is known: ~7-47s a cycle at neutral speed, which reads
+       as ooze rather than a still frame. A negative begin puts every drip
+       mid-animation at load instead of all starting together.
+
+       Both draws above are quantised so LayersB.sol mirrors them exactly,
+       with r.next(500) and r.next(10000) against the same Lehmer step. That
+       is as far as it goes: this layer's markup is NOT byte-identical across
+       the two, and was not before this change either. `flow` below rounds
+       half-up here and truncates on chain, so ~2 drips in 3 differ by one
+       pixel, and the durations derived from them differ with it; the two
+       sides also format to a different number of decimals (fx(_, 1) here,
+       Fmt.fx(_, 2) there). Measured on token 1 at 10 transfers: 11 of 33
+       drips agree, the rest are off by exactly 1px. Worth closing, but it is
+       a separate defect from the speed — see the note in LayersB.sol. */
+    const durN = flow * 10000 / (rate * speedF);
+    const delay = delayR * durN / 10000 - durN * 0.85;
+    drips.push({ i, xLeft, startY, dw, maxLen, rx, flow, durN, delay });
   }
-  return lanes;
+  return drips;
 }
 
 const meltDrip: Layer = {
@@ -162,39 +144,138 @@ const meltDrip: Layer = {
      CRT re-parent rule is `order <= 2`, so moving Frequency Mod later would
      paint it over the tube instead of inside it. Melt moves down instead.
 
-     With CRT on the lanes paint over the tube, in CRT_TOP, ahead of the
-     order-2 damage there. Inside the phosphor a lane is a strip of the same
-     picture shifted down, and the tube's 3x gain, bloom and dot mask washed
-     it into the identical picture around it until it all but vanished. */
+     This also puts the drips under the rest of order 2 — Block Corrupt, Data
+     Mosh, VHS, Halftone, Edge Glow — which is the wider consequence of the
+     move. With CRT on both melts paint over the tube, in CRT_TOP, ahead of
+     the order-2 damage there; see meltStreams for why not inside it. */
   order: 1,
   crtAware: true,
   emit(ctx: LayerContext): Emission {
-    const { laneLook } = ctx;
+    const { crtOn, laneLook } = ctx;
     let defs = "";
     let markup = "";
 
-    for (const { i, x, y, w, h, flow, durC, delayC } of planMeltDrip(ctx)) {
+    for (const { i, xLeft, startY, dw, maxLen, rx, flow, durN, delay } of planMeltDrip(ctx)) {
       const clipId = ctx.id("c", i);
       const stripId = ctx.id("s", i);
-      defs += `<clipPath id="${clipId}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>` +
+      defs += `<clipPath id="${clipId}"><rect x="${ix(xLeft)}" y="${ix(startY)}" width="${ix(dw)}" height="${ix(maxLen)}" rx="${ix(rx)}"/></clipPath>` +
         /* The strip: everything the window can ever show, in the moving
-           content's own coordinates. See STRIPS above. */
-        `<clipPath id="${stripId}">${stripRect(x, y, w, h, 0, 0, 0, flow)}</clipPath>`;
-      const dur = fxDiv(durC, 100), begin = fxDiv(delayC, 100);
+           content's own coordinates (the window, swept back over the whole
+           translate). See STRIPS below. */
+        `<clipPath id="${stripId}">${stripRect(xLeft, startY, dw, maxLen, 0, 0, 0, flow)}</clipPath>`;
       markup +=
         `\n  <g clip-path="url(#${clipId})"><g style="will-change:transform" opacity="0">` +
-        /* The flow is eased and continuous: the five-step version read as rigid
-           (8 Dec). The CUT is in the appearance instead — a lane pops on and
-           off, because the old linear fade was what looked wrong. */
-        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
-        `<animate attributeName="opacity" values="0;1;0" keyTimes="0;0.05;0.94" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" calcMode="discrete"/>` +
+        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
+        `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite"/>` +
         `<g clip-path="url(#${stripId})"><g${laneLook}><use href="${SRC}"/></g></g></g></g>`;
     }
 
-    if (!markup) return {};
-    return { defs, overlay: `\n  <g data-l="meltDrip">${markup}</g>` };
+    /* And the streams, painted after the drips as they were when they were
+       two effects (Melt Streams came next in the registry). Over the tube,
+       not inside it — see streamsEmit. */
+    const st = streamsEmit(ctx);
+    return { defs: defs + st.defs, overlay: markup + st.overlay };
   },
 };
+
+/** One Melt Streams lane: a rounded window the picture scrolls down through
+ *  on a seamless two-copy treadmill, one image height per `durN` seconds. */
+export interface MeltLane {
+  readonly lx: number; readonly top: number; readonly w1: number; readonly lh: number; readonly rx: number;
+  readonly durN: number; readonly begin: number;
+}
+
+export function planMeltStreams(ctx: PlanContext): MeltLane[] {
+  const { sw, sh } = ctx;
+  /* Melt Streams is part of Melt / Drip (9 Dec): one toggle paints both.
+     Its Bands and Coverage are Melt / Drip's last two parameters; Speed and
+     Seed are shared. Its own seed formula is kept, so the streams do not
+     follow the drips' layout. (Its Streak slider was never read; it went.) */
+  const bandsP = Math.max(6, Math.round(ctx.n("meltDrip", "bands", 24)));
+  const coverage = ctx.n("meltDrip", "coverage", 45);
+  const speedF = 0.1 + (ctx.n("meltDrip", "speed", 50) / 100) * 1.75;
+  const rand = lehmer((ctx.n("meltDrip", "seed", 42) || 42) * 137 + 41);
+
+  /* Region layout. The draw order here is load-bearing: it was written to
+     match the worker's applyMeltStreams bake exactly, and although the raster
+     pass is gone, changing the sequence would move every stream in every
+     composition already tuned against it. */
+  const nReg = Math.round(1 + (coverage / 100) * 4);
+  const regs: [number, number, number, number][] = [];
+  for (let k = 0; k < nReg; k++) {
+    regs.push([rand(), 0.05 + rand() * 0.16, rand() * 0.45, 0.35 + rand() * 0.6]);
+  }
+
+  const laneW = Math.max(2, Math.round(sw / bandsP));
+  const lanes: MeltLane[] = [];
+  let made = 0;
+
+  for (const [cxN, wN, y0N, hN] of regs) {
+    const x0 = Math.max(0, Math.round((cxN - wN / 2) * sw));
+    const x1 = Math.min(sw, Math.round((cxN + wN / 2) * sw));
+    const ry0 = Math.round(y0N * sh);
+    const rh = Math.min(sh, Math.round((y0N + hN) * sh)) - ry0;
+    if (rh <= 4) continue;
+
+    let lx = x0;
+    while (lx < x1 && made < 80) {
+      const w1 = Math.min(x1 - lx, laneW);
+      if (w1 <= 0) break;
+      /* Gaps, so a region reads as a handful of streams rather than a wall. */
+      if (rand() < 0.32) { lx += w1; continue; }
+      /* Each lane is born and dies at its own height. Without this every lane
+         in a region started and stopped on the same two lines, which read as
+         one flat batch rather than independent streams. */
+      const top = ry0 + Math.round(rand() * rh * 0.2);
+      const lh = rh - (top - ry0) - Math.round(rand() * rh * 0.25);
+      if (lh <= 6) { lx += w1; continue; }
+
+      const durN = sh / (14 + rand() * 30) / speedF;
+      const begin = -rand() * durN;
+      const rx = Math.min(6, w1 / 2);
+      lanes.push({ lx, top, w1, lh, rx, durN, begin });
+      lx += w1;
+      made++;
+    }
+  }
+  return lanes;
+}
+
+/** The streams half of Melt / Drip. Their clip ids are `b` and `t`: the
+ *  drips already use `c` and `s` under the same layer key. */
+function streamsEmit(ctx: LayerContext): { defs: string; overlay: string } {
+    const { sh, laneLook } = ctx;
+    let defs = "";
+    let bandStr = "";
+
+    planMeltStreams(ctx).forEach(({ lx, top, w1, lh, rx, durN, begin }, made) => {
+      const cid = ctx.id("b", made);
+      const sid = ctx.id("t", made);
+      defs += `<clipPath id="${cid}"><rect x="${ix(lx)}" y="${ix(top)}" width="${ix(w1)}" height="${ix(lh)}" rx="${fx(rx, 1)}"/></clipPath>` +
+        /* The strip: the window swept back over one picture height. */
+        `<clipPath id="${sid}">${stripRect(lx, top, w1, lh, 0, 0, 0, sh)}</clipPath>`;
+      /* Two-copy treadmill: the second copy sits exactly one image-height
+         ahead, so as the first scrolls out the second is already in place —
+         a seamless loop with no reset and no blank frame. */
+      bandStr +=
+        `<g clip-path="url(#${cid})"><g style="will-change:transform">` +
+        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(sh)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
+        `<g clip-path="url(#${sid})"><g${laneLook}><use href="${SRC}"/></g>` +
+        `<g transform="translate(0,${ix(-sh)})"><g${laneLook}><use href="${SRC}"/></g></g></g>` +
+        `</g></g>`;
+    });
+
+    if (!bandStr) return { defs: "", overlay: "" };
+    const markup = `\n  <g data-l="meltDrip">${bandStr}</g>`;
+    /* With the tube on this lands in CRT_TOP, straight after the tube's
+       group, like the rest of the order-1/2 damage that ADDS to the picture.
+       It used to go inside the phosphor (crtInner), where a lane is a strip of
+       the same picture shifted down, and the phosphor's 3x gain, bloom and dot
+       mask washed it into the identical picture around it: with CRT on both
+       melts all but vanished. Over the tube the lanes read undotted, as
+       Block Corrupt's copies do. */
+    return { defs, overlay: markup };
+}
 
 /** One Staircase bar: a window at (x0, y0, w, h) whose content is the
  *  picture offset by (pxo, pyo) and scrolling from 0 to (gdx, gdy) over the
