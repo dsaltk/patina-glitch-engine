@@ -81,9 +81,9 @@ ASCII Art,dotScreen,Contrast,contrast,1,100,40,30,50,35,55,40,65,45,75,yes,
 ASCII Art,dotScreen,Color Range,coverage,1,40,20,8,18,12,22,16,26,18,30,yes,Colour-match radius
 ASCII Art,dotScreen,Flicker,flicker,0,100,50,60,85,65,90,70,95,75,100,yes,
 ASCII Art,dotScreen,Color Pick,seed,1,99,7,1,99,1,99,1,99,1,99,yes,Pure randomiser — picks which dominant colour
-Noise Mask,noiseMask,Threshold,threshold,5,95,45,80,95,65,85,50,70,35,55,yes,"Strongest at Slight, eased down each level"
-Noise Mask,noiseMask,Amount,amount,1,100,70,1,30,1,30,1,30,1,30,yes,"Slider floor is 1, so the 0-30 ask reads as 1-30"
-Noise Mask,noiseMask,Grain,grain,1,100,50,80,100,65,85,50,70,35,55,yes,"Strongest at Slight, eased down each level"
+Noise Mask,noiseMask,Threshold,threshold,5,95,45,40,55,35,50,25,40,15,30,yes,"Dark target. FALLS each level: the chain darkens a frame as it decays, so the same cut takes more of it. At a fixed 40, past 50 transfers it covered over 60% of the frame on 67 of 180 tokens"
+Noise Mask,noiseMask,Amount,amount,1,100,70,10,25,15,30,20,40,30,45,yes,"Below 10 the grain barely reads; past ~50 the wash flattens whatever it covers to one colour"
+Noise Mask,noiseMask,Grain,grain,1,100,50,20,40,20,40,15,40,15,40,yes,"Kept low, the user found it smoother (10 Dec); under 15 the specks clump into blotches"
 Glow / Bloom,glowBloom,Intensity,intensity,1,100,60,20,40,30,55,45,70,60,90,yes,
 Glow / Bloom,glowBloom,Radius,radius,1,50,15,4,8,6,12,10,20,15,35,yes,
 Glow / Bloom,glowBloom,Threshold,threshold,0,255,80,140,200,110,170,70,130,40,90,yes,Lower = more pixels bloom

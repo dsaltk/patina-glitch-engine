@@ -7,8 +7,8 @@ Frequency Mod,freqMod,Color,color,cyan | white | green | blue | image,"cyan, cya
 Edge Glow,edgeGlow,Color,color,cyan | magenta | green | white,"cyan, magenta, green, white","cyan, magenta, green, white","cyan, magenta, green, white","cyan, magenta, green, white",
 ASCII Art,dotScreen,Apply To,target,color | dark | bright,"color, color, dark, bright","color, color, dark, bright","color, color, dark, bright","color, color, dark, bright",
 Staircase,staircase,Flow,direction,ccw | cw,,,,,NOT in presets
-Noise Mask,noiseMask,Target,target,bright | dark,,,,,NOT in presets
-Noise Mask,noiseMask,Colour,color,mono | cyan | pink | acid,,"mono, cyan, acid","mono, cyan, pink, acid","mono, cyan, pink, acid",Slight stays Mono; Medium adds Cyan and Acid Green; Hard and Extreme draw all four evenly. Acid Green is bright-target only: dark renders it as Mono
+Noise Mask,noiseMask,Target,target,bright | dark,dark,dark,dark,dark,"Tokens roll Dark only (10 Dec, by request): the bright target lays a near-black wash over the highlights, which goes olive over yellow and grey over white on most pieces. Bright stays in the tool"
+Noise Mask,noiseMask,Colour,color,mono | cyan | pink | acid,,"mono, cyan","mono, cyan, pink","mono, cyan, pink",Slight stays Mono; Medium adds Cyan; Hard and Extreme add Pink. Acid Green is bright-target only (dark renders it as Mono) so tokens never roll it
 Pixelate,pixelate,Area,zone,anywhere | sides | topBottom | edges,,"sides, topBottom","anywhere, anywhere, sides, topBottom",anywhere,Extreme drops the edge banding — blocks anywhere
 Blue Screen,blueScreen,Target,target,dark | bright,,,,,Which side of the cut becomes the blue screen
 Blue Screen,blueScreen,Message,text,classic | off,,,,,"The stop-screen text, cursor and all"

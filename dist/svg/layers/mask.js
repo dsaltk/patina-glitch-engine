@@ -59,9 +59,9 @@ export function planNoiseMask(ctx) {
     let color = NOISE_COLORS[c] !== undefined ? c : "mono";
     /* Acid Green is a BRIGHT-target colour only (8 Dec, by request): over the
        shadows its green ground read as a stain, not grain. A dark target asking
-       for it gets Mono. Tokens never roll the dark target (options.csv), so
-       this only reaches what the tool lets you pick; the contract mirrors it
-       anyway so the two can never disagree. */
+       for it gets Mono. Tokens roll ONLY the dark target (options.csv) and
+       never roll acid, so this only reaches what the tool lets you pick; the
+       contract mirrors it anyway so the two can never disagree. */
     if (targetDark && color === "acid")
         color = "mono";
     return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH, color };

@@ -159,9 +159,9 @@ export const RANGES = {
         "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
     },
     "noiseMask": {
-        "threshold": [[80, 95], [65, 85], [50, 70], [35, 55]],
-        "amount": [[1, 30], [1, 30], [1, 30], [1, 30]],
-        "grain": [[80, 100], [65, 85], [50, 70], [35, 55]],
+        "threshold": [[40, 55], [35, 50], [25, 40], [15, 30]],
+        "amount": [[10, 25], [15, 30], [20, 40], [30, 45]],
+        "grain": [[20, 40], [20, 40], [15, 40], [15, 40]],
     },
     "glowBloom": {
         "intensity": [[20, 40], [30, 55], [45, 70], [60, 90]],
@@ -198,7 +198,8 @@ export const OPTIONS = {
         "target": [["color", "color", "dark", "bright"], ["color", "color", "dark", "bright"], ["color", "color", "dark", "bright"], ["color", "color", "dark", "bright"]],
     },
     "noiseMask": {
-        "color": [[], ["mono", "cyan", "acid"], ["mono", "cyan", "pink", "acid"], ["mono", "cyan", "pink", "acid"]],
+        "target": [["dark"], ["dark"], ["dark"], ["dark"]],
+        "color": [[], ["mono", "cyan"], ["mono", "cyan", "pink"], ["mono", "cyan", "pink"]],
     },
     "pixelate": {
         "zone": [[], ["sides", "topBottom"], ["anywhere", "anywhere", "sides", "topBottom"], ["anywhere"]],

@@ -49,8 +49,8 @@ function luminanceCut(threshold: number, targetDark: boolean, halfWidth: number)
 
    Mono is null on purpose: it keeps the original markup byte for byte (the
    picture's own boosted colours on #08080c). Which colour a token gets is
-   options.csv's: Slight never rolls one (no draw, Mono), Medium rolls Mono,
-   Cyan or Acid Green, Hard and Extreme all four. Every value is an integer so the
+   options.csv's: Slight never rolls one (no draw, Mono), Medium rolls Mono
+   or Cyan, Hard and Extreme Mono, Cyan or Pink (tokens are dark-target). Every value is an integer so the
    contract only has to copy the table — LayersC2 holds the same one. */
 export interface NoiseColor {
   readonly ink: readonly [number, number, number];
@@ -94,9 +94,9 @@ export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: 
   let color = NOISE_COLORS[c] !== undefined ? c : "mono";
   /* Acid Green is a BRIGHT-target colour only (8 Dec, by request): over the
      shadows its green ground read as a stain, not grain. A dark target asking
-     for it gets Mono. Tokens never roll the dark target (options.csv), so
-     this only reaches what the tool lets you pick; the contract mirrors it
-     anyway so the two can never disagree. */
+     for it gets Mono. Tokens roll ONLY the dark target (options.csv) and
+     never roll acid, so this only reaches what the tool lets you pick; the
+     contract mirrors it anyway so the two can never disagree. */
   if (targetDark && color === "acid") color = "mono";
   return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH, color };
 }
