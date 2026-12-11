@@ -1,24 +1,22 @@
 /**
- * The garden, second version (8 Dec): seeds on the wind.
+ * The garden, second version: dandelions on the ruin.
  *
- * Chosen from five directions rendered across seven pieces. Three outputs
- * were picked and this is them as one style: the pool's meadow of hairline
- * grass (after Zancan), patin120's fine white branching growth (after Aluan
- * Wang's Polypaths), and patin150's dandelion clocks. The plants sway, and
- * now and then a gust takes a few seeds off a dandelion; they wander up and
- * away, and later grow back on the head to leave again (8 Dec: free-floating
- * spores everywhere read as too many and too random). As a clock ages it
- * also loses seeds for good.
+ * The piece does not come back. It dies, and something else lives on it:
+ * one species through its whole life — bud, flower, closed head, clock, and
+ * seeds that leave on the wind — because a dandelion IS the cycle the bloom
+ * is about. Four founders arrive first; every other plant is a child of an
+ * earlier one, growing downwind of it once it has gone to seed, so the
+ * meadow spreads across the frame as a lineage (10 Dec: lilies, cosmos and
+ * the branching growth read as a textbook garden pasted on the piece).
  *
- * Colour is cut from the ORIGINAL artwork, as before (Rule 1: the renderer
- * reads the image, nothing else does). Each line tone is a mosaic of the
- * original — one real pixel per cell, dilated over the cell and softened —
- * so the strokes carry the picture's actual colours, not a blurred grey
- * average. Four tones sample four different pixels of each cell, so
- * neighbouring plants pick up different colours of the same place. The
- * seed picks one of the two looks that were chosen by eye: the piece's
- * colours turned to the opposite hue (the pool), or the same colours lifted
- * to pale light (patin150, patin120).
+ * The colour passes from the piece into the plants. As the garden takes
+ * hold the ruin drains to ash — saturation only, its light is kept; a dusk
+ * that darkened it read as the artwork being dimmed — and the plants are
+ * cut from the ORIGINAL artwork in its own hues (Rule 1: the renderer reads
+ * the image, nothing else does). Each line tone is a mosaic of the
+ * original, one real pixel per cell, so neighbouring plants pick up
+ * different colours of the same place and every piece grows its own
+ * palette. The seed picks vivid or pale.
  *
  * Everything is integer, on its own Lehmer generator and an integer sine
  * table, so Bloom.sol can write the same markup. Geometry is planned in a
@@ -82,10 +80,17 @@ function lehmer(seed: number): (n: number) => number {
 
 /* ── drawing ──────────────────────────────────────────────────────────── */
 
+/* Four channels, each its own mask layer, because one <path> cannot stack
+   its own subpaths: `line` is the drawn stroke (stems of seeds, achenes,
+   midribs), `hair` the finest stroke (pappus hairs, veins, petal edges,
+   filaments), `fill` a petal's translucent body and `core` a second, smaller
+   body laid over its base, so a petal is denser where it joins the flower
+   and fades to its tip, the way light passes through a real one. `dot` is
+   solid: anthers, florets, a clock's receptacle. */
 interface Ink {
-  line: string; fill: string; dot: string;
+  line: string; hair: string; fill: string; core: string; dot: string;
 }
-const ink = (): Ink => ({ line: "", fill: "", dot: "" });
+const ink = (): Ink => ({ line: "", hair: "", fill: "", core: "", dot: "" });
 
 const pt = (x: number, y: number): string => `${x} ${y}`;
 
@@ -98,7 +103,8 @@ function at(ox: number, oy: number, ang: number, u: number, v: number): [number,
 const dot = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r < 6 ? 6 : r}"/>`;
 
 /** A petal as a bundle of `n` curves fanning from the base to a curled tip,
- *  and a translucent body under them. `curl` in percent. */
+ *  and a translucent body under them. `curl` in percent. Kept for the closed
+ *  bud a plant opens from. */
 function bundle(g: (n: number) => number, out: Ink, ox: number, oy: number, ang: number, len: number, wid: number, curl: number, n: number): void {
   const tu = td(len * (100 - td(curl * 35, 100)), 100), tv = td(len * curl * 55, 10000);
   for (let k = 0; k < n; k++) {
@@ -118,36 +124,135 @@ function bundle(g: (n: number) => number, out: Ink, ox: number, oy: number, ang:
   out.fill += `M${pt(ox, oy)}C${pt(l1[0], l1[1])} ${pt(l2[0], l2[1])} ${pt(tp[0], tp[1])}C${pt(r2[0], r2[1])} ${pt(r1[0], r1[1])} ${pt(ox, oy)}Z`;
 }
 
-/** A filament ending in a dot (a stamen). `bend` in percent. */
-function filament(out: Ink, ox: number, oy: number, ang: number, len: number, bend: number, r: number): void {
-  const c1 = at(ox, oy, ang, td(len * 35, 100), td(bend * len * 25, 10000));
-  const c2 = at(ox, oy, ang, td(len * 7, 10), td(bend * len * 45, 10000));
-  const b = at(ox, oy, ang, len, td(bend * len * 3, 1000));
-  out.line += `M${pt(ox, oy)}C${pt(c1[0], c1[1])} ${pt(c2[0], c2[1])} ${pt(b[0], b[1])}`;
-  out.dot += dot(b[0], b[1], r);
+/* ── flowers, seen in perspective ─────────────────────────────────────── */
+
+/** A flower's frame: its centre, the turn of its face on the page, and the
+ *  angle it is seen at (0: face on, 90: edge on), as that angle's cos (how
+ *  much the face's depth survives) and sin (how far "up out of the face"
+ *  shows as up the page). A flower drawn face on is a diagram; tipped back
+ *  30-65 degrees its petals foreshorten and overlap, and it reads as a
+ *  flower. */
+interface Face { x: number; y: number; rot: number; tilt: number; lift: number }
+
+function face(x: number, y: number, rot: number, view: number): Face {
+  return { x, y, rot, tilt: cos(view), lift: sin(view) };
 }
 
-/** A star lily: six broad recurved bundle petals and six stamens. */
-function lily(g: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
-  const a0 = g(180);
-  for (let k = 0; k < 6; k++) {
-    const a = a0 + k * 60 + g(9) - 4;
-    bundle(g, out, x, y, a, td(s * (90 + g(15)), 100), td(s * 20, 100), 55 + g(25), 16);
+/** A point on a petal pointing `phi` degrees round the face: `u` out from the
+ *  centre, `v` across the petal, `h` up off the face. */
+function fp(f: Face, phi: number, u: number, v: number, h: number): [number, number] {
+  const c = cos(phi), s = sin(phi);
+  const px = td(u * c - v * s, 1000);
+  const py = td(td(u * s + v * c, 1000) * f.tilt, 1000) - td(h * f.lift, 1000);
+  const rc = cos(f.rot), rs = sin(f.rot);
+  return [f.x + td(px * rc - py * rs, 1000), f.y + td(px * rs + py * rc, 1000)];
+}
+
+/** A closed outline from [u, v, h] triples: a start, then cubic segments of
+ *  three points each, or a single point for a straight edge (`L`). */
+function outline(f: Face, phi: number, pts: number[][], ops: string): string {
+  const q = pts.map((p) => fp(f, phi, p[0]!, p[1]!, p[2]!));
+  let d = `M${pt(q[0]![0], q[0]![1])}`, i = 1;
+  for (const op of ops) {
+    if (op === "C") { d += `C${pt(q[i]![0], q[i]![1])} ${pt(q[i + 1]![0], q[i + 1]![1])} ${pt(q[i + 2]![0], q[i + 2]![1])}`; i += 3; }
+    else { d += `L${pt(q[i]![0], q[i]![1])}`; i += 1; }
   }
-  for (let k = 0; k < 6; k++) filament(out, x, y, a0 + k * 60 + 29, td(s * (70 + g(20)), 100), 50, td(s * 35, 1000));
+  return d + "Z";
 }
 
-/** One dandelion seed: a filament, a seven-ray parachute, the seed. */
-function seedMark(x: number, y: number, ang: number, s: number): Ink {
-  const e = at(x, y, ang, s, 0);
-  let line = `M${pt(x, y)}L${pt(e[0], e[1])}`;
-  for (let j = -3; j <= 3; j++) {
-    const f = at(e[0], e[1], ang + j * 15, td(s * 42, 100), 0);
-    line += `M${pt(e[0], e[1])}L${pt(f[0], f[1])}`;
+/** A strap of a floret, seen on the face: `L` long, `w` wide, its tip
+ *  lifted `h` off the face and cut into three small teeth. */
+function strap(f: Face, phi: number, L: number, w: number, h: number): string {
+  const t = td(L * 8, 100), h2 = td(h, 2);
+  return outline(f, phi, [[0, td(w, 3), 0], [td(L, 2), w, h2], [L, td(w * 9, 10), h], [L + t, td(w, 3), h], [L, 0, h],
+    [L + t, -td(w, 3), h], [L, -td(w * 9, 10), h], [td(L, 2), -w, h2], [0, -td(w, 3), 0]], "LLLLLLLL");
+}
+
+/** A dandelion in flower: a dense head of strap-shaped florets in four rows,
+ *  the outer ones long and lying out, the inner ones short and standing up
+ *  into a dome, seen from a little above. Solid, each floret cut from the
+ *  next by a hairline, so the head reads as many florets and not a disc. */
+function flowerHead(gh: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
+  const f = face(x, y, gh(30) - 15, 38 + gh(24));
+  const ROWS = [[30, 100, 6], [24, 76, 26], [18, 54, 52], [11, 30, 80]];
+  for (const [n, lp, up] of ROWS) {
+    const a0 = gh(360);
+    for (let k = 0; k < n!; k++) {
+      const phi = a0 + td(k * 360, n!) + gh(9) - 4;
+      const L = td(s * lp! * (86 + gh(28)), 10000), w = td(L * (13 + gh(5)), 100);
+      out.dot += `<path d="${strap(f, phi, L, w, td(L * up!, 100))}" stroke="#000" stroke-width="${td(s, 60) + 2}"/>`;
+    }
   }
-  return { line, fill: "", dot: dot(x, y, td(s * 7, 100)) };
 }
 
+/** After flowering the head closes for a fortnight while the seeds ripen:
+ *  a tight spindle of bracts pointing up, a few outer ones bent back. */
+function closedHead(gh: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
+  bundle(gh, out, x, y + td(s * 22, 100), -90 - 4 + gh(9), td(s * 62, 100), td(s * 11, 100), 6, 11);
+  for (let k = 0; k < 5; k++) {
+    const a = 90 + (k - 2) * 28 + gh(10), b = at(x, y + td(s * 22, 100), -90 + (k - 2) * 25, td(s * 12, 100), 0), e = at(b[0], b[1], a, td(s * 18, 100), 0);
+    out.line += `M${pt(b[0], b[1])}Q${pt(td(b[0] + e[0], 2) + (k - 2) * td(s, 30), b[1] - td(s, 20))} ${pt(e[0], e[1])}`;
+  }
+}
+
+/** A dandelion's rosette: toothed "lion's tooth" leaves lying on the ground,
+ *  fanned left and right of the plant's foot and foreshortened by the
+ *  ground plane, each lobe pointing back to the root. */
+function rosette(g2: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
+  const n = 4 + g2(4);
+  for (let k = 0; k < n; k++) {
+    const side = k % 2 ? 1 : -1, ang = side > 0 ? -8 - g2(60) : -172 + g2(60);
+    const L = td(s * (70 + g2(60)), 100), Wd = td(L * (11 + g2(6)), 100);
+    const G = (u: number, v: number): string => { const q = at(x, y, ang, u, v); return pt(q[0], y + td((q[1] - y) * 45, 100)); };
+    let d = `M${G(0, 0)}`, back = "";
+    for (let j = 1; j <= 5; j++) {
+      const u = td(L * j, 6), lobe = td(Wd * (100 - j * 9), 100);
+      d += `L${G(u - td(L, 12), td(lobe * 35, 100))}L${G(u - td(L, 7), lobe)}`;
+      back = `L${G(u - td(L, 7), -lobe)}L${G(u - td(L, 12), -td(lobe * 35, 100))}` + back;
+    }
+    d += `L${G(L, 0)}` + back + "Z";
+    out.fill += d;
+    out.hair += d;
+    out.line += `M${G(0, 0)}L${G(td(L * 92, 100), 0)}`;
+  }
+}
+
+/* ── dandelions ───────────────────────────────────────────────────────── */
+
+/** A pappus: the seed's parachute, `n` fine hairs fanning in a cone round
+ *  the direction the seed points, seen in projection. The seed points at
+ *  `a` degrees on the page, with `f` the share of its length that lies in the
+ *  page and `z` the share that points at the viewer (thousandths). A seed
+ *  pointing at the viewer shows its parachute as a full starburst, one at the
+ *  rim as an open umbrella, so the clock reads as a sphere of fluff and not
+ *  as spokes. Each hair rises out of the cone and bends out to its tip. */
+function pappus(gh: (n: number) => number, out: Ink, x: number, y: number, a: number, f: number, z: number, len: number, n: number, open: number): void {
+  const c = cos(a), s = sin(a);
+  const d = [td(f * c, 1000), td(f * s, 1000)], e1 = [-s, c], e2 = [-td(z * c, 1000), -td(z * s, 1000)];
+  const dir = (th: number, ph: number): number[] => {
+    const ct = cos(th), st = sin(th), cp = cos(ph), sp = sin(ph);
+    return [0, 1].map((i) => td(ct * d[i]! + st * (td(cp * e1[i]!, 1000) + td(sp * e2[i]!, 1000)), 1000));
+  };
+  const ph0 = gh(360);
+  for (let k = 0; k < n; k++) {
+    const ph = ph0 + td(k * 360, n) + gh(24), th = open + gh(20) - 10, l = td(len * (78 + gh(36)), 100);
+    const m = dir(td(th * 45, 100), ph), t = dir(th, ph);
+    out.hair += `M${pt(x, y)}Q${pt(x + td(m[0]! * l * 55, 100000), y + td(m[1]! * l * 55, 100000))} ${pt(x + td(t[0]! * l, 1000), y + td(t[1]! * l, 1000))}`;
+  }
+}
+
+/** One dandelion seed in flight, side on: a parachute of hairs above a
+ *  thin beak and the seed itself, the achene, a darker spindle at its foot.
+ *  Points along `ang` from the parachute's centre (x, y) toward the achene's
+ *  opposite end. */
+function seedMark(gh: (n: number) => number, x: number, y: number, ang: number, s: number): Ink {
+  const o = ink();
+  const ach = at(x, y, ang, td(s * 110, 100), 0), ach2 = at(x, y, ang, td(s * 150, 100), 0);
+  o.hair += `M${pt(x, y)}L${pt(ach[0], ach[1])}`;
+  o.line += `M${pt(ach[0], ach[1])}L${pt(ach2[0], ach2[1])}`;
+  pappus(gh, o, x, y, ang + 180, 1000, 0, s, 10, 70);
+  return o;
+}
 /** How a clock's seeds take to the air: `pct` percent of them are flyers,
  *  and they leave together in a gust once every `dur` seconds, `beg`
  *  seconds into the cycle. `wind` false (asleep) keeps them on the head. */
@@ -155,12 +260,19 @@ interface Fly { pct: number; dur: number; beg: number; wind: boolean; out: strin
 
 const kt = (v: number): string => fxDiv(v, 1000, 3);
 
+/** The strokes of a seed as mask paths: the beak and parachute hairs fine,
+ *  the achene drawn, each with a faint wide stroke for its glow (a blur over
+ *  moving content would re-run every frame). */
+const seedPaths = (o: Ink): string =>
+  `<path d="${o.hair}" stroke-width="12" stroke-opacity=".06"/><path d="${o.hair}" stroke-width="${HAIR}" stroke-opacity="${HAIR_OP}"/>` +
+  (o.line ? `<path d="${o.line}" stroke-width="${LINE}"/>` : "");
+
 /** One seed's life on the wind, in thousandths of the gust cycle: on the
  *  head until f0, a wandering flight up and away that fades out, a jump
  *  back while unseen, then it grows again out of the head's centre and
  *  waits for the next gust. Transform and opacity only — it lives in a
  *  mask, over a toned picture that never re-renders. */
-function flyer(line: string, cx: number, cy: number, turn: number, f0: number, dx: number, dy: number, wob: number, dur: number, beg: number): string {
+function flyer(seed: Ink, cx: number, cy: number, turn: number, f0: number, dx: number, dy: number, wob: number, dur: number, beg: number): string {
   const t = [f0, f0 + 60, f0 + 120, f0 + 180, f0 + 240, f0 + 300, f0 + 302, f0 + 400, f0 + 450];
   const p1 = `${td(dx * 20, 100)} ${wob - td(dy * 12, 100)}`, p2 = `${td(dx * 45, 100)} ${-td(dy * 40, 100) - wob}`;
   const p3 = `${td(dx * 72, 100)} ${td(wob, 2) - td(dy * 68, 100)}`, p4 = `${dx} ${-dy}`;
@@ -172,32 +284,53 @@ function flyer(line: string, cx: number, cy: number, turn: number, f0: number, d
        and grows back from nothing on its stalk. */
     `<g transform="translate(${cx} ${cy})"><g><animateTransform attributeName="transform" type="scale" values="1;1;0;1;1" keyTimes="0;${kt(t[5]!)};${kt(t[6]!)};${kt(t[8]!)};1" additive="sum" ${time}/>` +
     `<animateTransform attributeName="transform" type="rotate" values="0;0;${turn};${turn};0;0" keyTimes="0;${kt(t[0]!)};${kt(t[2]!)};${kt(t[5]!)};${kt(t[6]!)};1" additive="sum" ${time}/>` +
-    `<g transform="translate(${-cx} ${-cy})"><path d="${line}" stroke-width="26" stroke-opacity=".12"/><path d="${line}" stroke-width="5.5"/></g></g></g></g>`;
+    `<g transform="translate(${-cx} ${-cy})">${seedPaths(seed)}</g></g></g></g>`;
 }
 
-/** A dandelion clock. Every seed takes six draws (whether it has gone for
- *  good, whether it flies, and its flight) whatever happens to it, so a
- *  head is the same head at every age. Seeds under `blown` percent have
+/** A dandelion clock: a sphere of seeds on a small receptacle. Each seed is
+ *  an achene at the receptacle, a hair-fine beak out to the surface and a
+ *  pappus there, laid on the sphere by the golden angle with a little
+ *  scatter, and foreshortened by how far it points toward or away from the
+ *  viewer. Every seed takes seven draws (whether it has gone for good,
+ *  whether it flies, its flight, its own hairs' seed) whatever happens to it,
+ *  so a head is the same head at every age. Seeds under `blown` percent have
  *  left for good; of the rest, the flyers come and go with the gusts. */
 function clock(g: (n: number) => number, out: Ink, x: number, y: number, s: number, blown: number, fly: Fly | null): void {
-  const n = 60 + td(s * 9, 100);
+  /* Fewer seeds and hairs on a small head: they would only merge into a
+     blot, and every one is markup in a swaying mask. */
+  const n = s < 450 ? 34 + td(s * 6, 100) : 60 + td(s * 9, 100);
+  const hairs = s < 250 ? 4 : s < 450 ? 6 : 8;
   for (let k = 0; k < n; k++) {
-    const thr = g(100), sel = g(100), f0 = 400 + g(60), dx = 1200 + g(1600), dy = 500 + g(1100), wob = g(300) - 150;
-    const a = td(k * 1375, 10) % 360;
+    const thr = g(100), sel = g(100), f0 = 400 + g(60), dx = 1200 + g(1600), dy = 500 + g(1100), wob = g(300) - 150, hs = g(1 << 30);
+    const gh = lehmer(hs + 1);
+    const a = (td(k * 1375, 10) + gh(11) - 5 + 360) % 360;
     const z = 1000 - td(1000 * (2 * k + 1), 2 * n) * 2;
-    const len = td(s * isqrt(1000000 - z * z), 1000);
-    if (len < td(s * 15, 100) || thr < blown) continue;
-    const b = at(x, y, a, td(len * 82, 100), 0);
-    /* The stalk stays on the head; only the seed and its parachute leave —
-       a seed carrying the whole stalk flew as a long stick. */
-    out.line += `M${pt(x, y)}L${pt(b[0], b[1])}`;
-    const seedLine = seedMark(b[0], b[1], a, td(len * 2, 10)).line;
+    const f = isqrt(1000000 - z * z);
+    const len = td(s * f, 1000);
+    if (thr < blown) continue;
+    /* The pappus sits on the sphere's surface; the beak reaches it from the
+       receptacle, and only the part in the page is seen. */
+    const r = td(s * (80 + gh(10)), 100);
+    const tip = at(x, y, a, td(r * f, 1000), 0);
+    /* The achenes crowd the receptacle as a soft boss: hair-weight, or
+       their strokes close into a ring round it. */
+    const a0 = at(x, y, a, td(s * 3, 100), 0), a1 = at(x, y, a, td(s * 11, 100), 0);
+    if (len >= td(s * 20, 100)) out.hair += `M${pt(a0[0], a0[1])}L${pt(a1[0], a1[1])}`;
+    const pap = td(s * (27 + gh(7)), 100);
     if (fly && fly.wind && sel < fly.pct) {
+      /* Only the seed leaves, with a short length of its beak: a seed that
+         took the whole stalk with it flew as a long stick. */
       const up = (((-90 - a) % 360) + 540) % 360 - 180; // the shortest turn to parachute-up
-      fly.out.push(flyer(seedLine, b[0], b[1], up, f0, td(dx * s, 600), td(dy * s, 600), td(wob * s, 600), fly.dur, fly.beg));
-    } else out.line += seedLine;
+      const sm = seedMark(gh, tip[0], tip[1], a + 180, pap);
+      const cut = at(x, y, a, td(td(r * f, 1000) * 70, 100), 0);
+      out.hair += `M${pt(a1[0], a1[1])}L${pt(cut[0], cut[1])}`;
+      fly.out.push(flyer(sm, tip[0], tip[1], up, f0, td(dx * s, 600), td(dy * s, 600), td(wob * s, 600), fly.dur, fly.beg));
+    } else {
+      out.hair += `M${pt(a1[0], a1[1])}L${pt(tip[0], tip[1])}`;
+      pappus(gh, out, tip[0], tip[1], a, f, z, pap, hairs, 72);
+    }
   }
-  out.dot += dot(x, y, td(s * 7, 100));
+  out.dot += dot(x, y, td(s * 35, 1000));
 }
 
 /** A closed bud on the stem's tip, pointing up: a few seed lines bundled
@@ -208,6 +341,14 @@ function budOf(x: number, y: number, s: number): string {
   return o.line;
 }
 
+/* Stroke widths in the virtual frame (10 units to a pixel at 800 wide). */
+const LINE = 8;
+const HAIR = 3.6;
+const HAIR_OP = ".8";
+/* A petal's body, and the denser layer over its base. */
+const BODY = ".26";
+const CORE = ".24";
+
 /* ── the plan ─────────────────────────────────────────────────────────── */
 
 interface Item { day: number; draw: (age: number) => void }
@@ -215,7 +356,8 @@ interface Item { day: number; draw: (age: number) => void }
 /** A plant on the wind: rotates about its foot (bx, by) by +-amp tenths of
  *  a degree, over dur seconds, starting beg seconds into its cycle. */
 interface Sway {
-  bx: number; by: number; amp: number; dur: number; beg: number; b: number; stem: string; line: string; fill: string; dot: string; fly: string;
+  bx: number; by: number; amp: number; dur: number; beg: number; b: number; stem: string;
+  line: string; hair: string; fill: string; core: string; dot: string; fly: string;
   /** The head's centre, its size in percent of full (it grows with age),
    *  the closed bud it opens from, and, for a young plant, its delay into
    *  the opening in tenths of a second (-1: no opening, it is grown). */
@@ -228,117 +370,86 @@ const YOUNG = 21;
 /**
  * Plan the whole garden, then draw what has arrived by `days`.
  *
- * The arc, by appearance day: the meadow comes up over the first ~400 days
- * (each blade growing to full height over 60), the branching starts at
- * day 40 and reaches a new depth every 70 days, meadow flowers from day 20,
- * the four tall clocks at 120, 250, 400 and 600, each losing seeds for
- * good over 600 days while the rest come and go with the gusts.
+ * One species through its whole life, because a dandelion IS the cycle the
+ * bloom is about: it flowers, closes, turns to a clock, and its seeds leave
+ * on the wind to become the next plants. Four founders arrive on days 0,
+ * 70, 180 and 360; every other plant is a child of an earlier one, standing
+ * downwind of its parent and arriving once the parent has gone to seed, so
+ * the garden spreads across the ruin as a lineage rather than being placed.
+ * Plants further back stand higher in the frame and smaller.
+ *
+ * Each plant: 0-4 days a bud, to 34 in flower (opening to full size by 20),
+ * to 48 closed, then a clock that loses its seeds for good over its span
+ * while the rest come and go with the gusts. Its head is drawn from its own
+ * generator, so the stage it is at never moves the garden's draws.
  */
 function plan(seed: number, days: number, vh: number, wind: boolean) {
   const g = lehmer(seed * 7919 + 17);
   const B = [ink(), ink(), ink(), ink()];
-  let stem = "", leafLine = "", leafFill = "", grass = "";
+  let stem = "", leafLine = "", leafHair = "", leafFill = "", grass = "";
   const items: Item[] = [];
-  /* Plants that sway in the wind, each kept apart so its stem, lines, body
-     and dots can go into the masks inside one rotating group. */
   const sway: Sway[] = [];
   const pale = g(2) === 1;
 
   // meadow: hairline blades from the foot of the frame
-  const GRASS = 1100;
+  const GRASS = 900;
   for (let k = 0; k < GRASS; k++) {
     const x = g(V), q = g(1000), lq = g(1000);
-    const full = 200 + td(q * q * 36, 10000);
-    items.push({ day: td(k * 400, GRASS), draw: (age) => {
+    const full = 150 + td(q * q * 28, 10000);
+    items.push({ day: td(k * 500, GRASS), draw: (age) => {
       const h = td(full * (age < 60 ? age + 1 : 60), 60);
       const l = td(lq * h * 6, 10000) - td(h * 3, 10);
       grass += `M${pt(x, vh + 40)}Q${pt(x + td(l * 3, 10), vh - td(h * 6, 10))} ${pt(x + l, vh - h)}`;
     } });
   }
 
-  // small flowers held in the meadow
-  for (let k = 0; k < 22; k++) {
-    const x = g(V), y = vh - 600 - td(g(4200) * g(1000), 1000), b = k % 4;
-    const isLily = g(2) === 0, s = isLily ? 80 + g(80) : 100 + g(120);
-    const flower = ink(), fly: Fly = { pct: 7, dur: 26 + (x % 12), beg: y % 30, wind, out: [] };
-    if (isLily) lily(g, flower, x, y, s); else clock(g, flower, x, y, s, 40, fly);
-    items.push({ day: 20 + k * 14, draw: (age) => {
-      // short stems sway wider than the tall clocks, and a little quicker
-      sway.push({ bx: x, by: vh, amp: 16 + (x % 10), dur: 7 + (x % 4), beg: y % 8, b,
-        stem: `M${pt(x, vh)}Q${pt(x + 80, td(vh + y, 2))} ${pt(x, y)}`, ...flower, fly: age < YOUNG ? "" : fly.out.join(""),
-        hx: x, hy: y, grow: 100, bud: budOf(x, y, s), intro: age < YOUNG ? (k % 3) * 6 : -1 });
-    } });
-  }
-
-  // branching growth, after Polypaths: three roots, depth 5, iterative so
-  // it ports as a bounded loop over an explicit stack
-  const roots = [1200 + g(1200), 3800 + g(800), 6000 + g(1200)];
-  for (let ri = 0; ri < 3; ri++) {
-    const stack: number[][] = [[roots[ri]!, vh, -90 + g(30) - 15, 1700 + g(500), 5]];
-    while (stack.length) {
-      const [x, y, ang, len, depth] = stack.pop()!;
-      const bend = g(52) - 26;
-      const e = at(x!, y!, ang!, len!, 0), c = at(x!, y!, ang! + bend, td(len! * 55, 100), 0);
-      const hasLeaf = g(100) < 45, lt = 40 + g(30), side = g(2) === 0 ? -1 : 1, la = 40 + g(23), ll = 45 + g(20), lc = g(60) - 30;
-      const leaf = ink();
-      if (hasLeaf) {
-        const u = 100 - lt;
-        const lx = td(u * u * x! + 2 * u * lt * c[0] + lt * lt * e[0], 10000), ly = td(u * u * y! + 2 * u * lt * c[1] + lt * lt * e[1], 10000);
-        bundle(g, leaf, lx, ly, ang! + side * la, td(len! * ll, 100), td(len! * 5, 100), lc, 5);
-      }
-      const d = 40 + (5 - depth!) * 70 + ri * 30;
-      items.push({ day: d, draw: () => {
-        stem += `M${pt(x!, y!)}Q${pt(c[0], c[1])} ${pt(e[0], e[1])}M${pt(x! + 10, y!)}Q${pt(c[0] + 12, c[1])} ${pt(e[0] + 6, e[1])}`;
-        leafLine += leaf.line; leafFill += leaf.fill;
-      } });
-      if (depth === 0 || len! < 140) {
-        const q = g(100), tip = ink();
-        let b = 3;
-        if (q < 18) { clock(g, tip, e[0], e[1], 140 + g(180), 30, null); b = 0; }
-        else if (q < 42) lily(g, tip, e[0], e[1], 80 + g(90));
-        else tip.dot += dot(e[0], e[1], 8 + g(9));
-        items.push({ day: d + 30, draw: () => {
-          B[b]!.line += tip.line; B[b]!.fill += tip.fill; B[b]!.dot += tip.dot;
-        } });
-        continue;
-      }
-      const forks = g(100) < 60 ? 2 : 1;
-      for (let k = 0; k < forks; k++) {
-        const turn = forks === 1 ? g(28) - 14 : (k ? 1 : -1) * (17 + g(20));
-        stack.push([e[0], e[1], ang! + turn, td(len! * (62 + g(20)), 100), depth! - 1]);
-      }
+  const N = 56, FOUND = [0, 70, 180, 360];
+  const px: number[] = [], born: number[] = [];
+  for (let k = 0; k < N; k++) {
+    let x: number, day: number;
+    const drift = 300 + g(1500), back = g(2) === 0, delay = 60 + g(150), depth = g(100);
+    if (k < 4) { x = 700 + ((k * 2 + 1) % 4) * 1700 + g(1100); day = FOUND[k]!; }
+    else {
+      /* A child of an earlier plant: most seeds go with the wind (to the
+         right), some against it; a seed blown off the frame lands back in
+         from that side. */
+      const p = k < 8 ? k - 4 : k % 3 === 0 ? (k % 4) : k - 4;
+      x = px[p]! + (back ? -drift : drift);
+      if (x < 300) x = 600 - x;
+      if (x > V - 300) x = 2 * (V - 300) - x;
+      day = born[p]! + 48 + delay + td(k, 4) * 6;
     }
-  }
-
-  // the tall clocks, going to seed as they age
-  /* Which quarter of the frame each arrives in, shuffled by the seed:
-     in arrival order they always took the same quarters, so the first one
-     stood top left on every piece. Fisher-Yates, three draws. */
-  const slot = [0, 1, 2, 3];
-  for (let i = 3; i > 0; i--) { const j = g(i + 1), t = slot[i]!; slot[i] = slot[j]!; slot[j] = t; }
-  const HERO_DAY = [120, 250, 400, 600];
-  for (let k = 0; k < 4; k++) {
-    const x = 500 + slot[k]! * 1900 + g(1200), y = td(vh * 21, 100) + g(td(vh * 36, 100));
-    const s0 = 320 + g(300), s = k === 1 ? td(s0 * 125, 100) : s0, l = g(800) - 400, most = 25 + g(35);
-    const hseed = g(1 << 30);
-    items.push({ day: HERO_DAY[k]!, draw: (age) => {
-      const blown = td(most * (age < 600 ? age : 600), 600);
-      /* It opens at a little over half its size and fills out over three
-         months. The head is drawn at full size and scaled: a smaller `s`
-         would change its seed count and re-lay every seed day by day. */
-      const grow = 55 + td(45 * (age < 90 ? age : 90), 90);
-      const head = ink(), fly: Fly = { pct: age < YOUNG ? 0 : 16, dur: 24 + (x % 14), beg: y % 30, wind, out: [] };
-      clock(lehmer(hseed), head, x, y, s, blown, fly);
-      /* A slow sway from the foot of the stem: ~1.2-2 degrees over 9-13 s,
-         so a tall head travels a little and never whips. */
-      sway.push({ bx: x - l, by: vh, amp: 12 + (x % 9), dur: 9 + (y % 5), beg: x % 9, b: k % 2 ? 2 : 1,
-        stem: `M${pt(x - l, vh)}Q${pt(x + l, td(vh + y, 2))} ${pt(x, y)}`, line: head.line, fill: "", dot: head.dot, fly: fly.out.join(""),
-        hx: x, hy: y, grow, bud: budOf(x, y, s), intro: age < YOUNG ? (k % 3) * 6 : -1 });
+    px.push(x); born.push(day);
+    const hero = k < 4, scale = 100 - td(depth * 40, 100);
+    const foot = vh - 40 - td(depth * 14 * vh, 10000);
+    const len = hero ? td(vh * (42 + g(28)), 100) : td(td(vh * (12 + g(22)), 100) * scale, 100);
+    const s = hero ? 560 + g(380) : td((230 + g(220)) * scale, 100);
+    const l = g(600) - 300, most = hero ? 30 + g(35) : 55 + g(40), span = hero ? 500 : 220;
+    const hseed = g(1 << 30), rseed = g(1 << 30);
+    const y = foot - len;
+    items.push({ day, draw: (age) => {
+      const gh = lehmer(hseed), head = ink();
+      const fly: Fly = { pct: 0, dur: 24 + (x % 14), beg: y % 30, wind, out: [] };
+      let grow = 100;
+      if (age < 4) { bundle(gh, head, x, y, -90, td(s * 30, 100), td(s * 7, 100), 0, 9); grow = 60; }
+      else if (age < 34) { flowerHead(gh, head, x, y, td(s * 70, 100)); grow = age < 20 ? 60 + td((age - 4) * 40, 16) : 100; }
+      else if (age < 48) closedHead(gh, head, x, y, td(s * 55, 100));
+      else {
+        const a2 = age - 48, blown = td(most * (a2 < span ? a2 : span), span);
+        fly.pct = a2 < 21 ? 0 : hero ? 16 : 8;
+        clock(gh, head, x, y, s, blown, fly);
+      }
+      const r = ink();
+      rosette(lehmer(rseed), r, x - td(l, 3), foot, td(s * (hero ? 150 : 130), 100));
+      leafLine += r.line; leafHair += r.hair; leafFill += r.fill;
+      sway.push({ bx: x - l, by: foot, amp: hero ? 12 + (x % 9) : 16 + (x % 10), dur: hero ? 9 + (y % 5) : 7 + (x % 4), beg: x % 9, b: k % 4,
+        stem: `M${pt(x - l, foot)}Q${pt(x + l, td(foot + y, 2))} ${pt(x, y)}`, line: head.line, hair: head.hair, fill: head.fill, core: head.core, dot: head.dot,
+        fly: fly.out.join(""), hx: x, hy: y, grow, bud: budOf(x, y, s), intro: age < YOUNG ? (k % 3) * 6 : -1 });
     } });
   }
 
   for (const it of items) if (days >= it.day) it.draw(days - it.day);
-  return { B, stem, leafLine, leafFill, grass, pale, sway };
+  return { B, stem, leafLine, leafHair, leafFill, grass, pale, sway };
 }
 
 /* ── render ───────────────────────────────────────────────────────────── */
@@ -346,8 +457,13 @@ function plan(seed: number, days: number, vh: number, wind: boolean) {
 /* Where each line tone samples its cell, in 800ths of the width. */
 const LINE_TONES = [[5, 5], [23, 9], [13, 27], [30, 17]];
 
-/* [saturate, gamma exponent, offset, hue rotate], x100 except the hue. */
-const OPPOSITE = [300, 60, 6, 180];
+/* [saturate, gamma exponent, offset, hue rotate], x100 except the hue.
+   Both looks keep the piece's own hues: the colour the ruin loses to ash
+   is the colour the garden grows in. */
+const VIVID = [320, 42, 16, 0];
+/* How much of the ruin's colour drains to ash, and over how many days. */
+const ASH = 80;
+const ASH_DAYS = 400;
 const PALE = [160, 35, 35, 0];
 
 /** A mosaic tone of the original: one pixel per cell (at dx, dy inside it)
@@ -374,7 +490,7 @@ export function gardenMarkup(b: GardenState, w: number, h: number, image = "#src
   const wind = sleep === 0;
   const days = b.days < 0 ? 0 : Math.floor(b.days);
   const P = plan(b.seed, days, vh, wind);
-  const T = P.pale ? PALE : OPPOSITE;
+  const T = P.pale ? PALE : VIVID;
   const S = fxDiv(W, V, 5); // the virtual frame's scale, as a decimal
   const sc = (body: string) => `<g transform="scale(${S})">${body}</g>`;
   const mask = (id: string, body: string) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${sc(body)}</mask>`;
@@ -442,30 +558,40 @@ export function gardenMarkup(b: GardenState, w: number, h: number, image = "#src
     `<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${okt(p.intro, [3, 8, 14, 24])}" ${once} keySplines="${ease(5)}"/>` +
     `<path d="${p.bud}" stroke-width="26" stroke-opacity=".12"/><path d="${p.bud}" stroke-width="5.5"/></g>`);
 
-  const yl = P.B.map((_, i) => swayIn((p) => p.b === i && p.line
-      ? headOf(p, `<path d="${p.line}" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="26" stroke-opacity=".12"/><path d="${p.line}" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>`) +
+  const yl = P.B.map((_, i) => swayIn((p) => p.b === i && (p.line || p.hair)
+      ? headOf(p, `<g fill="none" stroke="#fff" stroke-linecap="round">` +
+          (p.line ? `<path d="${p.line}" stroke-width="26" stroke-opacity=".12"/><path d="${p.line}" stroke-width="${LINE}"/>` : "") +
+          /* Hairs carry no glow copy: they are most of a clock's markup,
+             and a second copy of every hair in these masks was what
+             pushed a full-size frame past what Chromium would paint. */
+          (p.hair ? `<path d="${p.hair}" stroke-width="${HAIR}" stroke-opacity="${HAIR_OP}"/>` : "") + `</g>`) +
         (budOfP(p) && `<g fill="none" stroke="#fff" stroke-linecap="round">${budOfP(p)}</g>`) : "") +
     swayIn((p) => (p.b === i && p.fly ? `<g fill="none" stroke="#fff" stroke-linecap="round">${headOf(p, p.fly)}</g>` : "")));
 
-  const dark = days < 60 ? td(days * 40, 60) : 40;
+  /* Ash, not dusk: as the garden takes hold the ruin's colour drains away
+     (its light is kept — nothing is darkened), so the colour the piece had
+     lives on only in what grows on it. Percent, reached over ASH_DAYS. */
+  const ash = days < ASH_DAYS ? td(days * ASH, ASH_DAYS) : ASH;
   const defs =
     tone("gdA", W, H, 17, 17, [td(T[0]! * 85, 100), td(T[1]! * 120, 100), td(T[2]!, 2), T[3]!]) +
     tone("gdC", W, H, 29, 29, [td(T[0]! * 80, 100), td(T[1]! * 140, 100), td(T[2]! * 4, 10), T[3]!]) +
     tone("gdP", W, H, 11, 11, [160, 40, 40, T[3]!]) +
     LINE_TONES.map(([x, y], i) => tone("gdL" + i, W, H, x!, y!, T)).join("") +
     `<filter id="gdGl" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="${fxDiv(W * 24, 8000)}"/></filter>` +
-    `<radialGradient id="gdVg" cx=".5" cy=".55" r=".75"><stop offset=".3" stop-color="#05020a" stop-opacity="0"/><stop offset="1" stop-color="#05020a" stop-opacity="${fxDiv(dark * 55, 4000)}"/></radialGradient>` +
-    mask("gdmF", `<path d="${P.B.map((x) => x.fill).join("")}" fill="#fff" fill-opacity=".2"/><path d="${P.leafFill}" fill="#fff" fill-opacity=".18"/>`) +
-    mask("gdmS", `<path d="${P.stem}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="${P.leafLine}" fill="none" stroke="#fff" stroke-width="5"/>` +
-      `<path d="${P.grass}" fill="none" stroke="#fff" stroke-width="4" stroke-opacity=".55"/>`) +
+    mask("gdmF", `<path d="${P.B.map((x) => x.fill).join("")}" fill="#fff" fill-opacity="${BODY}"/><path d="${P.B.map((x) => x.core).join("")}" fill="#fff" fill-opacity="${CORE}"/>` +
+      `<path d="${P.leafFill}" fill="#fff" fill-opacity=".22"/>`) +
+    mask("gdmS", `<path d="${P.stem}" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/><path d="${P.leafLine}" fill="none" stroke="#fff" stroke-width="5"/>` +
+      `<path d="${P.leafHair}" fill="none" stroke="#fff" stroke-width="${HAIR}" stroke-opacity=".6"/>` +
+      `<path d="${P.grass}" fill="none" stroke="#fff" stroke-width="7" stroke-opacity=".7"/>`) +
     mask("gdmD", `<g fill="#fff">${P.B.map((x) => x.dot).join("")}</g>`) +
-    P.B.map((x, i) => mask("gdmL" + i, `<path d="${x.line}" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>`)).join("") +
+    P.B.map((x, i) => mask("gdmL" + i, `<g fill="none" stroke="#fff" stroke-linecap="round"><path d="${x.line}" stroke-width="${LINE}"/>` +
+      `<path d="${x.hair}" stroke-width="${HAIR}" stroke-opacity="${HAIR_OP}"/></g>`)).join("") +
     /* The swaying plants have masks of their own, so the static ones never
        change and stay cached. Their glow is a wide faint stroke in the same
        mask rather than the blur: a blur over moving content re-runs every
        frame. */
-    mask("gdmYS", swayIn((p) => stemOf(p, `<path d="${p.stem}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`))) +
-    mask("gdmYF", swayIn((p) => p.fill && headOf(p, `<path d="${p.fill}" fill="#fff" fill-opacity=".2"/>`))) +
+    mask("gdmYS", swayIn((p) => stemOf(p, `<path d="${p.stem}" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>`))) +
+    mask("gdmYF", swayIn((p) => p.fill && headOf(p, `<path d="${p.fill}" fill="#fff" fill-opacity="${BODY}"/><path d="${p.core}" fill="#fff" fill-opacity="${CORE}"/>`))) +
     mask("gdmYD", `<g fill="#fff">${swayIn((p) => headOf(p, p.dot))}</g>`) +
     /* A tone's swaying heads and its seeds in flight share one mask, so
        one layer: the seeds fly inside their plant's sway, leaving the head
@@ -482,11 +608,14 @@ export function gardenMarkup(b: GardenState, w: number, h: number, image = "#src
      redrawn when they sway; a tone with nothing swaying gets no layer. */
   const swayCut = (t: string, m: string) => P.sway.length ? cut(t, m) : "";
   const paint =
-    (dusk && dark ? `<rect width="${W}" height="${H}" fill="#06030c" opacity="${fxDiv(dark, 100)}"/><rect width="${W}" height="${H}" fill="url(#gdVg)"/>` : "") +
     /* Still: stems and bodies, then lines and dots — one layer. */
     `<g style="will-change:transform">${still("gdC", "gdmS") + still("gdA", "gdmF")}</g>` +
     `<g style="will-change:transform;mix-blend-mode:screen"><g filter="url(#gdGl)">${lines}${dots}</g></g>` +
     `<g style="will-change:transform">${lines}${dots}</g>` +
     swayCut("gdC", "gdmYS") + swayCut("gdA", "gdmYF") + P.B.map((_, i) => (yl[i] ? cut("gdL" + i, "gdmYL" + i) : "")).join("") + swayCut("gdP", "gdmYD");
-  return `<g${sleep > 0 ? ` opacity="${fxDiv(300 - sleep, 300)}"` : ""}><defs>${defs}</defs>${paint}</g>`;
+  /* The ash sits outside the garden's group: a sleeping garden's group has
+     an opacity, is isolated, and a saturation blend inside it would blend
+     with nothing. */
+  return (dusk && ash ? `<rect width="${W}" height="${H}" fill="#808080" style="mix-blend-mode:saturation" opacity="${fxDiv(ash, 100)}"/>` : "") +
+    `<g${sleep > 0 ? ` opacity="${fxDiv(300 - sleep, 300)}"` : ""}><defs>${defs}</defs>${paint}</g>`;
 }

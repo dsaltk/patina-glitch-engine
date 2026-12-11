@@ -249,9 +249,9 @@ test("garden v2: same token, same garden; different tokens differ", () => {
 
 test("garden v2: a plant drawn on day 200 is still drawn the same on day 2000", () => {
   const seed = core.tokenSeed(12);
-  /* The branching's first stems arrive by day 200 and never change: every
-     stem segment of the young garden is in the old one, verbatim. */
-  const stems = (d) => (svg.bloomMarkup({ seed, days: d }, W, H).match(/<mask id="gdmS"[^]*?<path d="([^"]*)"/) ?? [, ""])[1];
+  /* The first plants' rosettes arrive by day 200 and never change: every
+     leaf midrib of the young garden is in the old one, verbatim. */
+  const stems = (d) => (svg.bloomMarkup({ seed, days: d }, W, H).match(/<mask id="gdmS"[^]*?<path d="[^"]*"[^>]*\/><path d="([^"]*)"/) ?? [, ""])[1];
   const young = stems(200), old = stems(2000);
   assert.ok(young.length > 0 && old.length > young.length);
   for (const seg of young.split("M").filter(Boolean).slice(0, 40)) assert.ok(old.includes("M" + seg), "stem kept");
