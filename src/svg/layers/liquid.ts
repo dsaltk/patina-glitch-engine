@@ -170,8 +170,10 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
   const k = Math.round(ctx.scale * 1000);
   /* scale * n / d, in display units, two decimals. */
   const u = (n: number, d: number) => fxDiv(k * n, d * 1000);
-  const tb = 800 - Math.floor((speed * 560) / 100);
-  const up = Math.round(24 * ctx.scale);
+  /* Base period, hundredths of a second: 16 s at Speed 0, 5.2 at 50 (where
+     it always was), 2 at 100. It used to run 8 -> 2.4 s, a 3x range that
+     read as Speed doing nothing. Two linear pieces, integer-exact. */
+  const tb = speed <= 50 ? 1600 - Math.floor((speed * 1080) / 50) : 520 - Math.floor(((speed - 50) * 320) / 50);
   /* The noise drifts up to 45 units; the region carries a margin of 60 so
      the picture's edge never sees the noise's edge. */
   const M = Math.floor((60 * k) / 1000);
@@ -289,14 +291,29 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
        a stitched 160-unit tile, opaque (turbulence carries noise in alpha,
        so its colour would arrive premultiplied), sliding down one tile and
        looping, so the drops run off the light while P stays put. */
-    `<feTurbulence type="fractalNoise" baseFrequency="${fxDiv(800 + 3 * detail, 10000, 4)}" numOctaves="1" seed="${ix(fseed + 9)}" stitchTiles="stitch" x="0" y="0" width="${ix(dt)}" height="${ix(dt)}" result="dn0"/>` +
+    /* Two bead fields, two thirds of the old bead size, running down off the light
+       at different speeds, the second also swaying across. Their AVERAGE is
+       cut, so a bead is where the two fields' bumps coincide: as one field
+       overtakes the other, neighbouring beads run into each other and fuse,
+       then pinch apart and go on — water on glass. One field sliding alone
+       (10 Dec and before) only translated a fixed pattern of beads. */
+    `<feTurbulence type="fractalNoise" baseFrequency="${fxDiv(1150 + 4 * detail, 10000, 4)}" numOctaves="1" seed="${ix(fseed + 9)}" stitchTiles="stitch" x="0" y="0" width="${ix(dt)}" height="${ix(dt)}" result="dn0"/>` +
     `<feColorMatrix in="dn0" x="0" y="0" width="${ix(dt)}" height="${ix(dt)}" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="dn0o"/>` +
     `<feTile in="dn0o" x="-${ix(dt)}" y="-${ix(dt)}" width="${ix(sw + 2 * dt)}" height="${ix(sh + 2 * dt)}" result="dn1"/>` +
-    `<feOffset in="dn1" result="do"><animate attributeName="dy" values="0;${ix(dt)}" dur="${T(90)}s" repeatCount="indefinite"/></feOffset>` +
+    `<feOffset in="dn1" result="doA"><animate attributeName="dy" values="0;${ix(dt)}" dur="${T(60)}s" repeatCount="indefinite"/></feOffset>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${fxDiv(1150 + 4 * detail, 10000, 4)}" numOctaves="1" seed="${ix(fseed + 19)}" stitchTiles="stitch" x="0" y="0" width="${ix(dt)}" height="${ix(dt)}" result="dm0"/>` +
+    `<feColorMatrix in="dm0" x="0" y="0" width="${ix(dt)}" height="${ix(dt)}" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="dm0o"/>` +
+    `<feTile in="dm0o" x="-${ix(dt)}" y="-${ix(dt)}" width="${ix(sw + 2 * dt)}" height="${ix(sh + 2 * dt)}" result="dm1"/>` +
+    `<feOffset in="dm1" result="doB"><animate attributeName="dy" values="0;${ix(dt)}" dur="${T(38)}s" repeatCount="indefinite"/>${sway("dx", 24, T(27))}</feOffset>` +
+    `<feComposite in="doA" in2="doB" operator="arithmetic" k2="0.5" k3="0.5" result="do"/>` +
     /* P's source, the light field, from the still half's red. */
     `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="Pb"/>` +
     `<feColorMatrix in="Pb" type="matrix" values="0 0 0 3 0  0 0 0 3 0  0 0 0 3 0  0 0 0 0 1" result="P"/>` +
-    `<feComposite in="do" in2="P" operator="arithmetic" k2="3" k3="0.5" k4="-1.65" result="dv"/>` +
+    /* x4.2 rather than x3: the average of two fields has 1/sqrt(2) of one
+       field's spread, so the gain keeps the old statistics (and therefore the
+       old clustering round the light), and k4 shifts down by the extra 1.2 x
+       0.5 to keep the old mean. */
+    `<feComposite in="do" in2="P" operator="arithmetic" k2="4.2" k3="0.5" k4="-2.25" result="dv"/>` +
     `<feColorMatrix in="dv" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  1 0 0 0 0" result="dp"/>` +
     `<feComponentTransfer in="dp" result="dr0"><feFuncR type="table" tableValues="${DR_P[0]}"/><feFuncG type="table" tableValues="${DR_P[1]}"/><feFuncB type="table" tableValues="${DR_P[2]}"/><feFuncA type="table" tableValues="${dA}"/></feComponentTransfer>` +
     `<feComponentTransfer in="Pb" result="Pa"><feFuncA type="linear" slope="5"/></feComponentTransfer>` +
@@ -306,37 +323,28 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
     `<feComposite in="dr1" in2="rc" operator="out" result="drop"/>` +
     `<feMerge><feMergeNode in="liq"/><feMergeNode in="ln"/><feMergeNode in="drop"/></feMerge></filter>` +
     still +
-    `<clipPath id="liqNc"><rect width="${ix(sw)}" height="${ix(sh)}"/></clipPath>` +
-    `<filter id="liqDust" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-    /* Luma in ALPHA, colour zero: arithmetic subtracts alpha too, so the
-       gate (blur - luma) is only representable there — with luma in the
-       colour channels the two opaque alphas cancelled and no speck showed. */
-    `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0" result="dL"/>` +
-    `<feGaussianBlur in="dL" stdDeviation="${u(10, 1)}" result="dB"/>` +
-    `<feComposite in="dB" in2="dL" operator="arithmetic" k2="4" k3="-4" result="dG"/>` +
-    `<feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="1" seed="${ix(fseed + 61)}" result="dN"/>` +
-    `<feColorMatrix in="dN" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  14 0 0 0 -8.7" result="dS"/>` +
-    `<feComposite in="dS" in2="dG" operator="in" result="dM"/>` +
-    `<feColorMatrix in="dM" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${fxDiv(haze, 12, 3)} 0" result="dMa"/>` +
-    `<feGaussianBlur in="SourceGraphic" stdDeviation="${u(6, 1)}" result="dC"/>` +
-    `<feComponentTransfer in="dC" result="dC2"><feFuncR type="linear" slope="2" intercept="0.2"/>` +
-    `<feFuncG type="linear" slope="2" intercept="0.2"/><feFuncB type="linear" slope="2" intercept="0.3"/></feComponentTransfer>` +
-    `<feComposite in="dC2" in2="dMa" operator="in"/></filter>`;
-  const tw = T(3);
+    `<clipPath id="liqNc"><rect width="${ix(sw)}" height="${ix(sh)}"/></clipPath>`;
   const overlay =
     /* The clip keeps the margin's water off the frame's edge; the promoted
        group gives the animated filter a compositing layer of its own, so
-       its repaint never reaches what is beneath. */
-    `\n  <g data-l="liquidFlow" clip-path="url(#liqNc)"><g style="will-change:transform">` +
+       its repaint never reaches what is beneath.
+
+       mix-blend-mode luminosity: the water keeps only its LIGHT — the bands'
+       body, trough and crest, the lines, the bead rims — and takes hue and
+       saturation from whatever is beneath it, so it is the picture's own
+       colour flowing, not a lavender-and-cyan foil laid over it. The palette
+       tables above therefore decide brightness only. On the outer group,
+       because a clip-path makes a group isolated and a blend inside it would
+       have nothing to blend with.
+
+       The Mist dust that used to follow — two screen-blended copies of a
+       bright, blurred picture crossfading over each other, one offset —
+       was a second glow stacked on the first and is gone (10 Dec). Mist
+       still widens the light field the drops are shed from. */
+    `\n  <g data-l="liquidFlow" clip-path="url(#liqNc)" style="mix-blend-mode:luminosity"><g style="will-change:transform">` +
     /* The animated half over the still half's promoted layer; see liqStat. */
     `<g filter="url(#liqNeon)"><g style="will-change:transform"><use href="${SRC}" filter="url(#liqStat)"/></g></g></g>` +
-    `</g>` +
-    (haze > 0
-      ? `\n  <g data-l="liquidFlow" style="mix-blend-mode:screen"><g style="will-change:transform">` +
-        `<animateTransform attributeName="transform" type="translate" values="0,0;0,-${ix(up)};0,0" dur="${fxDiv(4 * tb, 100)}s" ${EASE}` +
-        `<g style="will-change:opacity"><animate attributeName="opacity" values="1;0.15;1" dur="${tw}s" begin="0s" ${EASE}<use href="${ctx.srcFull}" filter="url(#liqDust)"/></g>` +
-        `<g style="will-change:opacity" transform="translate(${ix(Math.floor(up / 2))},${ix(up)})" opacity="0.15"><animate attributeName="opacity" values="0.15;1;0.15" dur="${tw}s" begin="0s" ${EASE}<use href="${ctx.srcFull}" filter="url(#liqDust)"/></g></g></g>`
-      : "");
+    `</g>`;
   return { defs, overlay };
 }
 
