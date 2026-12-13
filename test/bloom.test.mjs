@@ -242,16 +242,16 @@ test("buds and cups always sit under open flowers, whatever their tone", () => {
 /* ── the second garden: seeds on the wind (garden.ts) ─────────────────── */
 
 test("garden v2: same token, same garden; different tokens differ", () => {
-  const a = svg.bloomMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H);
-  assert.equal(a, svg.bloomMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H));
-  assert.notEqual(a, svg.bloomMarkup({ seed: core.tokenSeed(6), days: 800 }, W, H));
+  const a = svg.gardenMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H);
+  assert.equal(a, svg.gardenMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H));
+  assert.notEqual(a, svg.gardenMarkup({ seed: core.tokenSeed(6), days: 800 }, W, H));
 });
 
 test("garden v2: a plant drawn on day 200 is still drawn the same on day 2000", () => {
   const seed = core.tokenSeed(12);
   /* The first plants' rosettes arrive by day 200 and never change: every
      leaf midrib of the young garden is in the old one, verbatim. */
-  const stems = (d) => (svg.bloomMarkup({ seed, days: d }, W, H).match(/<mask id="gdmS"[^]*?<path d="[^"]*"[^>]*\/><path d="([^"]*)"/) ?? [, ""])[1];
+  const stems = (d) => (svg.gardenMarkup({ seed, days: d }, W, H).match(/<mask id="gdmS"[^]*?<path d="[^"]*"[^>]*\/><path d="([^"]*)"/) ?? [, ""])[1];
   const young = stems(200), old = stems(2000);
   assert.ok(young.length > 0 && old.length > young.length);
   for (const seg of young.split("M").filter(Boolean).slice(0, 40)) assert.ok(old.includes("M" + seg), "stem kept");
@@ -259,8 +259,8 @@ test("garden v2: a plant drawn on day 200 is still drawn the same on day 2000", 
 
 test("garden v2: awake, seeds leave in gusts and the plants sway; asleep, nothing moves", () => {
   const seed = core.tokenSeed(3);
-  const awake = svg.bloomMarkup({ seed, days: 900 }, W, H);
-  const asleep = svg.bloomMarkup({ seed, days: 900, sleep: 20 }, W, H);
+  const awake = svg.gardenMarkup({ seed, days: 900 }, W, H);
+  const asleep = svg.gardenMarkup({ seed, days: 900, sleep: 20 }, W, H);
   assert.ok((awake.match(/type="translate"/g) ?? []).length > 0, "seeds fly");
   assert.ok((awake.match(/type="rotate"/g) ?? []).length > 0, "plants sway");
   assert.equal((asleep.match(/<animate/g) ?? []).length, 0);
@@ -270,7 +270,78 @@ test("garden v2: awake, seeds leave in gusts and the plants sway; asleep, nothin
 });
 
 test("garden v2: colour is cut from the original only", () => {
-  const m = svg.bloomMarkup({ seed: core.tokenSeed(9), days: 1200 }, W, H);
+  const m = svg.gardenMarkup({ seed: core.tokenSeed(9), days: 1200 }, W, H);
   const hrefs = new Set(m.match(/href="[^"]*"/g));
   assert.deepEqual([...hrefs], ['href="#srcImg"']);
+});
+
+test("bloomMarkup draws the third garden", () => {
+  const b = { seed: core.tokenSeed(7), days: 500 };
+  assert.equal(svg.bloomMarkup(b, W, H), svg.formGardenMarkup(b, W, H));
+});
+
+/* ── the third garden: grown out of the picture's form (formGarden.ts) ── */
+
+test("garden v3: same token, same garden; different tokens differ", () => {
+  const a = svg.formGardenMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H);
+  assert.equal(a, svg.formGardenMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H));
+  assert.notEqual(a, svg.formGardenMarkup({ seed: core.tokenSeed(6), days: 800 }, W, H));
+});
+
+test("garden v3: the days move only the threshold and the stages, never a plant", () => {
+  /* The whole meadow is planted at every age; the gate decides what shows.
+     So past the first year (when plants finish growing) every plant and
+     tuft stands where it stood — only its stage changes, on its own clock —
+     and the threshold falls as the garden ages. 437 days apart is not a
+     multiple of the life cycle, so the stages do differ. */
+  const seed = core.tokenSeed(12);
+  const m = (d) => svg.formGardenMarkup({ seed, days: d }, W, H);
+  const where = (d) => [...m(d).matchAll(/<use href="#g[vt]\d+[^"]*" transform="([^"]*)"/g)].map((x) => x[1]);
+  /* As sets: a flower carries a floret layer and a clock its seeds, so how
+     many instances share a position depends on the stage. */
+  assert.deepEqual([...new Set(where(400))].sort(), [...new Set(where(837))].sort());
+  assert.notEqual(m(400), m(837));
+  for (let d = 0; d < 3000; d += 50) assert.ok(svg.formThreshold(d + 50) <= svg.formThreshold(d));
+  assert.ok(svg.formThreshold(3000) < svg.formThreshold(0));
+});
+
+test("garden v3: the picture decides through filters only, and colour comes from the original", () => {
+  const m = svg.formGardenMarkup({ seed: core.tokenSeed(9), days: 1200 }, W, H);
+  const outside = new Set((m.match(/href="[^"]*"/g) ?? []).filter((h) => !/^href="#g[vt]/.test(h)));
+  assert.deepEqual([...outside], ['href="#srcImg"']);
+  /* Four gates (grass, and the plants' three light bands), each a filter
+     on the original under a mask. */
+  assert.equal((m.match(/<filter id="gq\w+f"/g) ?? []).length, 2);
+});
+
+test("garden v3: the wind steps on one clock, inside the masks only; asleep, nothing moves", () => {
+  const seed = core.tokenSeed(3);
+  const awake = svg.formGardenMarkup({ seed, days: 900 }, W, H);
+  const asleep = svg.formGardenMarkup({ seed, days: 900, sleep: 20 }, W, H);
+  const sways = awake.match(/<animateTransform attributeName="transform" type="rotate"[^>]*calcMode="discrete"[^>]*>/g) ?? [];
+  assert.ok(sways.length > 0, "plants sway");
+  /* Every sway ticks on the same 0.4 s grid, so the masks redraw together
+     a few times a second rather than every frame. */
+  for (const a of sways) {
+    const dur = Number(/dur="([\d.]+)s"/.exec(a)[1]), beg = Number(/begin="-([\d.]+)s"/.exec(a)[1]);
+    assert.equal(Math.round(dur * 10) % 4, 0);
+    assert.equal(Math.round(beg * 10) % 4, 0);
+  }
+  assert.ok((awake.match(/type="translate"/g) ?? []).length > 0, "seeds fly");
+  assert.equal((asleep.match(/<animate/g) ?? []).length, 0);
+  for (const f of awake.match(/<filter[^]*?<\/filter>/g) ?? []) assert.ok(!f.includes("<animate"));
+  /* Every gate sits inside a promoted group, never in a mask that moves. */
+  for (const g of awake.match(/<g mask="url\(#gq\w+\)">/g) ?? []) {
+    const at = awake.indexOf(g);
+    assert.ok(awake.slice(at - 40, at).includes("will-change:transform"));
+  }
+});
+
+test("bloomLayer is the garden buildSVG draws, minus the dusk it returns apart", () => {
+  const b = { seed: core.tokenSeed(7), days: 500 };
+  const { svg: layer, dusk } = svg.bloomLayer({ image: "data:image/png;base64,AA", width: W, height: H, bloom: b });
+  assert.ok(layer.includes(svg.formGardenMarkup(b, W, H, "#srcImg", "", false)));
+  assert.ok(!layer.includes("mix-blend-mode:saturation"));
+  assert.equal(dusk, svg.formDusk(500));
+  assert.ok(Number(dusk) > 0);
 });

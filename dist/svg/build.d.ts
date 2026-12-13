@@ -43,6 +43,28 @@ export interface LookBake {
  *  `buildSVG` as `baked`. Empty when nothing is worth baking. */
 export declare function lookBakes(opts: BuildOptions): LookBake[];
 export declare function buildSVG(opts: BuildOptions): string;
+/** The garden alone, for an editor that stacks it over `buildSVG`'s output
+ *  (built without `bloom`) instead of rebuilding both together. The two then
+ *  repaint apart: re-rolling the glitch leaves the garden's raster alone, and
+ *  growing the garden a day leaves the glitch's — on an Extreme frame that
+ *  is the difference between ~0.15 s and a second or more per step.
+ *
+ *  Same size, same native-frame layout as the garden inside `buildSVG`, so
+ *  the two line up exactly. The dusk (a saturation blend over the glitch)
+ *  cannot live in this SVG — its root is isolated, so the blend would see
+ *  only the flowers — and is returned as an opacity for the viewer to lay
+ *  between the two: a #808080 rect, `mix-blend-mode: saturation`, "" none.
+ *  Exports should still use `buildSVG({ bloom })`, which bakes it in. */
+export declare function bloomLayer(opts: {
+    image: string;
+    width: number;
+    height: number;
+    scale?: number;
+    bloom: BloomState;
+}): {
+    svg: string;
+    dusk: string;
+};
 /** The enabled layers in compositing order: `order` first, registry position
  *  breaking ties. */
 export declare function activeLayers(on: (key: string) => boolean): Layer[];

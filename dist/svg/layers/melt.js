@@ -366,14 +366,17 @@ const staircase = {
             return {};
         /* Fluid wave over the whole layer: two anisotropic fields whose
            displacement scales oscillate in quadrature, so the ribbons and the
-           content scrolling inside them undulate rather than sliding rigidly. */
+           content scrolling inside them undulate rather than sliding rigidly.
+           Both begin at 0.05s: begun at time zero, Chromium does not repaint the
+           filter for its whole first cycle, and the wave held still for ~2.3 s
+           before it started (see Liquid Glow, which froze the same way). */
         defs += `<filter id="stairWave" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">` +
             `<feTurbulence type="fractalNoise" baseFrequency="0.014 0.05" numOctaves="1" seed="11" result="sw1"/>` +
             `<feDisplacementMap in="SourceGraphic" in2="sw1" scale="0" xChannelSelector="R" yChannelSelector="G" result="sd1">` +
-            `<animate attributeName="scale" values="0;6;0;-6;0" dur="7s" repeatCount="indefinite"/></feDisplacementMap>` +
+            `<animate attributeName="scale" values="0;6;0;-6;0" dur="7s" begin="0.05s" repeatCount="indefinite"/></feDisplacementMap>` +
             `<feTurbulence type="fractalNoise" baseFrequency="0.03 0.09" numOctaves="1" seed="23" result="sw2"/>` +
             `<feDisplacementMap in="sd1" in2="sw2" scale="6" xChannelSelector="G" yChannelSelector="R">` +
-            `<animate attributeName="scale" values="6;0;-6;0;6" dur="7s" repeatCount="indefinite"/></feDisplacementMap></filter>`;
+            `<animate attributeName="scale" values="6;0;-6;0;6" dur="7s" begin="0.05s" repeatCount="indefinite"/></feDisplacementMap></filter>`;
         const markup = `<g data-l="staircase"><g filter="url(#stairWave)">${blocks}</g></g>`;
         /* Inside the tube with the CRT on, where it rides as a passenger.
            Painting it over the tube through the skin (25 Nov) kept the bars

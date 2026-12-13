@@ -6,7 +6,7 @@
  * browser and be emitted by a contract.
  */
 
-export { buildSVG, lookBakes, lehmer } from "./build.js";
+export { buildSVG, bloomLayer, lookBakes, lehmer } from "./build.js";
 export type { BuildOptions, LookBake } from "./build.js";
 
 export { fx, ix, pct, esc, escAttr, rgb, vals, keyTimes, clamp } from "./fmt.js";
@@ -25,3 +25,5 @@ export {
   BLOOM_TURN, BLOOM_TURN_DAY, BLOOM_LATE_STEP, BLOOM_SPREAD, BLOOM_EARLY_MAX, BLOOM_LATE_SPREAD, BLOOM_MAX_PCT,
 } from "./bloom.js";
 export type { BloomState, Flower } from "./bloom.js";
+export { formGardenMarkup, formThreshold, formDusk, meadowField } from "./formGarden.js";
+export { gardenMarkup } from "./garden.js";

@@ -131,8 +131,8 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "warp": [[25, 45], [35, 60], [45, 75], [60, 95]],
     "detail": [[30, 65], [30, 65], [30, 65], [30, 65]],
     "fringe": [[15, 35], [25, 50], [35, 65], [50, 90]],
-    "holo": [[35, 55], [45, 70], [55, 80], [65, 100]],
-    "haze": [[15, 35], [25, 45], [35, 60], [45, 80]],
+    "holo": [[14, 22], [18, 28], [22, 32], [26, 40]],
+    "haze": [[6, 14], [10, 18], [14, 24], [18, 32]],
     "speed": [[35, 65], [35, 65], [35, 65], [35, 65]],
     "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
   },
@@ -315,7 +315,7 @@ export const SOFT_PAIRS: readonly { a: string; b: string; levels: string; intens
 export const PAIR_CAPS: readonly { a: string; b: string; levels: string; key: string; param: string; min?: number; max: number }[] = [
   { a: "edgeGlow", b: "glowBloom", levels: "H", key: "edgeGlow", param: "strength", max: 30 },
   { a: "edgeGlow", b: "glowBloom", levels: "H", key: "edgeGlow", param: "thickness", max: 2 },
-  { a: "freqMod", b: "liquidFlow", levels: "H", key: "liquidFlow", param: "holo", min: 15, max: 30 },
+  { a: "freqMod", b: "liquidFlow", levels: "H", key: "liquidFlow", param: "holo", min: 6, max: 12 },
 ];
 
 /** Most effects allowed on at once, per level. 0 = no cap. */

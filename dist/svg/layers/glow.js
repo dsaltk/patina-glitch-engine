@@ -90,9 +90,15 @@ const liquidGlow = {
                Frequency IS continuous, so the field churns smoothly — the same boil
                the seed sweep was reaching for, at a steady ~4% of pixels per frame.
                Three values rather than two so it eases back rather than snapping at
-               the loop point. */
+               the loop point.
+      
+               begin 0.05s, not the default 0: begun at time zero, Chromium does not
+               repaint this filter for the whole first cycle. The glow sat frozen for
+               4.8 s at Speed 50 (12 s at Speed 20) and only started to boil at the
+               first repeat; recorded from the compositor, a twentieth of a second
+               later it moves from the first frames. */
             `<feTurbulence type="fractalNoise" baseFrequency="0.014 0.02" numOctaves="1" seed="1" result="disAnim">` +
-            `<animate attributeName="baseFrequency" values="0.014 0.02;0.0165 0.0235;0.014 0.02" dur="${fx(dDis, 1)}s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
+            `<animate attributeName="baseFrequency" values="0.014 0.02;0.0165 0.0235;0.014 0.02" dur="${fx(dDis, 1)}s" begin="0.05s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
             `<feDisplacementMap in="SourceGraphic" in2="disAnim" scale="${fx(dispWig, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesWarp"/>` +
             `<feGaussianBlur in="linesWarp" stdDeviation="${fx(blur)}" result="linesBlur"/>` +
             `<feMerge><feMergeNode in="linesBlur"/><feMergeNode in="linesWarp"/></feMerge></filter>`;

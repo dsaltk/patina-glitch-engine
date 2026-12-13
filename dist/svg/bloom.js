@@ -26,7 +26,7 @@
  */
 import { mulberry32, transferSeed, rr, index, roll } from "../core/rng.js";
 import { fx, ix, escAttr } from "./fmt.js";
-import { gardenMarkup } from "./garden.js";
+import { formGardenMarkup } from "./formGarden.js";
 /* ── dusk: the garden standing out from a loud frame ──────────────────────
  *
  * Over an Extreme frame that is already all hot pink and cyan, petals cut
@@ -549,11 +549,13 @@ function toneFilter(k, w, h, sleep) {
  * Each flower is written once, into one of four groups (three petal tones and
  * the leaves), and the groups are instanced: once per mask, once for the ink.
  */
-/** The garden a token shows: the second version, seeds on the wind
- *  (garden.ts). The first garden below stays as `bloomMarkupLegacy` only
- *  because Bloom.sol still mirrors it; it goes once the contract is ported. */
+/** The garden a token shows: the third version, dandelion drifts placed by
+ *  the picture's dominant tone and aged through bud, flower and clock
+ *  (formGarden.ts). The second (garden.ts, `gardenMarkup`) is kept for
+ *  comparison; the first below stays as `bloomMarkupLegacy` only because
+ *  Bloom.sol still mirrors it — the contract draws neither newer garden yet. */
 export function bloomMarkup(b, w, h, image = "#srcImg", imageAttr = "", dusk = true) {
-    return gardenMarkup(b, w, h, image, imageAttr, dusk);
+    return formGardenMarkup(b, w, h, image, imageAttr, dusk);
 }
 /** The first garden — what Bloom.sol draws today, and what its fixtures are
  *  written from (scripts/gen-fixtures-sol.mjs). */

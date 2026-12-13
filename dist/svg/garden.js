@@ -34,12 +34,12 @@
  */
 import { fxDiv, ix } from "./fmt.js";
 /** Virtual frame width. */
-const V = 8000;
-const PAUSE = 30;
+export const V = 8000;
+export const PAUSE = 30;
 /* sin of 0..90 degrees, thousandths. A literal, not Math.sin, so both sides
    read the same numbers. */
 const SIN_Q = [0, 17, 35, 52, 70, 87, 105, 122, 139, 156, 174, 191, 208, 225, 242, 259, 276, 292, 309, 326, 342, 358, 375, 391, 407, 423, 438, 454, 469, 485, 500, 515, 530, 545, 559, 574, 588, 602, 616, 629, 643, 656, 669, 682, 695, 707, 719, 731, 743, 755, 766, 777, 788, 799, 809, 819, 829, 839, 848, 857, 866, 875, 883, 891, 899, 906, 914, 921, 927, 934, 940, 946, 951, 956, 961, 966, 970, 974, 978, 982, 985, 988, 990, 993, 995, 996, 998, 999, 999, 1000, 1000];
-function sin(d) {
+export function sin(d) {
     const a = ((d % 360) + 360) % 360;
     if (a <= 90)
         return SIN_Q[a];
@@ -51,7 +51,7 @@ function sin(d) {
 }
 const cos = (d) => sin(d + 90);
 /** Division truncating toward zero, as Solidity's `/` does. */
-const td = (a, b) => Math.trunc(a / b);
+export const td = (a, b) => Math.trunc(a / b);
 /** Integer square root (floor), Babylonian; bounded for the values used. */
 function isqrt(n) {
     if (n <= 0)
@@ -64,7 +64,7 @@ function isqrt(n) {
     return x;
 }
 /** The garden's own generator: Lehmer, as Melt / Drip's. */
-function lehmer(seed) {
+export function lehmer(seed) {
     let s = ((seed % 2147483647) + 2147483647) % 2147483647;
     if (s === 0)
         s = 1;
@@ -73,7 +73,7 @@ function lehmer(seed) {
         return n <= 0 ? 0 : Math.floor((s * n) / 2147483647);
     };
 }
-const ink = () => ({ line: "", hair: "", fill: "", core: "", dot: "" });
+export const ink = () => ({ line: "", hair: "", fill: "", core: "", dot: "" });
 const pt = (x, y) => `${x} ${y}`;
 /** A point at (u along, v across) from (ox, oy) facing `ang` degrees. */
 function at(ox, oy, ang, u, v) {
@@ -84,7 +84,7 @@ const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r < 6 ? 6 : r}"/>`;
 /** A petal as a bundle of `n` curves fanning from the base to a curled tip,
  *  and a translucent body under them. `curl` in percent. Kept for the closed
  *  bud a plant opens from. */
-function bundle(g, out, ox, oy, ang, len, wid, curl, n) {
+export function bundle(g, out, ox, oy, ang, len, wid, curl, n) {
     const tu = td(len * (100 - td(curl * 35, 100)), 100), tv = td(len * curl * 55, 10000);
     for (let k = 0; k < n; k++) {
         const t = n === 1 ? 0 : td(k * 2000, n - 1) - 1000;
@@ -142,7 +142,7 @@ function strap(f, phi, L, w, h) {
  *  the outer ones long and lying out, the inner ones short and standing up
  *  into a dome, seen from a little above. Solid, each floret cut from the
  *  next by a hairline, so the head reads as many florets and not a disc. */
-function flowerHead(gh, out, x, y, s) {
+export function flowerHead(gh, out, x, y, s) {
     const f = face(x, y, gh(30) - 15, 38 + gh(24));
     const ROWS = [[30, 100, 6], [24, 76, 26], [18, 54, 52], [11, 30, 80]];
     for (const [n, lp, up] of ROWS) {
@@ -156,7 +156,7 @@ function flowerHead(gh, out, x, y, s) {
 }
 /** After flowering the head closes for a fortnight while the seeds ripen:
  *  a tight spindle of bracts pointing up, a few outer ones bent back. */
-function closedHead(gh, out, x, y, s) {
+export function closedHead(gh, out, x, y, s) {
     bundle(gh, out, x, y + td(s * 22, 100), -90 - 4 + gh(9), td(s * 62, 100), td(s * 11, 100), 6, 11);
     for (let k = 0; k < 5; k++) {
         const a = 90 + (k - 2) * 28 + gh(10), b = at(x, y + td(s * 22, 100), -90 + (k - 2) * 25, td(s * 12, 100), 0), e = at(b[0], b[1], a, td(s * 18, 100), 0);
@@ -166,7 +166,7 @@ function closedHead(gh, out, x, y, s) {
 /** A dandelion's rosette: toothed "lion's tooth" leaves lying on the ground,
  *  fanned left and right of the plant's foot and foreshortened by the
  *  ground plane, each lobe pointing back to the root. */
-function rosette(g2, out, x, y, s) {
+export function rosette(g2, out, x, y, s) {
     const n = 4 + g2(4);
     for (let k = 0; k < n; k++) {
         const side = k % 2 ? 1 : -1, ang = side > 0 ? -8 - g2(60) : -172 + g2(60);
@@ -251,7 +251,7 @@ function flyer(seed, cx, cy, turn, f0, dx, dy, wob, dur, beg) {
  *  whether it flies, its flight, its own hairs' seed) whatever happens to it,
  *  so a head is the same head at every age. Seeds under `blown` percent have
  *  left for good; of the rest, the flyers come and go with the gusts. */
-function clock(g, out, x, y, s, blown, fly) {
+export function clock(g, out, x, y, s, blown, fly) {
     /* Fewer seeds and hairs on a small head: they would only merge into a
        blot, and every one is markup in a swaying mask. */
     const n = s < 450 ? 34 + td(s * 6, 100) : 60 + td(s * 9, 100);
@@ -282,7 +282,8 @@ function clock(g, out, x, y, s, blown, fly) {
             const sm = seedMark(gh, tip[0], tip[1], a + 180, pap);
             const cut = at(x, y, a, td(td(r * f, 1000) * 70, 100), 0);
             out.hair += `M${pt(a1[0], a1[1])}L${pt(cut[0], cut[1])}`;
-            fly.out.push(flyer(sm, tip[0], tip[1], up, f0, td(dx * s, 600), td(dy * s, 600), td(wob * s, 600), fly.dur, fly.beg));
+            const rc = fly.reach ?? 100;
+            fly.out.push(flyer(sm, tip[0], tip[1], up, f0, td(td(dx * s, 600) * rc, 100), td(td(dy * s, 600) * rc, 100), td(td(wob * s, 600) * rc, 100), fly.dur, fly.beg));
         }
         else {
             out.hair += `M${pt(a1[0], a1[1])}L${pt(tip[0], tip[1])}`;
@@ -299,12 +300,12 @@ function budOf(x, y, s) {
     return o.line;
 }
 /* Stroke widths in the virtual frame (10 units to a pixel at 800 wide). */
-const LINE = 8;
-const HAIR = 3.6;
-const HAIR_OP = ".8";
+export const LINE = 8;
+export const HAIR = 3.6;
+export const HAIR_OP = ".8";
 /* A petal's body, and the denser layer over its base. */
-const BODY = ".26";
-const CORE = ".24";
+export const BODY = ".26";
+export const CORE = ".24";
 /* A plant younger than this plays its opening when the piece is viewed. */
 const YOUNG = 21;
 /**
@@ -407,22 +408,25 @@ function plan(seed, days, vh, wind) {
 }
 /* ── render ───────────────────────────────────────────────────────────── */
 /* Where each line tone samples its cell, in 800ths of the width. */
-const LINE_TONES = [[5, 5], [23, 9], [13, 27], [30, 17]];
+export const LINE_TONES = [[5, 5], [23, 9], [13, 27], [30, 17]];
 /* [saturate, gamma exponent, offset, hue rotate], x100 except the hue.
    Both looks keep the piece's own hues: the colour the ruin loses to ash
    is the colour the garden grows in. */
-const VIVID = [320, 42, 16, 0];
+export const VIVID = [320, 42, 16, 0];
 /* How much of the ruin's colour drains to ash, and over how many days. */
-const ASH = 80;
-const ASH_DAYS = 400;
-const PALE = [160, 35, 35, 0];
+export const ASH = 80;
+export const ASH_DAYS = 400;
+export const PALE = [160, 35, 35, 0];
 /** A mosaic tone of the original: one pixel per cell (at dx, dy inside it)
  *  grown over the cell and softened, then saturated, optionally turned to
  *  the opposite hue, and lifted by a gamma. Static — nothing animates it. */
-function tone(id, w, h, dx, dy, t) {
+export function tone(id, w, h, dx, dy, t) {
     const c = Math.max(4, td(w * 36, 800));
     const ox = td(dx * w, 800), oy = td(dy * w, 800);
-    const fn = `type="gamma" amplitude="1" exponent="${fxDiv(t[1], 100)}" offset="${fxDiv(t[2], 100)}"`;
+    /* t[4], when given, scales the result (an amplitude below 1 darkens
+       even a pure colour, which no gamma can); absent, the markup is the
+       first garden's byte for byte, which Bloom.sol mirrors. */
+    const fn = `type="gamma" amplitude="${t[4] ? fxDiv(t[4], 100) : "1"}" exponent="${fxDiv(t[1], 100)}" offset="${fxDiv(t[2], 100)}"`;
     return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(w)}" height="${ix(h)}" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
         `<feFlood x="${ox}" y="${oy}" width="2" height="2" flood-color="#fff" result="d1"/>` +
         `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" width="${c}" height="${c}" result="d2"/><feTile in="d2" result="d3"/>` +

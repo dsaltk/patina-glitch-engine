@@ -174,6 +174,7 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
      it always was), 2 at 100. It used to run 8 -> 2.4 s, a 3x range that
      read as Speed doing nothing. Two linear pieces, integer-exact. */
   const tb = speed <= 50 ? 1600 - Math.floor((speed * 1080) / 50) : 520 - Math.floor(((speed - 50) * 320) / 50);
+  const up = Math.round(24 * ctx.scale);
   /* The noise drifts up to 45 units; the region carries a margin of 60 so
      the picture's edge never sees the noise's edge. */
   const M = Math.floor((60 * k) / 1000);
@@ -242,22 +243,19 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
     `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 1 0 0  0 0 1 0 0  0 0 1 0 0  0 0 1 0 0" result="L"/>` +
     /* THE LIQUID. The luma softened until the drawing's detail is gone and
        only its masses remain, dragged by the flow and rippled: a smooth field
-       of long wavy swells — the stream. Mixed with the dragged ramp below,
+       of long wavy swells — the stream. It used to be mixed 60/40 with a
+       near-linear ramp dragged by the same flow (the stream's "bands"), but
+       the flow noise bent those dense parallel stripes at every kink of its
+       Perlin lattice, and over a flat sky the water read as triangles; a
+       caustic web tried in their place (11 Dec) drifted too slowly with the
+       flow to read as anything but a still white net. So the luma alone,
        palette-cycled into the gradient, and painted where the softened luma
        is bright: the liquid pours over the picture's light masses and round
        their corners, and its edge flows. */
     `<feGaussianBlur in="L" stdDeviation="${u(6, 1)}" result="Lb"/>` +
     `<feDisplacementMap in="Lb" in2="fo" scale="${u(40 + warp, 1)}" xChannelSelector="R" yChannelSelector="G" result="Ld"/>` +
     `<feDisplacementMap in="Ld" in2="ro" scale="${u(8, 1)}" xChannelSelector="G" yChannelSelector="B" result="Ld2"/>` +
-    /* The stream's bands: a near-linear ramp dragged by the same flow. A
-       ramp's contours are parallel lines; dragged, they are long parallel
-       waves — marbling's combed bands — and mixed with the softened luma
-       they bend round the picture's masses. */
-    `<feTurbulence type="fractalNoise" baseFrequency="0.0006" numOctaves="1" seed="${ix(fseed + 5)}" result="rp0"/>` +
-    `<feColorMatrix in="rp0" type="matrix" values="3 3 0 0 -2.5  3 3 0 0 -2.5  3 3 0 0 -2.5  0 0 0 0 1" result="rp1"/>` +
-    `<feDisplacementMap in="rp1" in2="fo" scale="${u(100 + 3 * warp, 1)}" xChannelSelector="R" yChannelSelector="G" result="rp"/>` +
-    `<feComposite in="Ld2" in2="rp" operator="arithmetic" k2="0.4" k3="0.6" result="mix"/>` +
-    `<feComponentTransfer in="mix" result="ph">${cyc("RGB")}</feComponentTransfer>` +
+    `<feComponentTransfer in="Ld2" result="ph">${cyc("RGB")}</feComponentTransfer>` +
     `<feComponentTransfer in="ph" result="lq"><feFuncR type="table" tableValues="${tbl(LQ_P[0]!, 48)}"/><feFuncG type="table" tableValues="${tbl(LQ_P[1]!, 48)}"/><feFuncB type="table" tableValues="${tbl(LQ_P[2]!, 48)}"/></feComponentTransfer>` +
     `<feColorMatrix in="Ld" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${fxDiv((50 + holo) * 3, 100)} 0 0 0 -${fxDiv(13, 10)}" result="gA"/>` +
     `<feComposite in="lq" in2="gA" operator="in" result="liq"/>` +
@@ -269,9 +267,10 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
        one "line" and flashed; with noise in the phase it only glitters as a
        level passes — the reference's dotted texture. The luma is squeezed
        to 0.85 first so luma plus noise barely clamps. Then the phase is
-       copied into alpha, where the needle table reads it. */
+       copied into alpha, where the needle table reads it. The noise weighs
+       0.1, half what it did, with k4 raised to keep the mean (11 Dec).  */
     `<feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="1" seed="${ix(fseed + 7)}" result="gn"/>` +
-    `<feComposite in="Lw" in2="gn" operator="arithmetic" k2="0.85" k3="0.2" k4="-0.04" result="Lm"/>` +
+    `<feComposite in="Lw" in2="gn" operator="arithmetic" k2="0.85" k3="0.1" k4="0.01" result="Lm"/>` +
     `<feColorMatrix in="Lm" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  1 0 0 0 0" result="Lw2"/>` +
     `<feComponentTransfer in="Lw2" result="lph">${cyc("RGBA")}</feComponentTransfer>` +
     `<feComponentTransfer in="lph" result="ln0"><feFuncR type="table" tableValues="${tbl(LN_P[0]!, 6)}"/><feFuncG type="table" tableValues="${tbl(LN_P[1]!, 6)}"/><feFuncB type="table" tableValues="${tbl(LN_P[2]!, 6)}"/><feFuncA type="table" tableValues="${tbl(lnA, 6)}"/></feComponentTransfer>` +
@@ -321,30 +320,59 @@ function liquidNew(ctx: LayerContext, fseed: number): { defs: string; overlay: s
     `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 1 0 0 0" result="rc0"/>` +
     `<feComponentTransfer in="rc0" result="rc"><feFuncA type="linear" slope="6"/></feComponentTransfer>` +
     `<feComposite in="dr1" in2="rc" operator="out" result="drop"/>` +
-    `<feMerge><feMergeNode in="liq"/><feMergeNode in="ln"/><feMergeNode in="drop"/></feMerge></filter>` +
+    /* The lines and their glitter only where the drops are: near the light
+       (Pa) but not on it (rc), the same zone the beads are shed into. Over
+       the whole picture the glitter read as noise across every bright flat
+       area — a sky was a field of white specks (11 Dec). Gating in alpha with
+       "in" / "out" is nearly free in this animated graph. */
+    `<feComposite in="ln" in2="Pa" operator="in" result="lnA"/>` +
+    `<feComposite in="lnA" in2="rc" operator="out" result="lnP"/>` +
+    `<feMerge><feMergeNode in="liq"/><feMergeNode in="lnP"/><feMergeNode in="drop"/></feMerge></filter>` +
     still +
-    `<clipPath id="liqNc"><rect width="${ix(sw)}" height="${ix(sh)}"/></clipPath>`;
+    `<clipPath id="liqNc"><rect width="${ix(sw)}" height="${ix(sh)}"/></clipPath>` +
+    `<filter id="liqDust" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+    /* Luma in ALPHA, colour zero: arithmetic subtracts alpha too, so the
+       gate (blur - luma) is only representable there — with luma in the
+       colour channels the two opaque alphas cancelled and no speck showed. */
+    `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0" result="dL"/>` +
+    `<feGaussianBlur in="dL" stdDeviation="${u(10, 1)}" result="dB"/>` +
+    `<feComposite in="dB" in2="dL" operator="arithmetic" k2="4" k3="-4" result="dG"/>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="1" seed="${ix(fseed + 61)}" result="dN"/>` +
+    `<feColorMatrix in="dN" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  14 0 0 0 -8.7" result="dS"/>` +
+    `<feComposite in="dS" in2="dG" operator="in" result="dM"/>` +
+    `<feColorMatrix in="dM" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${fxDiv(haze, 12, 3)} 0" result="dMa"/>` +
+    `<feGaussianBlur in="SourceGraphic" stdDeviation="${u(6, 1)}" result="dC"/>` +
+    `<feComponentTransfer in="dC" result="dC2"><feFuncR type="linear" slope="2" intercept="0.2"/>` +
+    `<feFuncG type="linear" slope="2" intercept="0.2"/><feFuncB type="linear" slope="2" intercept="0.3"/></feComponentTransfer>` +
+    `<feComposite in="dC2" in2="dMa" operator="in"/></filter>`;
+  const tw = T(3);
   const overlay =
     /* The clip keeps the margin's water off the frame's edge; the promoted
        group gives the animated filter a compositing layer of its own, so
        its repaint never reaches what is beneath.
 
-       mix-blend-mode luminosity: the water keeps only its LIGHT — the bands'
-       body, trough and crest, the lines, the bead rims — and takes hue and
-       saturation from whatever is beneath it, so it is the picture's own
-       colour flowing, not a lavender-and-cyan foil laid over it. The palette
-       tables above therefore decide brightness only. On the outer group,
-       because a clip-path makes a group isolated and a blend inside it would
-       have nothing to blend with.
-
-       The Mist dust that used to follow — two screen-blended copies of a
-       bright, blurred picture crossfading over each other, one offset —
-       was a second glow stacked on the first and is gone (10 Dec). Mist
-       still widens the light field the drops are shed from. */
+       mix-blend-mode luminosity: the water keeps only its LIGHT — body,
+       lines, bead rims — and takes hue and saturation from the picture
+       beneath, so it is the picture's own colour flowing rather than a
+       lavender-and-cyan foil (11 Dec, by request: "less blue"). The palette
+       tables above therefore decide brightness only. It was tried once
+       before (10 Dec) and dropped for the rectangles it showed, but those
+       were the stream's ramp bands, since removed. On the outer group,
+       because a clip-path isolates a group and a blend inside it would have
+       nothing to blend with. */
     `\n  <g data-l="liquidFlow" clip-path="url(#liqNc)" style="mix-blend-mode:luminosity"><g style="will-change:transform">` +
     /* The animated half over the still half's promoted layer; see liqStat. */
     `<g filter="url(#liqNeon)"><g style="will-change:transform"><use href="${SRC}" filter="url(#liqStat)"/></g></g></g>` +
-    `</g>`;
+    `</g>` +
+    /* Mist: two screen-blended copies of a bright, blurred picture,
+       crossfading over each other, one offset — a dust of light over the
+       water that also breaks up the bands' straight edges. */
+    (haze > 0
+      ? `\n  <g data-l="liquidFlow" style="mix-blend-mode:screen"><g style="will-change:transform">` +
+        `<animateTransform attributeName="transform" type="translate" values="0,0;0,-${ix(up)};0,0" dur="${fxDiv(4 * tb, 100)}s" ${EASE}` +
+        `<g style="will-change:opacity"><animate attributeName="opacity" values="1;0.15;1" dur="${tw}s" begin="0s" ${EASE}<use href="${ctx.srcFull}" filter="url(#liqDust)"/></g>` +
+        `<g style="will-change:opacity" transform="translate(${ix(Math.floor(up / 2))},${ix(up)})" opacity="0.15"><animate attributeName="opacity" values="0.15;1;0.15" dur="${tw}s" begin="0s" ${EASE}<use href="${ctx.srcFull}" filter="url(#liqDust)"/></g></g></g>`
+      : "");
   return { defs, overlay };
 }
 

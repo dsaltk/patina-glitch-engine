@@ -150,9 +150,11 @@ export declare function bloomStage(f: Flower): "bud" | "cup" | "open";
  * Each flower is written once, into one of four groups (three petal tones and
  * the leaves), and the groups are instanced: once per mask, once for the ink.
  */
-/** The garden a token shows: the second version, seeds on the wind
- *  (garden.ts). The first garden below stays as `bloomMarkupLegacy` only
- *  because Bloom.sol still mirrors it; it goes once the contract is ported. */
+/** The garden a token shows: the third version, dandelion drifts placed by
+ *  the picture's dominant tone and aged through bud, flower and clock
+ *  (formGarden.ts). The second (garden.ts, `gardenMarkup`) is kept for
+ *  comparison; the first below stays as `bloomMarkupLegacy` only because
+ *  Bloom.sol still mirrors it — the contract draws neither newer garden yet. */
 export declare function bloomMarkup(b: BloomState, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;
 /** The first garden — what Bloom.sol draws today, and what its fixtures are
  *  written from (scripts/gen-fixtures-sol.mjs). */

@@ -43,7 +43,7 @@ const CHAOS = [
     ["mapCollage", [["blockSize", 15, 45], ["shuffle", 60, 100], ["stretch", 40, 90],
             ["motion", 50, 100], ["marks", 50, 100], ["seed", 1, 99]]],
     ["liquidFlow", [["warp", 55, 95], ["detail", 30, 80], ["fringe", 40, 90],
-            ["holo", 60, 100], ["haze", 35, 75], ["speed", 40, 85], ["seed", 1, 99]]],
+            ["holo", 24, 40], ["haze", 14, 30], ["speed", 40, 85], ["seed", 1, 99]]],
 ];
 /** Frequency Mod only sometimes, on a 35% roll, and it lands between the block
  *  above and CRT Static below — that position is one draw in the sequence. */

@@ -18,6 +18,7 @@ import {
 } from "./context.js";
 import { LAYERS } from "./layers/index.js";
 import { bloomMarkup, type BloomState } from "./bloom.js";
+import { formDusk } from "./formGarden.js";
 
 export interface BuildOptions {
   /** The artwork, as a data: URI. On-chain this is the SSTORE2 bytes,
@@ -533,13 +534,33 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
   return { svg, bakes };
 }
 
-function bloomAt(b: BloomState | undefined, sw: number, sh: number, scale: number): string {
+function bloomAt(b: BloomState | undefined, sw: number, sh: number, scale: number, dusk = true): string {
   if (!b) return "";
-  if (scale === 1) return bloomMarkup(b, sw, sh);
+  if (scale === 1) return bloomMarkup(b, sw, sh, "#srcImg", "", dusk);
   /* #srcImg is laid out at the working size, so inside the native-frame
      wrapper it is scaled back down to meet the flowers it colours. */
   return `<g transform="scale(${fx(scale, 4)})">` +
-    bloomMarkup(b, Math.round(sw / scale), Math.round(sh / scale), "#srcImg", ` transform="scale(${fx(1 / scale, 4)})"`) + `</g>`;
+    bloomMarkup(b, Math.round(sw / scale), Math.round(sh / scale), "#srcImg", ` transform="scale(${fx(1 / scale, 4)})"`, dusk) + `</g>`;
+}
+
+/** The garden alone, for an editor that stacks it over `buildSVG`'s output
+ *  (built without `bloom`) instead of rebuilding both together. The two then
+ *  repaint apart: re-rolling the glitch leaves the garden's raster alone, and
+ *  growing the garden a day leaves the glitch's — on an Extreme frame that
+ *  is the difference between ~0.15 s and a second or more per step.
+ *
+ *  Same size, same native-frame layout as the garden inside `buildSVG`, so
+ *  the two line up exactly. The dusk (a saturation blend over the glitch)
+ *  cannot live in this SVG — its root is isolated, so the blend would see
+ *  only the flowers — and is returned as an opacity for the viewer to lay
+ *  between the two: a #808080 rect, `mix-blend-mode: saturation`, "" none.
+ *  Exports should still use `buildSVG({ bloom })`, which bakes it in. */
+export function bloomLayer(opts: { image: string; width: number; height: number; scale?: number; bloom: BloomState }): { svg: string; dusk: string } {
+  const sw = opts.width, sh = opts.height, scale = opts.scale ?? 1;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ix(sw)} ${ix(sh)}" width="${ix(sw)}" height="${ix(sh)}" style="isolation:isolate">` +
+    `<defs><image id="srcImg" href="${escAttr(opts.image)}" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" style="image-rendering:pixelated" preserveAspectRatio="none"/></defs>` +
+    bloomAt(opts.bloom, sw, sh, scale, false) + `</svg>`;
+  return { svg, dusk: formDusk(opts.bloom.days) };
 }
 
 function makeContext(

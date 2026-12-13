@@ -41,14 +41,14 @@ export interface GardenState {
 }
 
 /** Virtual frame width. */
-const V = 8000;
-const PAUSE = 30;
+export const V = 8000;
+export const PAUSE = 30;
 
 /* sin of 0..90 degrees, thousandths. A literal, not Math.sin, so both sides
    read the same numbers. */
 const SIN_Q = [0, 17, 35, 52, 70, 87, 105, 122, 139, 156, 174, 191, 208, 225, 242, 259, 276, 292, 309, 326, 342, 358, 375, 391, 407, 423, 438, 454, 469, 485, 500, 515, 530, 545, 559, 574, 588, 602, 616, 629, 643, 656, 669, 682, 695, 707, 719, 731, 743, 755, 766, 777, 788, 799, 809, 819, 829, 839, 848, 857, 866, 875, 883, 891, 899, 906, 914, 921, 927, 934, 940, 946, 951, 956, 961, 966, 970, 974, 978, 982, 985, 988, 990, 993, 995, 996, 998, 999, 999, 1000, 1000];
 
-function sin(d: number): number {
+export function sin(d: number): number {
   const a = ((d % 360) + 360) % 360;
   if (a <= 90) return SIN_Q[a]!;
   if (a <= 180) return SIN_Q[180 - a]!;
@@ -58,7 +58,7 @@ function sin(d: number): number {
 const cos = (d: number): number => sin(d + 90);
 
 /** Division truncating toward zero, as Solidity's `/` does. */
-const td = (a: number, b: number): number => Math.trunc(a / b);
+export const td = (a: number, b: number): number => Math.trunc(a / b);
 
 /** Integer square root (floor), Babylonian; bounded for the values used. */
 function isqrt(n: number): number {
@@ -69,7 +69,7 @@ function isqrt(n: number): number {
 }
 
 /** The garden's own generator: Lehmer, as Melt / Drip's. */
-function lehmer(seed: number): (n: number) => number {
+export function lehmer(seed: number): (n: number) => number {
   let s = ((seed % 2147483647) + 2147483647) % 2147483647;
   if (s === 0) s = 1;
   return (n: number) => {
@@ -87,10 +87,10 @@ function lehmer(seed: number): (n: number) => number {
    body laid over its base, so a petal is denser where it joins the flower
    and fades to its tip, the way light passes through a real one. `dot` is
    solid: anthers, florets, a clock's receptacle. */
-interface Ink {
+export interface Ink {
   line: string; hair: string; fill: string; core: string; dot: string;
 }
-const ink = (): Ink => ({ line: "", hair: "", fill: "", core: "", dot: "" });
+export const ink = (): Ink => ({ line: "", hair: "", fill: "", core: "", dot: "" });
 
 const pt = (x: number, y: number): string => `${x} ${y}`;
 
@@ -105,7 +105,7 @@ const dot = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="
 /** A petal as a bundle of `n` curves fanning from the base to a curled tip,
  *  and a translucent body under them. `curl` in percent. Kept for the closed
  *  bud a plant opens from. */
-function bundle(g: (n: number) => number, out: Ink, ox: number, oy: number, ang: number, len: number, wid: number, curl: number, n: number): void {
+export function bundle(g: (n: number) => number, out: Ink, ox: number, oy: number, ang: number, len: number, wid: number, curl: number, n: number): void {
   const tu = td(len * (100 - td(curl * 35, 100)), 100), tv = td(len * curl * 55, 10000);
   for (let k = 0; k < n; k++) {
     const t = n === 1 ? 0 : td(k * 2000, n - 1) - 1000;
@@ -172,7 +172,7 @@ function strap(f: Face, phi: number, L: number, w: number, h: number): string {
  *  the outer ones long and lying out, the inner ones short and standing up
  *  into a dome, seen from a little above. Solid, each floret cut from the
  *  next by a hairline, so the head reads as many florets and not a disc. */
-function flowerHead(gh: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
+export function flowerHead(gh: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
   const f = face(x, y, gh(30) - 15, 38 + gh(24));
   const ROWS = [[30, 100, 6], [24, 76, 26], [18, 54, 52], [11, 30, 80]];
   for (const [n, lp, up] of ROWS) {
@@ -187,7 +187,7 @@ function flowerHead(gh: (n: number) => number, out: Ink, x: number, y: number, s
 
 /** After flowering the head closes for a fortnight while the seeds ripen:
  *  a tight spindle of bracts pointing up, a few outer ones bent back. */
-function closedHead(gh: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
+export function closedHead(gh: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
   bundle(gh, out, x, y + td(s * 22, 100), -90 - 4 + gh(9), td(s * 62, 100), td(s * 11, 100), 6, 11);
   for (let k = 0; k < 5; k++) {
     const a = 90 + (k - 2) * 28 + gh(10), b = at(x, y + td(s * 22, 100), -90 + (k - 2) * 25, td(s * 12, 100), 0), e = at(b[0], b[1], a, td(s * 18, 100), 0);
@@ -198,7 +198,7 @@ function closedHead(gh: (n: number) => number, out: Ink, x: number, y: number, s
 /** A dandelion's rosette: toothed "lion's tooth" leaves lying on the ground,
  *  fanned left and right of the plant's foot and foreshortened by the
  *  ground plane, each lobe pointing back to the root. */
-function rosette(g2: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
+export function rosette(g2: (n: number) => number, out: Ink, x: number, y: number, s: number): void {
   const n = 4 + g2(4);
   for (let k = 0; k < n; k++) {
     const side = k % 2 ? 1 : -1, ang = side > 0 ? -8 - g2(60) : -172 + g2(60);
@@ -256,7 +256,13 @@ function seedMark(gh: (n: number) => number, x: number, y: number, ang: number, 
 /** How a clock's seeds take to the air: `pct` percent of them are flyers,
  *  and they leave together in a gust once every `dur` seconds, `beg`
  *  seconds into the cycle. `wind` false (asleep) keeps them on the head. */
-interface Fly { pct: number; dur: number; beg: number; wind: boolean; out: string[] }
+export interface Fly {
+  pct: number; dur: number; beg: number; wind: boolean; out: string[];
+  /** How far a seed flies, percent of the usual (formGarden.ts shortens it:
+   *  its plants are gated per cell, and a seed flown past its cell was cut
+   *  off mid-air). Absent: 100, this garden's flight, unchanged. */
+  reach?: number;
+}
 
 const kt = (v: number): string => fxDiv(v, 1000, 3);
 
@@ -295,7 +301,7 @@ function flyer(seed: Ink, cx: number, cy: number, turn: number, f0: number, dx: 
  *  whether it flies, its flight, its own hairs' seed) whatever happens to it,
  *  so a head is the same head at every age. Seeds under `blown` percent have
  *  left for good; of the rest, the flyers come and go with the gusts. */
-function clock(g: (n: number) => number, out: Ink, x: number, y: number, s: number, blown: number, fly: Fly | null): void {
+export function clock(g: (n: number) => number, out: Ink, x: number, y: number, s: number, blown: number, fly: Fly | null): void {
   /* Fewer seeds and hairs on a small head: they would only merge into a
      blot, and every one is markup in a swaying mask. */
   const n = s < 450 ? 34 + td(s * 6, 100) : 60 + td(s * 9, 100);
@@ -324,7 +330,8 @@ function clock(g: (n: number) => number, out: Ink, x: number, y: number, s: numb
       const sm = seedMark(gh, tip[0], tip[1], a + 180, pap);
       const cut = at(x, y, a, td(td(r * f, 1000) * 70, 100), 0);
       out.hair += `M${pt(a1[0], a1[1])}L${pt(cut[0], cut[1])}`;
-      fly.out.push(flyer(sm, tip[0], tip[1], up, f0, td(dx * s, 600), td(dy * s, 600), td(wob * s, 600), fly.dur, fly.beg));
+      const rc = fly.reach ?? 100;
+      fly.out.push(flyer(sm, tip[0], tip[1], up, f0, td(td(dx * s, 600) * rc, 100), td(td(dy * s, 600) * rc, 100), td(td(wob * s, 600) * rc, 100), fly.dur, fly.beg));
     } else {
       out.hair += `M${pt(a1[0], a1[1])}L${pt(tip[0], tip[1])}`;
       pappus(gh, out, tip[0], tip[1], a, f, z, pap, hairs, 72);
@@ -342,12 +349,12 @@ function budOf(x: number, y: number, s: number): string {
 }
 
 /* Stroke widths in the virtual frame (10 units to a pixel at 800 wide). */
-const LINE = 8;
-const HAIR = 3.6;
-const HAIR_OP = ".8";
+export const LINE = 8;
+export const HAIR = 3.6;
+export const HAIR_OP = ".8";
 /* A petal's body, and the denser layer over its base. */
-const BODY = ".26";
-const CORE = ".24";
+export const BODY = ".26";
+export const CORE = ".24";
 
 /* ── the plan ─────────────────────────────────────────────────────────── */
 
@@ -455,24 +462,27 @@ function plan(seed: number, days: number, vh: number, wind: boolean) {
 /* ── render ───────────────────────────────────────────────────────────── */
 
 /* Where each line tone samples its cell, in 800ths of the width. */
-const LINE_TONES = [[5, 5], [23, 9], [13, 27], [30, 17]];
+export const LINE_TONES = [[5, 5], [23, 9], [13, 27], [30, 17]];
 
 /* [saturate, gamma exponent, offset, hue rotate], x100 except the hue.
    Both looks keep the piece's own hues: the colour the ruin loses to ash
    is the colour the garden grows in. */
-const VIVID = [320, 42, 16, 0];
+export const VIVID = [320, 42, 16, 0];
 /* How much of the ruin's colour drains to ash, and over how many days. */
-const ASH = 80;
-const ASH_DAYS = 400;
-const PALE = [160, 35, 35, 0];
+export const ASH = 80;
+export const ASH_DAYS = 400;
+export const PALE = [160, 35, 35, 0];
 
 /** A mosaic tone of the original: one pixel per cell (at dx, dy inside it)
  *  grown over the cell and softened, then saturated, optionally turned to
  *  the opposite hue, and lifted by a gamma. Static — nothing animates it. */
-function tone(id: string, w: number, h: number, dx: number, dy: number, t: number[]): string {
+export function tone(id: string, w: number, h: number, dx: number, dy: number, t: number[]): string {
   const c = Math.max(4, td(w * 36, 800));
   const ox = td(dx * w, 800), oy = td(dy * w, 800);
-  const fn = `type="gamma" amplitude="1" exponent="${fxDiv(t[1]!, 100)}" offset="${fxDiv(t[2]!, 100)}"`;
+  /* t[4], when given, scales the result (an amplitude below 1 darkens
+     even a pure colour, which no gamma can); absent, the markup is the
+     first garden's byte for byte, which Bloom.sol mirrors. */
+  const fn = `type="gamma" amplitude="${t[4] ? fxDiv(t[4], 100) : "1"}" exponent="${fxDiv(t[1]!, 100)}" offset="${fxDiv(t[2]!, 100)}"`;
   return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(w)}" height="${ix(h)}" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
     `<feFlood x="${ox}" y="${oy}" width="2" height="2" flood-color="#fff" result="d1"/>` +
     `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" width="${c}" height="${c}" result="d2"/><feTile in="d2" result="d3"/>` +

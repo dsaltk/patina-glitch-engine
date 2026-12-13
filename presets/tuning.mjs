@@ -73,7 +73,9 @@ export const SOFT_PAIRS = [
 export const PAIR_CAPS = [
   { a: "edgeGlow", b: "glowBloom", levels: "H", key: "edgeGlow", param: "strength", max: 30 },
   { a: "edgeGlow", b: "glowBloom", levels: "H", key: "edgeGlow", param: "thickness", max: 2 },
-  { a: "freqMod", b: "liquidFlow", levels: "H", key: "liquidFlow", param: "holo", min: 15, max: 30 },
+  /* x0.4 with Density's own ranges when it was capped at 40 (11 Dec), so it
+     still thins the water under Frequency Mod rather than matching it. */
+  { a: "freqMod", b: "liquidFlow", levels: "H", key: "liquidFlow", param: "holo", min: 6, max: 12 },
 ];
 
 /* ── NFT mapping ──────────────────────────────────────────────────────────
