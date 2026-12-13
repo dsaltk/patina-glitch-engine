@@ -573,9 +573,26 @@ export function planContext(effects, sw, sh, scale = 1) {
         },
     };
 }
-/** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on. */
+/** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on, in
+ *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer Renderer._additive
+ *  computes, so both sides scale light by exactly the same amount. */
 export function additiveShare(count) {
-    return count <= 1 ? 1 : 1 / Math.sqrt(count);
+    if (count <= 1)
+        return 1000;
+    return Math.floor(1000000 / isqrt(count * 1000000));
+}
+/** Floor of the square root, by Newton's method on integers as Solidity does
+ *  it; never Math.sqrt, whose rounding the contract cannot reproduce. */
+function isqrt(x) {
+    if (x === 0)
+        return 0;
+    let y = x;
+    let z = Math.floor((x + 1) / 2);
+    while (z < y) {
+        y = z;
+        z = Math.floor((Math.floor(x / z) + z) / 2);
+    }
+    return y;
 }
 /** Channel offsets for the base split, in display units. */
 export function splitOffsets(effects, scale = 1) {

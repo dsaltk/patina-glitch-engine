@@ -132,7 +132,10 @@ export interface LayerContext extends PlanContext {
    *  `srcFull` only where the layer actually paints, because the two gates
    *  differ in cost by the bodies they carry. */
   readonly srcFull: string;
-  /** Multiplier every screen-blended layer applies to its own opacity, 0-1.
+  /** Multiplier every screen-blended layer applies to its own opacity, in
+   *  THOUSANDTHS (an integer, 1000 = full), the unit Patina's Renderer holds:
+   *  a float 1/sqrt(n) broke Rule 2, and the three opacities it scales came
+   *  out a hundredth apart on the two sides. Emit it with fxDiv.
    *
    *  Screen blending is additive, so N light layers at full strength saturate
    *  to white and the artwork disappears. That was tolerable when most effects

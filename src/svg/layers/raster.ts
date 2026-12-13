@@ -904,7 +904,7 @@ const edgeGlow: Layer = {
            full opacity, so widening anything underneath it changed nothing you
            could see. */
         `<feMerge><feMergeNode in="egB"/></feMerge></filter>`,
-      overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
+      overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fxDiv(ctx.additive, 1000, 3)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
     };
   },
 };

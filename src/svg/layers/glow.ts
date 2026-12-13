@@ -5,7 +5,7 @@
  * under them instead of being buried by an opaque re-render of the base image.
  */
 
-import { fx, ix } from "../fmt.js";
+import { fx, fxDiv, ix } from "../fmt.js";
 import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
 
 /* Liquid Glow's tint used to come from the image's dominant hue, computed by a
@@ -124,7 +124,7 @@ const liquidGlow: Layer = {
 
     return {
       defs,
-      overlay: `\n  <g data-l="liquidGlow" style="mix-blend-mode:screen" opacity="${fx(ctx.additive)}"><g filter="url(#liquidGlow)"><g style="will-change:transform"><use href="${ctx.srcFull}" filter="url(#lgStat)"/></g></g></g>`,
+      overlay: `\n  <g data-l="liquidGlow" style="mix-blend-mode:screen" opacity="${fxDiv(ctx.additive, 1000, 3)}"><g filter="url(#liquidGlow)"><g style="will-change:transform"><use href="${ctx.srcFull}" filter="url(#lgStat)"/></g></g></g>`,
     };
   },
 };
@@ -134,9 +134,12 @@ const liquidGlow: Layer = {
 export function planGlowBloom(ctx: PlanContext): { r: number; op: number; opSharp: number; tNorm: number } {
   const { scale } = ctx;
   const r = ctx.n("glowBloom", "radius", 15) * scale * 0.5;
-  const intPct = ctx.n("glowBloom", "intensity", 60) / 100;
-  const op = Math.min(1, intPct * 1.4);
-  const opSharp = Math.min(1, intPct * 0.7);
+  /* Opacities in ten-thousandths, integers: intensity (a percent) x1.4 and
+     x0.7, capped at full. The additive share multiplies in later, and the
+     product is rounded once, as the contract does. */
+  const intensity = ctx.n("glowBloom", "intensity", 60);
+  const op = Math.min(10_000, intensity * 140);
+  const opSharp = Math.min(10_000, intensity * 70);
   const tNorm = ctx.n("glowBloom", "threshold", 80) / 255;
   return { r, op, opSharp, tNorm };
 }
@@ -158,8 +161,9 @@ const glowBloom: Layer = {
   emit(ctx: LayerContext): Emission {
     const plan = planGlowBloom(ctx);
     const { r, tNorm } = plan;
-    const op = plan.op * ctx.additive;
-    const opSharp = plan.opSharp * ctx.additive;
+    /* ten-thousandths x thousandths: one exact fraction over 1e7 */
+    const op = fxDiv(plan.op * ctx.additive, 10_000_000, 2);
+    const opSharp = fxDiv(plan.opSharp * ctx.additive, 10_000_000, 2);
 
     /* Luminance-gated bloom that keeps the ORIGINAL RGB of bright pixels, with
        only the alpha thresholded by brightness. Per-channel clipping is what
@@ -184,8 +188,8 @@ const glowBloom: Layer = {
         /* One newline for the emission, not one per element: the second <use>
            runs on so the markup matches the contract byte for byte and the
            differential harness can see this layer at all. */
-        `\n  <use href="${ctx.src}" style="mix-blend-mode:screen" filter="url(#glowFilter)" opacity="${fx(op)}"/>` +
-        `<use href="${ctx.src}" style="mix-blend-mode:screen" filter="url(#glowFilterSharp)" opacity="${fx(opSharp)}"/>`,
+        `\n  <use href="${ctx.src}" style="mix-blend-mode:screen" filter="url(#glowFilter)" opacity="${op}"/>` +
+        `<use href="${ctx.src}" style="mix-blend-mode:screen" filter="url(#glowFilterSharp)" opacity="${opSharp}"/>`,
     };
   },
 };

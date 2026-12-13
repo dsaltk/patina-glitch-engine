@@ -70,7 +70,9 @@ export declare function bloomLayer(opts: {
 export declare function activeLayers(on: (key: string) => boolean): Layer[];
 /** The context a layer's plan reads, without any of the markup state. */
 export declare function planContext(effects: Effects, sw: number, sh: number, scale?: number): PlanContext;
-/** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on. */
+/** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on, in
+ *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer Renderer._additive
+ *  computes, so both sides scale light by exactly the same amount. */
 export declare function additiveShare(count: number): number;
 /** Channel offsets for the base split, in display units. */
 export declare function splitOffsets(effects: Effects, scale?: number): {
