@@ -168,6 +168,10 @@ function liquidNew(ctx, fseed) {
     /* The palette cycle: phase x 0.5, plus an intercept running 0 -> 0.5. */
     const cyc = (chs) => chs.split("").map((c) => `<feFunc${c} type="linear" slope="0.5" intercept="0"><animate attributeName="intercept" values="0;0.5" dur="${T(30)}s" repeatCount="indefinite"/></feFunc${c}>`).join("");
     const region = `filterUnits="userSpaceOnUse" x="-${ix(M)}" y="-${ix(M)}" width="${ix(sw + 2 * M)}" height="${ix(sh + 2 * M)}" color-interpolation-filters="sRGB"`;
+    /* Three deviations of the liquid's blur (6 units), rounded up: past that
+       the spec's three-box blur of a field that is zero outside the picture is
+       exactly zero. */
+    const Mb = Math.floor((18 * k + 999) / 1000);
     /* THE STILL HALF. Everything here is derived from the picture alone and
        never moves, so it is computed once, in its own filter, on an element
        with its own compositing layer, and liqNeon, the animated half, reads
@@ -184,20 +188,33 @@ function liquidNew(ctx, fseed) {
        the will-change on the child and it is 41 again: the promotion is what
        makes the cache.
   
-       One opaque image, three fields: R the light field (the blurred bright
-       parts, pushed down: alpha of Pb), G the near-light cut-out (alpha of
-       rc0), B the luma. Opaque, because a field carried in alpha would
-       premultiply the others away; disjoint channels, so adding them is
-       exact. The luma passing through eight bits here moves the odd iso-line
-       or band edge by a pixel against computing it in the animated graph,
-       which the bands' 48-period table makes visible only side by side. */
+       One opaque image, three fields: R is P, nearness to the light (the
+       blurred bright parts, pushed down: 3 x alpha of Pb); G the zone the
+       light sheds into — near it (5 x Pb) but not on it (6 x the near-light
+       cut-out rc0) — which gates the droplets and the lines; B the luma.
+       Opaque, because a field carried in alpha would premultiply the others
+       away; disjoint channels, so adding them is exact. The luma passing
+       through eight bits here moves the odd iso-line or band edge by a pixel
+       against computing it in the animated graph, which the bands' 48-period
+       table makes visible only side by side.
+  
+       R and G used to be the raw Pb and rc0, and liqNeon scaled Pb twice,
+       scaled rc0 and gated through both, every tick: nine passes for a
+       product of two still fields. Three more passes here, once, leave three
+       there (one to lift G into alpha, one "in" each for the drops and the
+       lines). P is the same clamped 3 x Pb; the zone is rounded once instead
+       of twice. Measured with the merge cut below: live x4 273-367 -> 148-182
+       ms a frame, diff mean 0.01 / 255. */
     const still = `<filter id="liqStat" ${region}>` +
         `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.75 1.47 0.29 0 -0.6" result="rb"/>` +
         `<feGaussianBlur in="rb" stdDeviation="${u(20 + Math.floor(haze / 2), 1)}"/>` +
         `<feOffset dy="${u(18, 1)}" result="Pb"/>` +
         `<feGaussianBlur in="rb" stdDeviation="${u(3, 1)}" result="rc0"/>` +
-        `<feColorMatrix in="Pb" type="matrix" values="0 0 0 1 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="sR"/>` +
-        `<feColorMatrix in="rc0" type="matrix" values="0 0 0 0 0  0 0 0 1 0  0 0 0 0 0  0 0 0 0 1" result="sG"/>` +
+        `<feColorMatrix in="Pb" type="matrix" values="0 0 0 3 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="sR"/>` +
+        `<feColorMatrix in="Pb" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 5 0" result="Pa"/>` +
+        `<feColorMatrix in="rc0" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 6 0" result="rc"/>` +
+        `<feComposite in="Pa" in2="rc" operator="out" result="zn"/>` +
+        `<feColorMatrix in="zn" type="matrix" values="0 0 0 0 0  0 0 0 1 0  0 0 0 0 0  0 0 0 0 1" result="sG"/>` +
         `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1" result="sB"/>` +
         `<feComposite in="sR" in2="sG" operator="arithmetic" k2="1" k3="1" result="sRG"/>` +
         `<feComposite in="sRG" in2="sB" operator="arithmetic" k2="1" k3="1"/></filter>`;
@@ -222,7 +239,13 @@ function liquidNew(ctx, fseed) {
            palette-cycled into the gradient, and painted where the softened luma
            is bright: the liquid pours over the picture's light masses and round
            their corners, and its edge flows. */
-        `<feGaussianBlur in="L" stdDeviation="${u(6, 1)}" result="Lb"/>` +
+        /* The blur carries a subregion because the flow drags luma in from up
+           to (40 + Warp) / 2 units away, about the region's whole margin, so
+           without one it is computed over the region on every tick. There is no
+           luma outside the picture (the still half's blue is zero there), so the
+           frame plus three deviations holds everything that is not zero: the
+           same pixels, over 1.2x the frame instead of 1.67x. */
+        `<feGaussianBlur in="L" x="-${ix(Mb)}" y="-${ix(Mb)}" width="${ix(sw + 2 * Mb)}" height="${ix(sh + 2 * Mb)}" stdDeviation="${u(6, 1)}" result="Lb"/>` +
         `<feDisplacementMap in="Lb" in2="fo" scale="${u(40 + warp, 1)}" xChannelSelector="R" yChannelSelector="G" result="Ld"/>` +
         `<feDisplacementMap in="Ld" in2="ro" scale="${u(8, 1)}" xChannelSelector="G" yChannelSelector="B" result="Ld2"/>` +
         `<feComponentTransfer in="Ld2" result="ph">${cyc("RGB")}</feComponentTransfer>` +
@@ -275,29 +298,37 @@ function liquidNew(ctx, fseed) {
         `<feTile in="dm0o" x="-${ix(dt)}" y="-${ix(dt)}" width="${ix(sw + 2 * dt)}" height="${ix(sh + 2 * dt)}" result="dm1"/>` +
         `<feOffset in="dm1" result="doB"><animate attributeName="dy" values="0;${ix(dt)}" dur="${T(38)}s" repeatCount="indefinite"/>${sway("dx", 24, T(27))}</feOffset>` +
         `<feComposite in="doA" in2="doB" operator="arithmetic" k2="0.5" k3="0.5" result="do"/>` +
-        /* P's source, the light field, from the still half's red. */
-        `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="Pb"/>` +
-        `<feColorMatrix in="Pb" type="matrix" values="0 0 0 3 0  0 0 0 3 0  0 0 0 3 0  0 0 0 0 1" result="P"/>` +
-        /* x4.2 rather than x3: the average of two fields has 1/sqrt(2) of one
-           field's spread, so the gain keeps the old statistics (and therefore the
-           old clustering round the light), and k4 shifts down by the extra 1.2 x
-           0.5 to keep the old mean. */
-        `<feComposite in="do" in2="P" operator="arithmetic" k2="4.2" k3="0.5" k4="-2.25" result="dv"/>` +
+        /* P is the still half's red, read where it lies: only the red of dv is
+           ever looked at (dp copies it everywhere), so the still half itself is
+           the second operand and P costs no pass. x4.2 rather than x3: the
+           average of two fields has 1/sqrt(2) of one field's spread, so the gain
+           keeps the old statistics (and therefore the old clustering round the
+           light), and k4 shifts down by the extra 1.2 x 0.5 to keep the old
+           mean. */
+        `<feComposite in="do" in2="SourceGraphic" operator="arithmetic" k2="4.2" k3="0.5" k4="-2.25" result="dv"/>` +
         `<feColorMatrix in="dv" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  1 0 0 0 0" result="dp"/>` +
         `<feComponentTransfer in="dp" result="dr0"><feFuncR type="table" tableValues="${DR_P[0]}"/><feFuncG type="table" tableValues="${DR_P[1]}"/><feFuncB type="table" tableValues="${DR_P[2]}"/><feFuncA type="table" tableValues="${dA}"/></feComponentTransfer>` +
-        `<feComponentTransfer in="Pb" result="Pa"><feFuncA type="linear" slope="5"/></feComponentTransfer>` +
-        `<feComposite in="dr0" in2="Pa" operator="in" result="dr1"/>` +
-        `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 1 0 0 0" result="rc0"/>` +
-        `<feComponentTransfer in="rc0" result="rc"><feFuncA type="linear" slope="6"/></feComponentTransfer>` +
-        `<feComposite in="dr1" in2="rc" operator="out" result="drop"/>` +
-        /* The lines and their glitter only where the drops are: near the light
-           (Pa) but not on it (rc), the same zone the beads are shed into. Over
-           the whole picture the glitter read as noise across every bright flat
-           area — a sky was a field of white specks (11 Dec). Gating in alpha with
-           "in" / "out" is nearly free in this animated graph. */
-        `<feComposite in="ln" in2="Pa" operator="in" result="lnA"/>` +
-        `<feComposite in="lnA" in2="rc" operator="out" result="lnP"/>` +
-        `<feMerge><feMergeNode in="liq"/><feMergeNode in="lnP"/><feMergeNode in="drop"/></feMerge></filter>` +
+        /* The zone the light sheds into, from the still half's green (see
+           liqStat): near the light but not on it, since light-rimmed beads
+           vanish against it. */
+        `<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 1 0 0 0" result="zn"/>` +
+        `<feComposite in="dr0" in2="zn" operator="in" result="drop"/>` +
+        /* The lines and their glitter only where the drops are: the same zone
+           the beads are shed into. Over the whole picture the glitter read as
+           noise across every bright flat area — a sky was a field of white
+           specks (11 Dec). Gating in alpha with "in" is nearly free in this
+           animated graph. */
+        `<feComposite in="ln" in2="zn" operator="in" result="lnP"/>` +
+        /* The merge is cut to the frame. The region's margin exists for the
+           noise, which slides in from outside, and for the luma the flow drags
+           in; but #liqNc throws the margin of the OUTPUT away, and the promoted
+           layer this filter sits on is the size of its region, re-run every
+           tick. A subregion on the last primitive is what Chromium asks every
+           input for, so each pass now covers the frame plus what it reaches
+           for, not 1.67x the frame: live x4 323 -> 205 ms a frame (patin33,
+           liquidFlow#1), the same pixels. A one-shot raster gains nothing; the
+           clip already bounded it there. */
+        `<feMerge x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"><feMergeNode in="liq"/><feMergeNode in="lnP"/><feMergeNode in="drop"/></feMerge></filter>` +
         still +
         `<clipPath id="liqNc"><rect width="${ix(sw)}" height="${ix(sh)}"/></clipPath>` +
         `<filter id="liqDust" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +

@@ -107,7 +107,20 @@ const liquidGlow: Layer = {
       `<animate attributeName="baseFrequency" values="0.014 0.02;0.0165 0.0235;0.014 0.02" dur="${fx(dDis, 1)}s" begin="0.05s" repeatCount="indefinite" calcMode="linear"/></feTurbulence>` +
       `<feDisplacementMap in="SourceGraphic" in2="disAnim" scale="${fx(dispWig, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesWarp"/>` +
       `<feGaussianBlur in="linesWarp" stdDeviation="${fx(blur)}" result="linesBlur"/>` +
-      `<feMerge><feMergeNode in="linesBlur"/><feMergeNode in="linesWarp"/></feMerge></filter>`;
+      /* The merge is cut to the frame. The region keeps its margin, because
+         lgStat's static warp parks lines past the edge and the wiggle pulls
+         them back; but this filter re-runs over its whole region on every
+         SMIL tick, and nothing past the frame is ever shown (the root <svg>
+         clips it). A subregion on the last primitive is what Chromium asks
+         its inputs for, so the turbulence, the warp and the blur now cover
+         the frame plus what each reaches for, not 1.54x it: the same pixels
+         inside the frame (diff 0), live x4 65 -> 45 ms a frame.
+
+         Do NOT do the same to lgStat's convolution: a subregion on
+         feConvolveMatrix smaller than its input changed 6.7% of the frame's
+         channel values (mean 5 / 255) even with a ring of transparent
+         margin left round the picture. */
+      `<feMerge x="0" y="0" width="${ix(ctx.sw)}" height="${ix(ctx.sh)}"><feMergeNode in="linesBlur"/><feMergeNode in="linesWarp"/></feMerge></filter>`;
 
     return {
       defs,
