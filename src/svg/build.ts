@@ -437,6 +437,20 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
     ? `\n  <use href="${SRC}"${lookAttr}/>`
     : `\n  <use href="${SRC}"${mainFilter}/>`)
     + (crtOn && on("mirror") ? `<use href="${MIRROR_PIC}"/>` : "");
+  /* Frequency Mod lays an opaque full-frame backdrop and rebuilds the picture
+     from #srcTF (which carries the chain on its own), and it paints over the
+     base, over every order-1/2 overlay before it, and — as CRT_SCREEN — over
+     the tube too. So with it on the base picture is never seen, and it was a
+     whole evaluation of the treatment chain: 2.2 s -> 1.4 s on a Byte Bend +
+     RGB Split frame, frames differing by 0.02 / 255 on average where the
+     backdrop's edge anti-aliases. The same cut the kaleidoscope already
+     makes, from the enabled set alone, so the contract drops the same
+     elements. Everything else stays: what is ABOVE Frequency Mod blends with
+     its frame, not with this.
+     Only when there IS a filter to skip: beneath a bare picture (no chain,
+     no RGB split) there is nothing to gain from dropping one image draw, and
+     it did not measure faster. */
+  if (on("freqMod") && (hasChain || hasRgb)) layers = "";
 
   /* ── layers ──────────────────────────────────────────────────────────── */
 

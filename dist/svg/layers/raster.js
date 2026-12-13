@@ -922,6 +922,13 @@ export function planVhs(ctx) {
  * Every number is a fraction of integers (fxDiv), scaled by the display
  * scale in thousandths, which is the identity on chain. */
 const VHS_SNOW = [0, 5, 2, 7, 4, 1, 6, 3];
+/** Width, in user units, of the turbulence column the tear's line noise is
+ *  tiled from. Any width gives the same pixels (checked at 1 and 4); 4 keeps
+ *  the tile several device pixels wide at every display scale. The tape's
+ *  jitter turbulence (vJ0) has x-frequency 0 too, but tiling it measured
+ *  neutral to slower: it is one octave, and the tile adds a primitive inside
+ *  the base chain, which every chain reference pays again. */
+const VHS_COL = 4;
 /** A picture's chroma around 0.5: the picture minus its Rec.601 luma. */
 const LUMA_TO_CHROMA = "0.701 -0.587 -0.114 0 0.5  -0.299 0.413 -0.114 0 0.5  -0.299 -0.587 0.886 0 0.5  0 0 0 1 0";
 function vhsTape(ctx, I, B) {
@@ -968,7 +975,12 @@ const vhsTracking = {
         /* The tear: lines thrown sideways and the bleed split. */
         defs +=
             `<filter id="vhsT" color-interpolation-filters="sRGB">` +
-                `<feTurbulence type="fractalNoise" baseFrequency="0 0.35" numOctaves="2" seed="5" result="tN"/>` +
+                /* x-frequency 0: the noise is constant along every line, so one narrow
+                   column of it tiled across the region IS the field, pixel for pixel,
+                   and the turbulence (two octaves, the costliest primitive per pixel in
+                   software) is evaluated on a column instead of the frame. */
+                `<feTurbulence type="fractalNoise" baseFrequency="0 0.35" numOctaves="2" seed="5" x="0" width="${VHS_COL}" result="tNc"/>` +
+                `<feTile in="tNc" result="tN"/>` +
                 `<feColorMatrix in="tN" type="matrix" values="1 0 0 0 0  0 0 0 0 0.5  0 0 0 0 0  0 0 0 0 1" result="tM"/>` +
                 `<feDisplacementMap in="SourceGraphic" in2="tM" scale="${u(400 * (400 + 16 * I), 30000)}" xChannelSelector="R" yChannelSelector="G" result="tD"/>` +
                 `<feColorMatrix in="tD" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="tR"/>` +
@@ -984,6 +996,11 @@ const vhsTracking = {
                 `<feColorMatrix in="nN" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  10 0 0 0 -6.2"/></filter>`;
         const hb = Math.max(4, Math.floor((sh * 3) / 100));
         let all = `<rect x="0" y="${ix(sh - hb)}" width="${ix(sw)}" height="${ix(hb)}"/>`;
+        /* One filtered group for every band. A filter per band is 30-40% faster
+           (each is culled to its clip) but Chromium then computes the tear's noise
+           at another phase, so its lines land elsewhere: a visual change, not
+           taken. A clip around the group over the bands' rows is exact but
+           measured no faster, CPU or live. */
         let overlay = `\n  <g data-l="vhs"><g filter="url(#vhsT)">`;
         for (let i = 0; i < bands.length; i++) {
             const { y, h, dx } = bands[i];
