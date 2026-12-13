@@ -11,7 +11,7 @@
  */
 
 import type { Effects, ParamValue } from "../core/generate.js";
-import { fx, ix, escAttr, clamp } from "./fmt.js";
+import { fx, fxDiv, ix, escAttr, clamp } from "./fmt.js";
 import {
   CRT_SLOT, CRT_TOP, TUBE_INNER, CRT_FRONT, CRT_SCREEN, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL, SRC_GEO,
   type Layer, type LayerContext, type PlanContext, type Emission,
@@ -106,6 +106,11 @@ const chOffset = (v: number, scale: number): number => v * scale * 0.4;
  * but never turns inside out.
  */
 const boostSlope = (b: number): number => (b >= 0 ? 1 + b / 25 : 1 / (1 - b / 15));
+/** The slope as written: 1 + b / 25 = (25 + b) / 25 for a boost, 15 / (15 - b)
+ *  for a cut, each divided out ONCE and rounded half away by fxDiv, as the
+ *  contract writes it. Through the float above, b = -25 came out a hair
+ *  under 0.375 and wrote 0.37 where the exact fraction writes 0.38. */
+const boostSlopeText = (b: number): string => (b >= 0 ? fxDiv(25 + b, 25, 2) : fxDiv(15, 15 - b, 2));
 
 export function buildSVG(opts: BuildOptions): string {
   return compose(opts).svg;
@@ -140,12 +145,12 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
 
   let colourTransfer = "";
   if (on("colorChannel")) {
-    const [sr, sg, sb] = colourSlopes(effects);
+    const p = effects.colorChannel!.params;
     colourTransfer =
       `<feComponentTransfer>` +
-      `<feFuncR type="linear" slope="${fx(sr)}" intercept="0"/>` +
-      `<feFuncG type="linear" slope="${fx(sg)}" intercept="0"/>` +
-      `<feFuncB type="linear" slope="${fx(sb)}" intercept="0"/>` +
+      `<feFuncR type="linear" slope="${boostSlopeText(p.redBoost as number)}" intercept="0"/>` +
+      `<feFuncG type="linear" slope="${boostSlopeText(p.greenBoost as number)}" intercept="0"/>` +
+      `<feFuncB type="linear" slope="${boostSlopeText(p.blueBoost as number)}" intercept="0"/>` +
       `</feComponentTransfer>`;
   }
 

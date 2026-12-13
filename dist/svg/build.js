@@ -9,7 +9,7 @@
  * than becoming a layer, because it is not painted on top of anything: it IS
  * the picture, and several layers reference its filters.
  */
-import { fx, ix, escAttr, clamp } from "./fmt.js";
+import { fx, fxDiv, ix, escAttr, clamp } from "./fmt.js";
 import { CRT_SLOT, CRT_TOP, TUBE_INNER, CRT_FRONT, CRT_SCREEN, SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE, BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_PIC, SRC_FULL, SRC_GEO, } from "./context.js";
 import { LAYERS } from "./layers/index.js";
 import { bloomMarkup } from "./bloom.js";
@@ -60,6 +60,11 @@ const chOffset = (v, scale) => v * scale * 0.4;
  * but never turns inside out.
  */
 const boostSlope = (b) => (b >= 0 ? 1 + b / 25 : 1 / (1 - b / 15));
+/** The slope as written: 1 + b / 25 = (25 + b) / 25 for a boost, 15 / (15 - b)
+ *  for a cut, each divided out ONCE and rounded half away by fxDiv, as the
+ *  contract writes it. Through the float above, b = -25 came out a hair
+ *  under 0.375 and wrote 0.37 where the exact fraction writes 0.38. */
+const boostSlopeText = (b) => (b >= 0 ? fxDiv(25 + b, 25, 2) : fxDiv(15, 15 - b, 2));
 export function buildSVG(opts) {
     return compose(opts).svg;
 }
@@ -86,12 +91,12 @@ function compose(opts) {
     const chainParts = [];
     let colourTransfer = "";
     if (on("colorChannel")) {
-        const [sr, sg, sb] = colourSlopes(effects);
+        const p = effects.colorChannel.params;
         colourTransfer =
             `<feComponentTransfer>` +
-                `<feFuncR type="linear" slope="${fx(sr)}" intercept="0"/>` +
-                `<feFuncG type="linear" slope="${fx(sg)}" intercept="0"/>` +
-                `<feFuncB type="linear" slope="${fx(sb)}" intercept="0"/>` +
+                `<feFuncR type="linear" slope="${boostSlopeText(p.redBoost)}" intercept="0"/>` +
+                `<feFuncG type="linear" slope="${boostSlopeText(p.greenBoost)}" intercept="0"/>` +
+                `<feFuncB type="linear" slope="${boostSlopeText(p.blueBoost)}" intercept="0"/>` +
                 `</feComponentTransfer>`;
     }
     for (const layer of active) {
