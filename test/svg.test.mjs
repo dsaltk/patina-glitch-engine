@@ -269,7 +269,9 @@ test("halftone dots stay inside their own cells", () => {
   for (const [, cell, body] of pats) {
     const r = Number(body.match(/<circle[^>]*r="([\d.]+)"/)[1]);
     assert.ok(r <= Number(cell) / 2 + 1e-9, `spot ramp ${r} exceeds half the ${cell}px cell`);
-    assert.match(body, /<rect[^>]*fill="#fff"/, "cell corners take ink — they must stay white");
+    /* The ramp rides in the source's alpha as 1 - S/2, so "white" (S = 1, no
+       ink) is the gradient's END colour, #808080. */
+    assert.match(body, /<rect[^>]*fill="#808080"/, "cell corners take ink — they must sit at the ramp's no-ink end");
   }
 });
 
@@ -279,31 +281,34 @@ test("halftone radius comes from the picture, not from a parameter", () => {
      behaviour of an amplitude-modulated halftone was the one thing missing.
      The radius now falls out of thresholding (brightness + spot ramp). */
   const out = halftone();
-  assert.match(out, /<filter id="htT"[\s\S]*?slope="-40"/, "no threshold turning the sum into ink");
+  /* The threshold: 40 * SourceAlpha - 20 * B - 20 = 20 - 20 * (B + S), with
+     the ramp S in the source's alpha as 1 - S/2. */
+  const f = out.match(/<filter id="htF\d"[\s\S]*?<\/filter>/)[0];
+  assert.match(f, /in="SourceAlpha"[^>]*operator="arithmetic"[^>]*k2="40" k3="-20" k4="-20"/,
+    "no threshold turning the sum into ink");
   const mask = out.match(/<mask id="htM\d"[\s\S]*?<\/mask>/)[0];
-  assert.match(mask, /filter="url\(#htF\d\)"/, "the screen never reads the picture's brightness");
-  assert.match(mask, /fill="url\(#htS\d\)" opacity="0.5"/, "the spot ramp is not averaged with it");
+  assert.match(mask, /fill="url\(#htS\d\)"/, "the spot ramp never reaches the screen");
+  assert.match(out, /<g filter="url\(#htF\d\)"><g mask="url\(#htM\d\)"><use href="#srcImg"\/>/,
+    "the mosaic does not read the picture with the ramp in its alpha");
 
   /* And that brightness is the CELL's, not the pixel's: the mosaic has to tile
      and dilate before luminance is taken. Thresholding raw luminance makes the
      ink follow the picture's contours, and the screen comes out as irregular
-     blobs rather than dots — visible only under magnification.
-     The ordering now spans two filters: htF flattens the cell, htT takes the
-     luminance. */
-  const f = out.match(/<filter id="htF\d"[\s\S]*?<\/filter>/)[0];
+     blobs rather than dots — visible only under magnification. */
   assert.match(f, /<feTile/, "the mosaic never tiles, so brightness is per pixel");
   assert.match(f, /<feMorphology/, "the mosaic never fills the cell");
-  const t = out.match(/<filter id="htT"[\s\S]*?<\/filter>/)[0];
-  assert.ok(t.indexOf("feColorMatrix") < t.indexOf("feComponentTransfer"),
-    "htT thresholds before taking luminance, which thresholds colour not brightness");
+  assert.ok(f.indexOf("feMorphology") < f.indexOf('result="hB"'),
+    "luminance is taken before the cell is flattened, which thresholds the pixel not the cell");
 
-  /* One mosaic per ruling, not two. htF and a near-identical htQ used to be
-     built per bucket, and a mosaic ends in feMorphology — the most expensive
-     primitive in the spec, running full-frame with no subregion. Three buckets
-     meant six dilates where three do. Folding the luminance into htT is exact
-     (luma is linear, and the ramp it averages with is already greyscale), so
-     nothing about the ink changed; only the cost did. */
-  assert.doesNotMatch(out, /id="htQ/, "the duplicated mosaic is back — six dilates where three do");
+  /* One mosaic per ruling, and one REFERENCE to it. A mosaic ends in
+     feMorphology — the most expensive primitive in the spec — and the screen
+     used to run it twice per ruling, once to colour the ink and once more in
+     the mask that thresholded it (and before that a third time, as htQ). */
+  assert.doesNotMatch(out, /id="htQ/, "the duplicated mosaic is back");
+  for (const k of [0, 1, 2]) {
+    const refs = (out.match(new RegExp(`url\\(#htF${k}\\)`, "g")) ?? []).length;
+    assert.ok(refs <= 1, `ruling ${k}'s mosaic is evaluated ${refs} times — once does`);
+  }
 
   /* Coverage moves patch size only; it must not reach the dots. Comparing the
      two renders' radii directly would compare different things — the seed

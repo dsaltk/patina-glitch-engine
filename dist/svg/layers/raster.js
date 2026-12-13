@@ -1550,16 +1550,38 @@ const freqMod = {
 /** Shared attributes for the two mosaic filters. */
 const MOSAIC_ATTRS = 'x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" ' +
     'color-interpolation-filters="sRGB"';
-/** One flat sample per cell: a dot per tile, the picture kept only at the dots,
- *  each grown to fill its cell. The same construction Pixelate uses. */
+/** One flat sample per cell: a dot per tile, the picture kept only at the
+ *  dots, each grown to fill its cell. The same construction Pixelate uses.
+ *
+ *  The source arrives with the spot ramp in its alpha (see the mask below), so
+ *  the dots come in at 50-100% alpha; the transfer makes them opaque again
+ *  before the dilate. feComponentTransfer works on unpremultiplied colour, so
+ *  the dot keeps its colour to within one level. */
 const mosaic = (ds, half) => `<feFlood x="${ix(half - 1)}" y="${ix(half - 1)}" width="2" height="2" flood-color="#fff" result="h1"/>` +
     `<feComposite in="h1" in2="h1" operator="over" x="0" y="0" ` +
     `width="${ix(ds)}" height="${ix(ds)}" result="h2"/>` +
     `<feTile in="h2" result="h3"/>` +
     `<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"/>` +
-    `<feMorphology in="h4" operator="dilate" radius="${ix(half)}" result="h5"/>`;
+    `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="3"/></feComponentTransfer>` +
+    `<feMorphology in="h4o" operator="dilate" radius="${ix(half)}" result="h5"/>`;
 /** Rec.601 luminance into RGB, alpha passed through. */
 const LUMA_ROWS = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
+/** The threshold, inside the same filter as the mosaic it reads.
+ *
+ *  Ink where B + S < 1. The cell's brightness B goes into alpha (Rec.601 —
+ *  the same weights htT used), the spot ramp S is already there as
+ *  SourceAlpha = 1 - S/2, and
+ *
+ *      40 * (1 - S/2) - 20 * B - 20  =  20 - 20 * (B + S)
+ *
+ *  is the old mask's 20 - 40 * (B + S)/2 term for term, clamped the same way.
+ *  feComposite arithmetic would subtract alpha too (the trap in CLAUDE.md),
+ *  which is exactly what it is for here: only alpha carries the gate, the RGB
+ *  terms come out at k4 = -20 and clamp to nothing. `in` then keeps the mosaic
+ *  where the gate is open. */
+const HT_INK = `<feColorMatrix in="h5" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0" result="hB"/>` +
+    `<feComposite in="SourceAlpha" in2="hB" operator="arithmetic" k1="0" k2="40" k3="-20" k4="-20" result="hM"/>` +
+    `<feComposite in="h5" in2="hM" operator="in"/>`;
 /** Distinct rulings. The original gave every patch its own pitch, which is what
  *  stops the screen reading as one uniform texture; each pitch needs its own
  *  pattern, mosaic and mask, so patches are bucketed into three rather than
@@ -1610,23 +1632,22 @@ const halftoneRegions = {
         for (const { x, y, w, h, k } of plan.rects) {
             rects[k].push(`x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"`);
         }
-        /* Shared: luminance, and the threshold that turns (B + S)/2 into ink.
-           The slope is negative because ink belongs where the sum is LOW — a dark
-           cell floods most of its cell, a bright one keeps only the centre. */
-        let defs = 
-        /* Luminance runs HERE rather than in a second mosaic. Each mosaic ends in
-           feMorphology — the most expensive primitive in the spec, running
-           full-frame with no subregion — so three rulings meant six dilates where
-           three do. Exact, not an approximation: luminance is linear and the ramp
-           it is averaged with is already its own luminance. */
-        `<filter id="htT" color-interpolation-filters="sRGB">` +
-            `<feColorMatrix type="matrix" values="${LUMA_ROWS}"/><feComponentTransfer>` +
-            `<feFuncR type="linear" slope="-40" intercept="20"/>` +
-            `<feFuncG type="linear" slope="-40" intercept="20"/>` +
-            `<feFuncB type="linear" slope="-40" intercept="20"/>` +
-            `</feComponentTransfer></filter>` +
-            `<radialGradient id="htG"><stop offset="0" stop-color="#000"/>` +
-            `<stop offset="1" stop-color="#fff"/></radialGradient>`;
+        /* The spot ramp, carried as the source's ALPHA: 1 at a cell's centre,
+           falling to 0.5 at its edge and in the corners the inscribed circle never
+           reaches, so they never take ink. That is 1 - S/2 for the ramp S that
+           runs 0 at the centre and 1 at the edge.
+    
+           It used to be a second copy of the mosaic, drawn in a mask with the ramp
+           over it at half opacity and thresholded by a filter of its own (htT).
+           Each mosaic ends in feMorphology — the most expensive primitive in the
+           spec, and on a frame-sized patch most of this layer's cost — so that
+           copy doubled the layer: two dilates per ruling, six in all. Carrying S
+           in alpha puts the picture and the ramp in ONE source, and one filter
+           flattens the cell, takes its brightness and thresholds it. Same
+           pattern, same raster grid, so the dots sit exactly where they did; the
+           ink differs only by 8-bit rounding at the dots' rims. */
+        let defs = `<radialGradient id="htG"><stop offset="0" stop-color="#fff"/>` +
+            `<stop offset="1" stop-color="#808080"/></radialGradient>`;
         let body = `<g id="${HALFTONE_PIC.slice(1)}">`;
         /* The union of the screened patches, published as a keep-out mask.
            Halftone inks the picture in place and leaves the gaps, which is why it
@@ -1641,21 +1662,14 @@ const halftoneRegions = {
             const ds = pitch[k];
             const half = Math.floor(ds / 2);
             defs +=
-                /* The spot field: 0 at each cell's centre, 1 at its edge, white in the
-                   corners the inscribed circle never reaches so they never take ink. */
                 `<pattern id="htS${k}" patternUnits="userSpaceOnUse" width="${ix(ds)}" height="${ix(ds)}">` +
-                    `<rect width="${ix(ds)}" height="${ix(ds)}" fill="#fff"/>` +
+                    `<rect width="${ix(ds)}" height="${ix(ds)}" fill="#808080"/>` +
                     `<circle cx="${ix(half)}" cy="${ix(half)}" r="${ix(half)}" fill="url(#htG)"/></pattern>` +
-                    /* (B + S)/2 by drawing the ramp over the luminance at half opacity,
-                       then thresholded — one pass, whatever the dot count. */
-                    `<mask id="htM${k}" maskContentUnits="userSpaceOnUse"><g filter="url(#htT)">` +
-                    /* The SAME mosaic the ink is coloured from — htT carries the luma. */
-                    `<use href="${SRC}" filter="url(#htF${k})"/>` +
-                    `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#htS${k})" opacity="0.5"/>` +
-                    `</g></mask>` +
-                    /* Flat colour per cell, at this bucket's ruling — and the same chain
-                       again with a luminance tail, because the threshold needs the CELL's
-                       brightness, not the pixel's.
+                    `<mask id="htM${k}" maskContentUnits="userSpaceOnUse">` +
+                    `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#htS${k})"/></mask>` +
+                    /* Flat colour per cell, at this bucket's ruling, and the threshold
+                       read off that same flat mosaic — because the threshold needs the
+                       CELL's brightness, not the pixel's.
             
                        Thresholding raw luminance was the first attempt and it is wrong in a
                        way that only shows under magnification: B varies inside a cell, so
@@ -1664,13 +1678,13 @@ const halftoneRegions = {
                        mosaic in makes B constant across the cell, which is what the
                        original's per-cell average did, and the ink region collapses back to
                        a circle of radius ds/2 * (1 - B). */
-                    `<filter id="htF${k}" ${MOSAIC_ATTRS}>${mosaic(ds, half)}</filter>` +
+                    `<filter id="htF${k}" ${MOSAIC_ATTRS}>${mosaic(ds, half)}${HT_INK}</filter>` +
                     `<clipPath id="htC${k}">` +
                     rects[k].map((a) => `<rect ${a}/>`).join("") +
                     `</clipPath>`;
             body +=
-                `<g clip-path="url(#htC${k})"><g mask="url(#htM${k})">` +
-                    `<use href="${SRC}" filter="url(#htF${k})"/></g></g>`;
+                `<g clip-path="url(#htC${k})"><g filter="url(#htF${k})"><g mask="url(#htM${k})">` +
+                    `<use href="${SRC}"/></g></g></g>`;
             keepOut += rects[k].map((a) => `<rect ${a} fill="#000"/>`).join("");
         }
         body += `</g>`;
