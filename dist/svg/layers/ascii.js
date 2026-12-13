@@ -22,8 +22,11 @@
  * luminance tiers, each re-rendering the whole image through its own mask —
  * four full-frame image passes, which made the authoring tool lag. The bands
  * are back because brightness has to bias the glyph, but they now live inside
- * a single mask: three cheap greyscale gates in <defs> feed one masked render
- * of the image. The picture is composited once.
+ * a single mask, and inside ONE gate: the three band gates are the three
+ * colour channels of a single filtered copy of the picture, and each band's
+ * glyph tile is multiplied into its own channel (see asG below). The picture
+ * is composited once, and gated twice — region and bands — where it used to
+ * be gated four times.
  *
  * BIG TILES, NOT FOUR GLYPHS. The previous pattern was a 2x2 arrangement of
  * four glyphs repeating every cell, which read as wallpaper rather than text —
@@ -303,31 +306,44 @@ const dotScreen = {
                     `<feFuncB type="table" tableValues="${t}"/>` +
                     `</feComponentTransfer>`;
         }
+        /* Each band's tile is OPAQUE: white glyphs on a ground that is white in
+           the other two channels and black in its own — cyan, magenta, yellow.
+           Multiplied over the gate below, a tile therefore touches one channel
+           and leaves the other two exactly as they were. */
+        const GROUND = ["#0ff", "#f0f", "#ff0"];
         let defs = "";
         for (let b = 0; b < 3; b++) {
             const { cols, rows, glyphs: cells } = plan.tiles[b];
+            /* One <text> per ROW, with an x per glyph, not one <text> per glyph.
+               The glyphs land on the same pixels — an absolute x starts a new text
+               chunk, so nothing is shaped across a neighbour — but a tile is 11-17
+               elements instead of ~350: 30 bytes of markup a glyph became 4, the
+               three tiles went from ~30 KB to ~5, and the browser lays out 41 text
+               blocks where it laid out a thousand. On chain it is also the
+               difference between a thousand string.concats onto a growing buffer
+               and forty-one. */
             let glyphs = "";
-            for (let i = 0; i < cols * rows; i++) {
-                if (cells[i] < 0)
-                    continue;
-                const g = glyph(cells[i]);
-                const cx = (i % cols) * cellW;
-                const cy = Math.floor(i / cols) * cellH;
-                glyphs += `<text x="${ix(cx)}" y="${ix(cy + baseY)}">${g}</text>`;
+            for (let r = 0; r < rows; r++) {
+                let xs = "", row = "";
+                for (let c = 0; c < cols; c++) {
+                    const gi = cells[r * cols + c];
+                    if (gi < 0)
+                        continue;
+                    xs += (row === "" ? "" : " ") + ix(c * cellW);
+                    row += glyph(gi);
+                }
+                if (row !== "")
+                    glyphs += `<text y="${ix(r * cellH + baseY)}" x="${xs}">${row}</text>`;
             }
             defs +=
-                `<filter id="asL${b}" color-interpolation-filters="sRGB">` +
-                    `<feColorMatrix type="matrix" values="${LUMA}"/>` +
-                    `<feComponentTransfer>` +
-                    `<feFuncR type="table" tableValues="${bands[b]}"/>` +
-                    `<feFuncG type="table" tableValues="${bands[b]}"/>` +
-                    `<feFuncB type="table" tableValues="${bands[b]}"/>` +
-                    `</feComponentTransfer></filter>` +
-                    `<mask id="asB${b}" maskContentUnits="userSpaceOnUse">` +
-                    `<use href="${src}" filter="url(#asL${b})"/></mask>` +
-                    `<pattern id="asP${b}" patternUnits="userSpaceOnUse" ` +
+                `<pattern id="asP${b}" patternUnits="userSpaceOnUse" ` +
                     `width="${ix(cols * cellW)}" height="${ix(rows * cellH)}">` +
-                    `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#fff">` +
+                    `<rect width="${ix(cols * cellW)}" height="${ix(rows * cellH)}" fill="${GROUND[b]}"/>` +
+                    /* font-variant-ligatures: a row is now one run of text, and a visitor
+                       whose monospace is a coding font would otherwise get "->" and "!="
+                       drawn as single glyphs. */
+                    `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#fff" ` +
+                    `style="font-variant-ligatures:none">` +
                     glyphs +
                     `</g></pattern>`;
         }
@@ -335,14 +351,41 @@ const dotScreen = {
             `<filter id="asR" color-interpolation-filters="sRGB">${region}</filter>` +
                 `<mask id="asRM" maskContentUnits="userSpaceOnUse">` +
                 `<use href="${src}" filter="url(#asR)"/></mask>` +
-                /* The three bands stacked into one mask. Each band's pattern is gated by
-                   that band's luminance, and the bands partition the range, so the union
-                   is one glyph field whose letters track brightness. */
-                `<mask id="asM" maskContentUnits="userSpaceOnUse">` +
-                `<g mask="url(#asB0)"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP0)"/></g>` +
-                `<g mask="url(#asB1)"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP1)"/></g>` +
-                `<g mask="url(#asB2)"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP2)"/></g>` +
-                `</mask>` +
+                /* The three band gates, in one pass over the picture: luminance goes to
+                   all three channels, then each channel takes its own band's table. Red
+                   is the bright band's gate, green the middle's, blue the dark's.
+          
+                   This was three filters in three masks, each rendering the picture
+                   again — and `src` is the TREATED picture, so each one re-ran the base
+                   chain. One render now carries all three. */
+                `<filter id="asG" color-interpolation-filters="sRGB">` +
+                `<feColorMatrix type="matrix" values="${LUMA}"/>` +
+                `<feComponentTransfer>` +
+                `<feFuncR type="table" tableValues="${bands[0]}"/>` +
+                `<feFuncG type="table" tableValues="${bands[1]}"/>` +
+                `<feFuncB type="table" tableValues="${bands[2]}"/>` +
+                `</feComponentTransfer></filter>` +
+                /* R + G + B into every channel. After the multiplies each channel holds
+                   gate x glyph for its own band, and a mask reads luminance — which
+                   would weigh the bands 21 / 72 / 7. Summed into a grey, luminance is
+                   the sum itself. The bands partition the range, so the sum never
+                   passes 1 except where two shoulders overlap, and there it clamps. */
+                `<filter id="asS" color-interpolation-filters="sRGB">` +
+                `<feColorMatrix type="matrix" values="1 1 1 0 0  1 1 1 0 0  1 1 1 0 0  0 0 0 0 1"/></filter>` +
+                /* The glyph field: gate x glyph, summed over the bands.
+                 *
+                 * A filter cannot be handed a second image, and a mask is one number a
+                 * pixel, so three gates used to mean three masks. A BLEND is where two
+                 * rendered things can meet per channel: each tile is multiplied over the
+                 * gate picture, and because its ground is white outside its own channel
+                 * it gates that channel alone. The filtered group is isolated, so the
+                 * multiplies see the gate and nothing else. */
+                `<mask id="asM" maskContentUnits="userSpaceOnUse"><g filter="url(#asS)">` +
+                `<use href="${src}" filter="url(#asG)"/>` +
+                `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP0)" style="mix-blend-mode:multiply"/>` +
+                `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP1)" style="mix-blend-mode:multiply"/>` +
+                `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#asP2)" style="mix-blend-mode:multiply"/>` +
+                `</g></mask>` +
                 /* The neon push, step 5 of the original: away from grey, then brighter,
                    with a floor under the dark end.
                  *

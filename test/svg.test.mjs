@@ -389,9 +389,12 @@ test("ascii composites the picture once, whatever the bands cost", () => {
   const composites = (layer.match(/<use href="#src/g) ?? []).length;
   assert.equal(composites, 1, `ascii composites the picture ${composites} times`);
 
+  /* Two: the region, and the three bands as the three channels of one
+     filtered copy (asG). They were four masks, and every one re-ran the base
+     chain, because what a gate reads is the treated picture. */
   const defs = out.slice(0, out.indexOf('<g data-l="ascii"'));
-  const gates = (defs.match(/<mask id="as(RM|B\d)"[^>]*><use href="#src/g) ?? []).length;
-  assert.ok(gates <= 4, `ascii runs ${gates} gate passes over the source, budget is 4`);
+  const gates = (defs.match(/<use href="#src[^"]*" filter="url\(#as(R|G)\)"/g) ?? []).length;
+  assert.equal(gates, 2, `ascii runs ${gates} gate passes over the source, budget is 2`);
 });
 
 test("image-gated layers sample the picture as displayed", () => {
@@ -423,7 +426,7 @@ test("image-gated layers sample the picture as displayed", () => {
      four fewer renders of those bodies on a heavy frame. */
   for (const [name, re, want] of [
     ["ascii region gate", /<mask id="asRM"[^>]*><use href="([^"]+)"/, "#srcT"],
-    ["ascii band gate", /<mask id="asB0"[^>]*><use href="([^"]+)"/, "#srcT"],
+    ["ascii band gate", /<mask id="asM"[^>]*><g filter="url\(#asS\)"><use href="([^"]+)" filter="url\(#asG\)"/, "#srcT"],
     ["ascii glyphs", /<g mask="url\(#asM\)"[^>]*><use href="([^"]+)"/, "#srcTF"],
     /* The mask wants geometry, but its wash covers enough of the frame to
        draw the subject by itself, so it takes #srcTG, which keeps the chain
