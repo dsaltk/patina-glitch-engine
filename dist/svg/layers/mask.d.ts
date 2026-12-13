@@ -10,8 +10,8 @@ export declare function planNoiseMask(ctx: PlanContext): {
     amount: number;
     freqT: number;
     darkOp: number;
-    slope: number;
-    intercept: number;
+    slope: string;
+    intercept: string;
     aIntH: number;
     color: string;
 };
@@ -21,16 +21,21 @@ export declare const BSOD_PROMPT = "Press any key to continue";
 export declare const BSOD_BLINK = 1.06;
 export interface BlueScreenPlan {
     readonly targetDark: boolean;
-    readonly slope: number;
-    readonly intercept: number;
-    /** Monospace layout of the stop screen, or null with the text off. Text
-     *  positions are baselines; "Windows" and the prompt centre on sw / 2. */
+    readonly slope: string;
+    readonly intercept: string;
+    /** Monospace layout of the stop screen, or null with the text off. `F` is
+     *  the font size in 1e-4 px; every position is in 1e-8 px, an exact
+     *  integer, so it rounds once and the contract (LayersB._bsText) can write
+     *  the same number. Text positions are baselines; "Windows" and the prompt
+     *  centre on `mid`. */
     readonly text: {
-        readonly fs: number;
+        readonly F: number;
         readonly boxX: number;
         readonly boxY: number;
         readonly boxW: number;
         readonly boxH: number;
+        readonly mid: number;
+        readonly winY: number;
         readonly lines: readonly {
             readonly x: number;
             readonly y: number;

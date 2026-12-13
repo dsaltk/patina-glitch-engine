@@ -17,13 +17,15 @@ import { SRC, SRC_GEO, type Layer, type LayerContext, type PlanContext, type Emi
  * only the deepest shadows mask in — cutting at the raw threshold let the whole
  * dark half of the image swallow the frame.
  */
-function luminanceCut(threshold: number, targetDark: boolean, halfWidth: number) {
-  const t = clamp(threshold / 100, 0.06, 0.94);
-  const cut = targetDark ? t * 0.45 : t;
-  const w = halfWidth;
+/* `w` is the half-width in thousandths. The slope and intercept are written as
+   exact fractions and rounded once, with the same fxDiv LayerTypes.lumaCut
+   uses: the cut was (t * 0.45 + w) / 2w in floats, which the contract
+   truncated and so emitted -7.142 where this emitted -7.143. */
+function luminanceCut(threshold: number, targetDark: boolean, w: number): { slope: string; intercept: string } {
+  const th = clamp(Math.round(threshold), 6, 94);
   return {
-    slope: targetDark ? -1 / (2 * w) : 1 / (2 * w),
-    intercept: targetDark ? (cut + w) / (2 * w) : -(cut - w) / (2 * w),
+    slope: fxDiv(targetDark ? -1000 : 1000, 2 * w, 3),
+    intercept: targetDark ? fxDiv(45 * th + 10 * w, 20 * w, 3) : fxDiv(w - 10 * th, 2 * w, 3),
   };
 }
 
@@ -64,7 +66,7 @@ export const NOISE_COLORS: Readonly<Record<string, NoiseColor | null>> = {
   acid: { ink: [600, 1000, 0], ground: "#0a3c00", lift: [2600, 420] },
 };
 
-export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: number; intercept: number; aIntH: number; color: string } {
+export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: string; intercept: string; aIntH: number; color: string } {
   const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
   const amount = ctx.n("noiseMask", "amount", 70) / 100;
   /* Thousandths, and floored, because this reaches the output: the float form
@@ -80,7 +82,7 @@ export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: 
      engine came back to the contract. Integer, floored like the contract's
      `60 + amount * 40 / 100`. */
   const darkOp = 60 + Math.floor((Math.round(ctx.n("noiseMask", "amount", 70)) * 40) / 100);
-  const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 0.07);
+  const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 70);
 
   /* Speckle coverage tracks amount: a lower centre lets more noise through.
    *
@@ -140,9 +142,9 @@ const noiseMask: Layer = {
 
     const defs =
       `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
-      `<feFuncR type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
-      `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
-      `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+      `<feFuncR type="linear" slope="${slope}" intercept="${intercept}"/>` +
+      `<feFuncG type="linear" slope="${slope}" intercept="${intercept}"/>` +
+      `<feFuncB type="linear" slope="${slope}" intercept="${intercept}"/>` +
       `</feComponentTransfer></filter>` +
       /* Not #srcTF: the two-gate split exists so masks do not re-render the
          order-2 bodies, four extra renders of Block Corrupt, Data Mosh and
@@ -215,13 +217,17 @@ export const BSOD_BLINK = 1.06;
 
 export interface BlueScreenPlan {
   readonly targetDark: boolean;
-  readonly slope: number;
-  readonly intercept: number;
-  /** Monospace layout of the stop screen, or null with the text off. Text
-   *  positions are baselines; "Windows" and the prompt centre on sw / 2. */
+  readonly slope: string;
+  readonly intercept: string;
+  /** Monospace layout of the stop screen, or null with the text off. `F` is
+   *  the font size in 1e-4 px; every position is in 1e-8 px, an exact
+   *  integer, so it rounds once and the contract (LayersB._bsText) can write
+   *  the same number. Text positions are baselines; "Windows" and the prompt
+   *  centre on `mid`. */
   readonly text: {
-    readonly fs: number;
+    readonly F: number;
     readonly boxX: number; readonly boxY: number; readonly boxW: number; readonly boxH: number;
+    readonly mid: number; readonly winY: number;
     readonly lines: readonly { readonly x: number; readonly y: number; readonly line: string }[];
     readonly promptY: number;
   } | null;
@@ -233,21 +239,31 @@ export function planBlueScreen(ctx: PlanContext): BlueScreenPlan {
   const showText = ctx.s("blueScreen", "text", "classic") !== "off";
   /* A much tighter cut than Noise Mask: this is a hard fill, not a dissolve,
      so a soft edge would read as a gradient rather than a screen. */
-  const { slope, intercept } = luminanceCut(ctx.n("blueScreen", "threshold", 40), targetDark, 0.012);
+  const { slope, intercept } = luminanceCut(ctx.n("blueScreen", "threshold", 40), targetDark, 12);
   if (!showText) return { targetDark, slope, intercept, text: null };
 
-  const fs = Math.max(6, sw * 0.0245);   // 12px type on a 640-wide screen
-  const lh = fs * 1.95;
-  const x0 = sw * 0.062;
-  let y = sh * 0.315;
-  const boxW = fs * 6.4, boxH = fs * 1.5;
-  const boxX = sw / 2 - boxW / 2, boxY = y - fs * 2.9;
+  /* 12px type on a 640-wide screen: fs = max(6, 0.0245 sw), here as F, in
+     1e-4 px. A line is 1.95 fs, a blank line 0.55 of that; the box is
+     6.4 x 1.5 fs, centred, its top 2.9 fs above the first baseline at
+     0.315 sh, with "Windows" at three quarters of its height; the prompt
+     sits 0.8 of a line below the last. */
+  const F = Math.max(60000, Math.round(sw) * 245);
+  const lh = 19500 * F;
+  let y = Math.round(sh) * 31500000;
+  const x0 = Math.round(sw) * 6200000;
+  const boxY = y - 29000 * F;
   const lines: { x: number; y: number; line: string }[] = [];
   for (const line of BSOD_LINES) {
     if (line) lines.push({ x: x0, y, line });
-    y += line ? lh : lh * 0.55;
+    y += line ? lh : 10725 * F;
   }
-  return { targetDark, slope, intercept, text: { fs, boxX, boxY, boxW, boxH, lines, promptY: y + lh * 0.8 } };
+  return {
+    targetDark, slope, intercept,
+    text: {
+      F, boxX: Math.round(sw) * 50000000 - 32000 * F, boxY, boxW: 64000 * F, boxH: 15000 * F,
+      mid: Math.round(sw) * 50000000, winY: boxY + 11250 * F, lines, promptY: y + 15600 * F,
+    },
+  };
 }
 
 const blueScreen: Layer = {
@@ -263,22 +279,23 @@ const blueScreen: Layer = {
       `<filter id="bsShape" color-interpolation-filters="sRGB">` +
       `<feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1"/>` +
       `<feComponentTransfer>` +
-      `<feFuncR type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
-      `<feFuncG type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
-      `<feFuncB type="linear" slope="${fx(slope, 3)}" intercept="${fx(intercept, 3)}"/>` +
+      `<feFuncR type="linear" slope="${slope}" intercept="${intercept}"/>` +
+      `<feFuncG type="linear" slope="${slope}" intercept="${intercept}"/>` +
+      `<feFuncB type="linear" slope="${slope}" intercept="${intercept}"/>` +
       `</feComponentTransfer></filter>` +
       `<mask id="bsMask" maskContentUnits="userSpaceOnUse"><use href="${ctx.src}" filter="url(#bsShape)"/></mask>`;
 
     let inner = `<rect x="0" y="0" width="${ix(sw)}" height="${ix(sh)}" fill="${BSOD}"/>`;
 
     if (text) {
-      const { fs, boxX, boxY, boxW, boxH, lines, promptY } = text;
-      let txt = `<g font-family="monospace" font-size="${fx(fs, 1)}" fill="#ffffff" xml:space="preserve">`;
-      txt += `<rect x="${fx(boxX, 1)}" y="${fx(boxY, 1)}" width="${fx(boxW, 1)}" height="${fx(boxH, 1)}" fill="#aaaaaa"/>`;
-      txt += `<text x="${fx(sw / 2, 1)}" y="${fx(boxY + boxH * 0.75, 1)}" fill="${BSOD}" text-anchor="middle">Windows</text>`;
-      for (const { x, y, line } of lines) txt += `<text x="${fx(x, 1)}" y="${fx(y, 1)}">${esc(line)}</text>`;
+      const { F, boxX, boxY, boxW, boxH, mid, winY, lines, promptY } = text;
+      const px = (v: number) => fxDiv(v, 100000000, 1);
+      let txt = `<g font-family="monospace" font-size="${fxDiv(F, 10000, 1)}" fill="#ffffff" xml:space="preserve">`;
+      txt += `<rect x="${px(boxX)}" y="${px(boxY)}" width="${px(boxW)}" height="${px(boxH)}" fill="#aaaaaa"/>`;
+      txt += `<text x="${px(mid)}" y="${px(winY)}" fill="${BSOD}" text-anchor="middle">Windows</text>`;
+      for (const { x, y, line } of lines) txt += `<text x="${px(x)}" y="${px(y)}">${esc(line)}</text>`;
       /* The prompt, with the cursor blinking the way it did. */
-      txt += `<text x="${fx(sw / 2, 1)}" y="${fx(promptY, 1)}" text-anchor="middle">${BSOD_PROMPT} ` +
+      txt += `<text x="${px(mid)}" y="${px(promptY)}" text-anchor="middle">${BSOD_PROMPT} ` +
         `<tspan>_<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="${BSOD_BLINK}s" repeatCount="indefinite"/></tspan></text>`;
       txt += `</g>`;
       inner += txt;
