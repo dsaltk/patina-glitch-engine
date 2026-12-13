@@ -267,6 +267,8 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
   }
 
   const crtOn = on("crtStatic");
+  /* See LayerContext.crtCovered: with Frequency Mod on, the tube is covered. */
+  const crtCovered = crtOn && on("freqMod");
   /* Inside the tube a layer keeps the treatment chain and loses only the
      channel split, because crtBoost does its own misconvergence and the two
      would compound. Dropping the whole look was over-broad — with the phosphor
@@ -451,6 +453,9 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
      no RGB split) there is nothing to gain from dropping one image draw, and
      it did not measure faster. */
   if (on("freqMod") && (hasChain || hasRgb)) layers = "";
+  /* Under a covered tube (Frequency Mod on) nothing beneath is ever seen:
+     not the base picture, not the reflection. See LayerContext.crtCovered. */
+  if (crtCovered) layers = "";
 
   /* ── layers ──────────────────────────────────────────────────────────── */
 
@@ -468,7 +473,7 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
     const reEmit = layer.crtAware === true || layer.samplesTreated === true
       || layer.readsLook === true;
     const out = reEmit
-      ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, layerLook, laneLook, lanePrims: laneLook ? lanePrims : "", mainFilter, additive, src, srcFull }))
+      ? layer.emit(makeContext(layer.key, { sw, sh, scale, effects, crtOn, crtCovered, layerLook, laneLook, lanePrims: laneLook ? lanePrims : "", mainFilter, additive, src, srcFull }))
       : first;
     if (out.defs) defs += out.defs;
     if (out.layer) layers += out.layer;
@@ -594,7 +599,7 @@ function makeContext(
   key: string,
   base: {
     sw: number; sh: number; scale: number; effects: Effects;
-    crtOn: boolean; layerLook: string; laneLook: string; lanePrims: string; mainFilter: string;
+    crtOn: boolean; crtCovered?: boolean; layerLook: string; laneLook: string; lanePrims: string; mainFilter: string;
     srcFull: string;
     additive: number; src: string;
   },

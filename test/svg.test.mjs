@@ -525,9 +525,15 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
      Halftone, Mirror, Data Mosh, Pixel Sort, Edge Glow and Frequency Mod off. */
   const band = ["mirror", "byteBend", "slitScan", "edgeGlow", "blockCorrupt",
     "dataMosh", "vhsTracking", "halftoneRegions", "freqMod"];
+  /* Frequency Mod covers the tube outright (it is the screen, opaque), and
+     with it on the phosphor is not emitted at all — so the tube's own
+     structure is asserted without it, and Frequency Mod's place separately. */
   const eff = core.initEffects();
-  for (const k of [...band, "crtStatic"]) eff[k].enabled = true;
+  for (const k of [...band, "crtStatic"]) if (k !== "freqMod") eff[k].enabled = true;
   const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+  const effFm = core.initEffects();
+  for (const k of [...band, "crtStatic"]) effFm[k].enabled = true;
+  const outFm = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: effFm });
 
   /* The chain reaches the phosphor. Without this the tube shows a clean
      photograph however corrupted the picture beneath it was. */
@@ -566,7 +572,7 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
     if (depth === 0) { tubeEnd = crtOpen + m.index; break; }
   }
   assert.ok(tubeEnd > triad, "could not find where the tube closes");
-  for (const tag of ["edgeGlow", "blockCorrupt", "dataMosh", "vhs", "halftone", "freqMod"]) {
+  for (const tag of ["edgeGlow", "blockCorrupt", "dataMosh", "vhs", "halftone"]) {
     const hits = [...out.matchAll(new RegExp(`data-l="${tag}"`, "g"))].map((m) => m.index);
     assert.equal(hits.length, 1, `${tag} is emitted ${hits.length} times, expected once`);
     assert.ok(hits[0] > tubeEnd, `${tag} is not painting over the tube`);
@@ -574,10 +580,22 @@ test("the tube redraws the picture as treated, and adopts what it covers", () =>
   /* Each damage layer in its own skin, so the bare ones keep their place
      between them: Halftone and Edge Glow bare, the rest skinned, and Frequency
      Mod — a replacement — still last. */
-  const skinned = (tag) => new RegExp(`<g filter="url\\(#crtSkin\\)">\\s*<g data-l="${tag}"`).test(out);
-  for (const tag of ["blockCorrupt", "dataMosh", "vhs", "freqMod"]) assert.ok(skinned(tag), `${tag} is not in its own skin`);
+  const skinned = (tag, o = out) => new RegExp(`<g filter="url\\(#crtSkin\\)">\\s*<g data-l="${tag}"`).test(o);
+  for (const tag of ["blockCorrupt", "dataMosh", "vhs"]) assert.ok(skinned(tag), `${tag} is not in its own skin`);
+  assert.ok(skinned("freqMod", outFm), "freqMod is not in its own skin");
   for (const tag of ["halftone", "edgeGlow"]) assert.ok(!skinned(tag), `${tag} should paint bare, in front of the screen`);
-  const at = (tag) => out.indexOf(`data-l="${tag}"`);
+  /* Covered: no phosphor, no base picture under it, the skin still defined,
+     the tube's (cheap, promoted) shell still there. */
+  assert.match(outFm, /data-l="crtStatic"/, "the covered tube's shell went too");
+  assert.doesNotMatch(outFm, /filter="url\(#crtTube\)"/, "the covered tube is still rasterised");
+  const base = (o) => /^<rect[^>]*\/>\s*<use href="#srcImg"/.test(o.slice(o.indexOf("</defs>") + 7));
+  assert.ok(base(out), "the base picture under an uncovered tube is gone");
+  assert.ok(!base(outFm), "the base picture under a covered tube is still drawn");
+  assert.match(outFm, /<filter id="crtSkin"/, "the skin went with the tube");
+  for (const tag of ["blockCorrupt", "dataMosh", "vhs", "halftone", "edgeGlow"]) {
+    assert.equal((outFm.match(new RegExp(`data-l="${tag}"`, "g")) ?? []).length, 1, `${tag} lost under a covered tube`);
+  }
+  const at = (tag) => outFm.indexOf(`data-l="${tag}"`);
   /* Frequency Mod becomes the screen with the tube on: first over it, so the
      rest of the damage paints over its opaque frame instead of under it. */
   for (const tag of ["blockCorrupt", "dataMosh", "vhs", "halftone", "edgeGlow"]) {

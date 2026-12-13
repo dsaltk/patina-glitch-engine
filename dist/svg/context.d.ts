@@ -65,6 +65,15 @@ export interface LayerContext extends PlanContext {
      *  suppresses their colour-look filter (crtBoost already offsets channels
      *  for the whole group, and the phosphor markup is painted twice). */
     readonly crtOn: boolean;
+    /** True when the tube is on AND Frequency Mod is: Frequency Mod is
+     *  CRT_SCREEN, an opaque full frame painted first over the tube (its
+     *  #fmPic opens with an opaque rect, and the skin keeps it opaque), so the
+     *  tube's own group and the base picture beneath it are never seen. Both
+     *  were still rasterised — the phosphor and the base each a whole
+     *  evaluation of the treatment chain. From the enabled set alone, so the
+     *  contract decides the same without a second pass. Optional so a context
+     *  built without it means "not covered". */
+    readonly crtCovered?: boolean;
     /** Filter attribute carrying the channel split and colour slopes, for layers
      *  that paint their own copies of the source and would otherwise read as a
      *  different photograph laid over it. Empty when CRT is on. */

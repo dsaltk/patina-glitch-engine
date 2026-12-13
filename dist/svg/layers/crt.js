@@ -242,7 +242,19 @@ const crtStatic = {
             `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#crtTriad)" style="mix-blend-mode:multiply"/>`;
         let crt = `<g data-l="crtStatic" opacity="${fx(op)}">`;
         crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="#000"/>`;
-        crt += `<g filter="url(#crtTube)"><g style="isolation:isolate">${phosphor}</g></g>`;
+        /* Frequency Mod lays an opaque frame first over the tube (CRT_SCREEN), so
+           with it on the phosphor is covered: its whole treatment chain, the
+           boost, the halation and whatever CRT_SLOT holds were rasterised for
+           nothing (1-2 s of a 6-10 s software frame). Only the phosphor goes. The
+           rest of the group — face, vignette, snow, hum, flicker — stays although
+           it is covered too: it is cheap (rasterised once, animated on the
+           compositor), and its promoted layers decide how everything painted over
+           them is rasterised inline; dropping them moved the skin's dots and the
+           scan lines by a device pixel inline (mean 4-10 / 255), where dropping
+           the phosphor alone leaves one device-pixel row (mean 0.012) inline and
+           nothing as an image. See LayerContext.crtCovered. */
+        if (ctx.crtCovered !== true)
+            crt += `<g filter="url(#crtTube)"><g style="isolation:isolate">${phosphor}</g></g>`;
         /* The glass. Static, so the tube beneath is never re-blended. */
         if (look > 0) {
             crt += `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#crtVig)" style="mix-blend-mode:multiply" opacity="${fx(look / 100)}"/>`;
