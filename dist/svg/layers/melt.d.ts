@@ -13,15 +13,19 @@ export interface MeltDrip {
 }
 export declare function planMeltDrip(ctx: PlanContext): MeltDrip[];
 /** One Melt Streams lane: a rounded window the picture scrolls down through
- *  on a seamless two-copy treadmill, one image height per `durN` seconds. */
+ *  on a seamless two-copy treadmill, one image height per `dur` seconds.
+ *  Integer, so the contract writes the same numbers: the duration and the
+ *  start are fractions (`durNum / den`, `beginNum / den` seconds, written to
+ *  one decimal by fxDiv), the corner radius is `min(6, w1 / 2)`, written
+ *  from w1. */
 export interface MeltLane {
     readonly lx: number;
     readonly top: number;
     readonly w1: number;
     readonly lh: number;
-    readonly rx: number;
-    readonly durN: number;
-    readonly begin: number;
+    readonly durNum: number;
+    readonly beginNum: number;
+    readonly den: number;
 }
 export declare function planMeltStreams(ctx: PlanContext): MeltLane[];
 /** One Staircase bar: a window at (x0, y0, w, h) whose content is the

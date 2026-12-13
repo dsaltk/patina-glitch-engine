@@ -202,10 +202,14 @@ const meltDrip: Layer = {
 };
 
 /** One Melt Streams lane: a rounded window the picture scrolls down through
- *  on a seamless two-copy treadmill, one image height per `durN` seconds. */
+ *  on a seamless two-copy treadmill, one image height per `dur` seconds.
+ *  Integer, so the contract writes the same numbers: the duration and the
+ *  start are fractions (`durNum / den`, `beginNum / den` seconds, written to
+ *  one decimal by fxDiv), the corner radius is `min(6, w1 / 2)`, written
+ *  from w1. */
 export interface MeltLane {
-  readonly lx: number; readonly top: number; readonly w1: number; readonly lh: number; readonly rx: number;
-  readonly durN: number; readonly begin: number;
+  readonly lx: number; readonly top: number; readonly w1: number; readonly lh: number;
+  readonly durNum: number; readonly beginNum: number; readonly den: number;
 }
 
 export function planMeltStreams(ctx: PlanContext): MeltLane[] {
@@ -216,47 +220,64 @@ export function planMeltStreams(ctx: PlanContext): MeltLane[] {
      follow the drips' layout. (Its Streak slider was never read; it went.) */
   const bandsP = Math.max(6, Math.round(ctx.n("meltDrip", "bands", 24)));
   const coverage = ctx.n("meltDrip", "coverage", 45);
-  const speedF = 0.1 + (ctx.n("meltDrip", "speed", 50) / 100) * 1.75;
-  const rand = lehmer((ctx.n("meltDrip", "seed", 42) || 42) * 137 + 41);
+  /* 0.1 + speed / 100 x 1.75, in 400ths: 40 + 7 speed. */
+  const speed4 = 40 + 7 * ctx.n("meltDrip", "speed", 50);
+  /* The stream the float version drew as rand() = s / M, taken as raw
+     states and scaled by floor division: every product under 2^53. */
+  const raw = lehmerRaw((ctx.n("meltDrip", "seed", 42) || 42) * 137 + 41);
+  const M = LEHMER_M;
+  const draw = (n: number) => Math.floor((raw() * n) / M);
 
   /* Region layout. The draw order here is load-bearing: it was written to
      match the worker's applyMeltStreams bake exactly, and although the raster
      pass is gone, changing the sequence would move every stream in every
-     composition already tuned against it. */
-  const nReg = Math.round(1 + (coverage / 100) * 4);
+     composition already tuned against it. A region is a centre, a width,
+     a top and a height as fractions of the frame, in millionths:
+     rand, 0.05 + 0.16 rand, 0.45 rand, 0.35 + 0.6 rand. */
+  /* round(1 + coverage / 25), half up. */
+  const nReg = 1 + Math.floor((2 * coverage + 25) / 50);
   const regs: [number, number, number, number][] = [];
   for (let k = 0; k < nReg; k++) {
-    regs.push([rand(), 0.05 + rand() * 0.16, rand() * 0.45, 0.35 + rand() * 0.6]);
+    regs.push([draw(1_000_000), 50_000 + draw(160_000), draw(450_000), 350_000 + draw(600_000)]);
   }
 
-  const laneW = Math.max(2, Math.round(sw / bandsP));
+  /* round(sw / bands), half up. */
+  const laneW = Math.max(2, Math.floor((2 * sw + bandsP) / (2 * bandsP)));
   const lanes: MeltLane[] = [];
   let made = 0;
 
-  for (const [cxN, wN, y0N, hN] of regs) {
-    const x0 = Math.max(0, Math.round((cxN - wN / 2) * sw));
-    const x1 = Math.min(sw, Math.round((cxN + wN / 2) * sw));
-    const ry0 = Math.round(y0N * sh);
-    const rh = Math.min(sh, Math.round((y0N + hN) * sh)) - ry0;
+  for (const [c6, w6, y6, h6] of regs) {
+    /* round((cx -/+ w / 2) x sw), the left edge clamped at 0 before it is
+       divided so nothing negative is ever divided. */
+    const left = 2 * c6 - w6;
+    const x0 = left <= 0 ? 0 : Math.floor((left * sw + 1_000_000) / 2_000_000);
+    const x1 = Math.min(sw, Math.floor(((2 * c6 + w6) * sw + 1_000_000) / 2_000_000));
+    const ry0 = Math.floor((y6 * sh + 500_000) / 1_000_000);
+    const rh = Math.min(sh, Math.floor(((y6 + h6) * sh + 500_000) / 1_000_000)) - ry0;
     if (rh <= 4) continue;
 
     let lx = x0;
     while (lx < x1 && made < 80) {
       const w1 = Math.min(x1 - lx, laneW);
       if (w1 <= 0) break;
-      /* Gaps, so a region reads as a handful of streams rather than a wall. */
-      if (rand() < 0.32) { lx += w1; continue; }
+      /* Gaps, so a region reads as a handful of streams rather than a wall:
+         rand() < 0.32, compared exactly. */
+      if (raw() * 25 < 8 * M) { lx += w1; continue; }
       /* Each lane is born and dies at its own height. Without this every lane
          in a region started and stopped on the same two lines, which read as
-         one flat batch rather than independent streams. */
-      const top = ry0 + Math.round(rand() * rh * 0.2);
-      const lh = rh - (top - ry0) - Math.round(rand() * rh * 0.25);
+         one flat batch rather than independent streams. round(rand x rh x
+         0.2), round(rand x rh x 0.25). */
+      const top = ry0 + Math.floor((2 * raw() * rh + 5 * M) / (10 * M));
+      const lh = rh - (top - ry0) - Math.floor((2 * raw() * rh + 4 * M) / (8 * M));
       if (lh <= 6) { lx += w1; continue; }
 
-      const durN = sh / (14 + rand() * 30) / speedF;
-      const begin = -rand() * durN;
-      const rx = Math.min(6, w1 / 2);
-      lanes.push({ lx, top, w1, lh, rx, durN, begin });
+      /* sh / (14 + 30 rand) / speed: one image height per that many seconds,
+         as a fraction over den = (14 + 30 rand) x 1e5 x speed4. The start is
+         -rand of it; the 1e5 of its own draw cancels against den's. */
+      const den = (1_400_000 + 30 * draw(100_000)) * speed4;
+      const durNum = sh * 400 * 100_000;
+      const beginNum = -(draw(100_000) * sh * 400);
+      lanes.push({ lx, top, w1, lh, durNum, beginNum, den });
       lx += w1;
       made++;
     }
@@ -271,10 +292,10 @@ function streamsEmit(ctx: LayerContext): { defs: string; overlay: string } {
     let defs = "";
     let bandStr = "";
 
-    planMeltStreams(ctx).forEach(({ lx, top, w1, lh, rx, durN, begin }, made) => {
+    planMeltStreams(ctx).forEach(({ lx, top, w1, lh, durNum, beginNum, den }, made) => {
       const cid = ctx.id("b", made);
       const sid = ctx.id("t", made);
-      defs += `<clipPath id="${cid}"><rect x="${ix(lx)}" y="${ix(top)}" width="${ix(w1)}" height="${ix(lh)}" rx="${fx(rx, 1)}"/></clipPath>` +
+      defs += `<clipPath id="${cid}"><rect x="${ix(lx)}" y="${ix(top)}" width="${ix(w1)}" height="${ix(lh)}" rx="${fxDiv(Math.min(12, w1), 2, 1)}"/></clipPath>` +
         /* The strip: the window swept back over one picture height. */
         `<clipPath id="${sid}">${stripRect(lx, top, w1, lh, 0, 0, 0, sh)}</clipPath>`;
       /* Two-copy treadmill: the second copy sits exactly one image-height
@@ -282,7 +303,7 @@ function streamsEmit(ctx: LayerContext): { defs: string; overlay: string } {
          a seamless loop with no reset and no blank frame. */
       bandStr +=
         `<g clip-path="url(#${cid})"><g style="will-change:transform">` +
-        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(sh)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
+        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(sh)}" dur="${fxDiv(durNum, den, 1)}s" begin="${fxDiv(beginNum, den, 1)}s" repeatCount="indefinite"/>` +
         `<g clip-path="url(#${sid})">${lanePic(laneLook, 0, -sh)}</g>` +
         `</g></g>`;
     });
