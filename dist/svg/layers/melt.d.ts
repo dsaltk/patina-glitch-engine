@@ -7,9 +7,11 @@ export interface MeltDrip {
     readonly dw: number;
     readonly maxLen: number;
     readonly rx: number;
+    /** The cycle and its start, as fractions over `den` seconds. */
     readonly flow: number;
-    readonly durN: number;
-    readonly delay: number;
+    readonly durNum: number;
+    readonly delayNum: number;
+    readonly den: number;
 }
 export declare function planMeltDrip(ctx: PlanContext): MeltDrip[];
 /** One Melt Streams lane: a rounded window the picture scrolls down through

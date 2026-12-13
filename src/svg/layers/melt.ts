@@ -85,29 +85,42 @@ function lanePic(laneLook: string, c2x?: number, c2y?: number): string {
 export interface MeltDrip {
   readonly i: number;
   readonly xLeft: number; readonly startY: number; readonly dw: number; readonly maxLen: number; readonly rx: number;
-  readonly flow: number; readonly durN: number; readonly delay: number;
+  /** The cycle and its start, as fractions over `den` seconds. */
+  readonly flow: number; readonly durNum: number; readonly delayNum: number; readonly den: number;
 }
 
 export function planMeltDrip(ctx: PlanContext): MeltDrip[] {
   const { sw, sh } = ctx;
   const cols = ctx.n("meltDrip", "columns", 15) || 15;
-  const intPct = ctx.n("meltDrip", "intensity", 50) / 100;
-  const lenPct = ctx.n("meltDrip", "dripLength", 50) / 100;
+  const intensity = ctx.n("meltDrip", "intensity", 50);
+  const lenPct = ctx.n("meltDrip", "dripLength", 50);
   const sd = ctx.n("meltDrip", "seed", 42) || 42;
   /* Speed scales the flow duration: 50 is the neutral point. Integer x100,
-     matching `35 + speed * 130 / 100` in LayersB.sol — Solidity truncates, so
+     matching `35 + speed * 130 / 100` in LayersA.sol — Solidity truncates, so
      the floor here is the mirror, not a rounding preference. */
   const speedF = 35 + Math.floor(ctx.n("meltDrip", "speed", 50) * 130 / 100);
 
-  const rand = lehmer(sd * 73 + cols * 41);
-  const dripCount = Math.floor(cols * (0.8 + intPct * 1.0));
+  /* The stream the float version drew as rand() = s / M, as raw states.
+     Math.round(rand() x n) is (2 s n + M) / 2M, floored: exact, and never a
+     tie, because M is prime. Fractions of a draw are taken in millionths.
+     Every product stays under 2^53. */
+  const raw = lehmerRaw(sd * 73 + cols * 41);
+  const M = LEHMER_M;
+  const draw = (n: number) => Math.floor((raw() * n) / M);
+  /* floor(cols x (0.8 + intensity / 100)), without the float that can put
+     14.999... under 15. */
+  const dripCount = Math.floor((cols * (80 + intensity)) / 100);
 
   const drips: MeltDrip[] = [];
   for (let i = 0; i < dripCount; i++) {
-    const cx = Math.round(rand() * sw);
-    const dw = Math.max(3, Math.round((sw / cols) * (0.35 + rand() * 0.85)));
-    const startY = Math.round(rand() * sh * 0.45);
-    const maxLen = Math.round(sh * lenPct * (0.3 + rand() * 0.7));
+    /* round(rand x sw) */
+    const cx = Math.floor((2 * raw() * sw + M) / (2 * M));
+    /* round(sw / cols x (0.35 + 0.85 rand)) */
+    const dw = Math.max(3, Math.floor((2 * sw * (350_000 + draw(850_000)) + cols * 1_000_000) / (2 * cols * 1_000_000)));
+    /* round(rand x sh x 0.45) */
+    const startY = Math.floor((2 * raw() * sh * 45 + 100 * M) / (200 * M));
+    /* round(sh x dripLength / 100 x (0.3 + 0.7 rand)) */
+    const maxLen = Math.floor((2 * sh * lenPct * (300_000 + draw(700_000)) + 100_000_000) / 200_000_000);
     if (maxLen < 4) continue;
 
     /* A RATE, not a duration — the cycle length comes from it and `flow`
@@ -119,13 +132,13 @@ export function planMeltDrip(ctx: PlanContext): MeltDrip[] {
        same week, derives its cycle from distance (sh / 14-44 px/s) and does
        visibly flow — the two siblings were 20-60x apart.
 
-       The draw stays exactly here, and stays a single rand(), so the stream
+       The draw stays exactly here, and stays a single draw, so the stream
        feeding cx / dw / startY / maxLen / flow is untouched: every drip keeps
        the position, width and length it had. Only what this number MEANS
        changes, so the fix is timing-only and no drip moves on screen except
        in time. */
-    const rate = 300 + Math.floor(rand() * 500);       // px per second, x100
-    const delayR = Math.floor(rand() * 10000);         // cycle fraction, x10000
+    const rate = 300 + draw(500);         // px per second, x100
+    const delayR = draw(10000);           // cycle fraction, x10000
     const xLeft = cx - Math.floor(dw / 2);
     /* Half the width rounded DOWN, as LayersA.sol writes it (dw / 2). Rounded
        up, an odd width asked for more than half of itself: the renderer
@@ -137,26 +150,20 @@ export function planMeltDrip(ctx: PlanContext): MeltDrip[] {
 
     /* How far colour flows inside the strip, kept short and local so the drip
        samples near its own position. A long flow pulls distant, differently
-       coloured regions in — bright red sky bleeding into a pinker area. */
-    const flow = Math.min(maxLen, Math.round(sh * (0.06 + rand() * 0.09)));
+       coloured regions in — bright red sky bleeding into a pinker area.
+       round(sh x (0.06 + 0.09 rand)). */
+    const flow = Math.min(maxLen, Math.floor((2 * sh * (60_000 + draw(90_000)) + 1_000_000) / 2_000_000));
 
     /* Now the distance is known: ~7-47s a cycle at neutral speed, which reads
        as ooze rather than a still frame. A negative begin puts every drip
-       mid-animation at load instead of all starting together.
-
-       Both draws above are quantised so LayersB.sol mirrors them exactly,
-       with r.next(500) and r.next(10000) against the same Lehmer step. That
-       is as far as it goes: this layer's markup is NOT byte-identical across
-       the two, and was not before this change either. `flow` below rounds
-       half-up here and truncates on chain, so ~2 drips in 3 differ by one
-       pixel, and the durations derived from them differ with it; the two
-       sides also format to a different number of decimals (fx(_, 1) here,
-       Fmt.fx(_, 2) there). Measured on token 1 at 10 transfers: 11 of 33
-       drips agree, the rest are off by exactly 1px. Worth closing, but it is
-       a separate defect from the speed — see the note in LayersB.sol. */
-    const durN = flow * 10000 / (rate * speedF);
-    const delay = delayR * durN / 10000 - durN * 0.85;
-    drips.push({ i, xLeft, startY, dw, maxLen, rx, flow, durN, delay });
+       mid-animation at load instead of all starting together. Both are
+       fractions over den = rate x speed (x100 each), written to one decimal
+       by fxDiv on both sides: the duration flow x 1e4 / den, the start
+       (delayR / 1e4 - 0.85) of it, which is flow x (delayR - 8500) / den. */
+    const den = rate * speedF;
+    const durNum = flow * 10000;
+    const delayNum = flow * (delayR - 8500);
+    drips.push({ i, xLeft, startY, dw, maxLen, rx, flow, durNum, delayNum, den });
   }
   return drips;
 }
@@ -178,7 +185,7 @@ const meltDrip: Layer = {
     let defs = "";
     let markup = "";
 
-    for (const { i, xLeft, startY, dw, maxLen, rx, flow, durN, delay } of planMeltDrip(ctx)) {
+    for (const { i, xLeft, startY, dw, maxLen, rx, flow, durNum, delayNum, den } of planMeltDrip(ctx)) {
       const clipId = ctx.id("c", i);
       const stripId = ctx.id("s", i);
       defs += `<clipPath id="${clipId}"><rect x="${ix(xLeft)}" y="${ix(startY)}" width="${ix(dw)}" height="${ix(maxLen)}" rx="${ix(rx)}"/></clipPath>` +
@@ -188,8 +195,8 @@ const meltDrip: Layer = {
         `<clipPath id="${stripId}">${stripRect(xLeft, startY, dw, maxLen, 0, 0, 0, flow)}</clipPath>`;
       markup +=
         `\n  <g clip-path="url(#${clipId})"><g style="will-change:transform" opacity="0">` +
-        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
-        `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite"/>` +
+        `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${fxDiv(durNum, den, 1)}s" begin="${fxDiv(delayNum, den, 1)}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
+        `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fxDiv(durNum, den, 1)}s" begin="${fxDiv(delayNum, den, 1)}s" repeatCount="indefinite"/>` +
         `<g clip-path="url(#${stripId})">${lanePic(laneLook)}</g></g></g>`;
     }
 
