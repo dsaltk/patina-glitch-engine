@@ -115,5 +115,6 @@ sibling `patina-contracts` checkout, which keeps the Solidity mirror in step.
 
 ## License
 
-All rights reserved. The source is published to read and to verify how the
-artworks render. It carries no license to reuse.
+MIT (see `LICENSE`), for the code: the engine, its tables and its scripts,
+so other collections can render with it, on chain and off. The 400 PATINA
+artworks are not part of this package and are not covered by it.

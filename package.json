@@ -2,7 +2,7 @@
   "name": "@dsaltk/patina-glitch",
   "version": "0.1.0",
   "description": "Deterministic SVG glitch engine. One recipe, rendered identically by TypeScript and Solidity.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": false,
   "type": "module",
   "files": [
