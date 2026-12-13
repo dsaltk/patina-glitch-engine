@@ -29,8 +29,8 @@
  *   transform attribute and freeze the flow outright.
  */
 
-import { fx, ix } from "../fmt.js";
-import { lehmer } from "../build.js";
+import { fx, fxDiv, ix } from "../fmt.js";
+import { lehmer, lehmerRaw, LEHMER_M, isqrt } from "../build.js";
 import { SRC, type Layer, type LayerContext, type PlanContext, type Emission } from "../context.js";
 
 /** One drip: a rounded window the picture slides down inside. `i` is its
@@ -307,21 +307,52 @@ export interface StairBar {
   readonly pxo: number; readonly pyo: number;
   readonly gdx: number; readonly gdy: number;
   readonly c2x: number; readonly c2y: number;
+  /** The start offset in millionths of a second, always <= 0: written as
+   *  fxDiv(begin, 1e6, 2) — integer on both sides. */
   readonly begin: number;
 }
+
+/** The angle of (x, y) as a fraction of a turn, in millionths, measured the
+ *  way `(atan2(y, x) + PI) / (2 PI)` is: 0 and 1,000,000 on the negative x
+ *  axis, 500,000 on the positive. Integer, so the contract reproduces it: one
+ *  octant's arctangent by the rational fit `PI/4 z + 0.273 z (1 - z)` (worst
+ *  error 0.0038 rad, a twentieth of a percent of a turn), folded into the
+ *  other seven by symmetry. (0, 0) is 500,000, as atan2(0, 0) = 0 gives. */
+export function turnPpm(x: number, y: number): number {
+  const ax = Math.abs(x), ay = Math.abs(y);
+  if (ax === 0 && ay === 0) return 500_000;
+  /* z in thousandths of the octant's tangent; the fit in millionths of a
+     turn: z/8 of a turn, plus 0.273 / (2 PI) = 0.04345 of z (1 - z). */
+  const oct = (z: number) => z * 125 + Math.floor((z * (1000 - z) * 4345) / 100_000);
+  const t = ay <= ax ? oct(Math.floor((ay * 1000) / ax)) : 250_000 - oct(Math.floor((ax * 1000) / ay));
+  if (x >= 0) return y >= 0 ? 500_000 + t : 500_000 - t;
+  return y >= 0 ? 1_000_000 - t : t;
+}
+
+/** Math.round(n / 2) for any integer n, without dividing a negative (JS
+ *  floors, Solidity truncates — see ../CLAUDE.md). Only ever clamped to >= 0
+ *  afterwards, so a negative n may come back as 0. */
+const halfRound = (n: number): number => (n <= 0 ? 0 : Math.floor((n + 1) / 2));
 
 export function planStaircase(ctx: PlanContext): { flowDur: number; bars: StairBar[] } {
   const { sw, sh, scale } = ctx;
   const bs = Math.max(6, Math.round(ctx.n("staircase", "blockSize", 28) * scale));
-  const density = ctx.n("staircase", "density", 45) / 100;
+  const density = ctx.n("staircase", "density", 45);
   const spin = ctx.s("staircase", "direction", "ccw") === "cw" ? -1 : 1;
-  const flowDur = Math.max(14, Math.round(Math.max(sw, sh) / 45));
-  const cX = sw / 2, cY = sh / 2;
-  const maxR = Math.hypot(cX, cY);
+  /* round(max(sw, sh) / 45), half up. */
+  const flowDur = Math.max(14, Math.floor((2 * Math.max(sw, sh) + 45) / 90));
+  /* Everything about the centre is DOUBLED, so cX = sw / 2 stays an integer:
+     a cluster's offset from the centre, the radius out to a corner. */
+  const maxR2 = isqrt(sw * sw + sh * sh);
 
-  /* Fixed pattern — Staircase has no Seed param, by design. */
-  const rand = lehmer(20240607);
-  const clusterCount = Math.min(50, Math.round(3 + density * 25));
+  /* Fixed pattern — Staircase has no Seed param, by design. The same
+     Lehmer stream the float version drew, as raw states s; s * n / M is
+     rand() * n, floored, and every product stays under 2^53. */
+  const raw = lehmerRaw(20240607);
+  const M = LEHMER_M;
+  const draw = (n: number) => Math.floor((raw() * n) / M);
+  /* round(3 + density * 25 / 100), density being 0-100. */
+  const clusterCount = Math.min(50, 3 + Math.floor((density + 2) / 4));
   /* Block ceiling, and the layer's whole cost story.
    *
    * Each block paints TWO copies of the source for its treadmill, and each
@@ -348,31 +379,39 @@ export function planStaircase(ctx: PlanContext): { flowDur: number; bars: StairB
   let made = 0;
 
   for (let c = 0; c < clusterCount && made < MAX; c++) {
-    const ccx = rand() * sw, ccy = rand() * sh;
-    const rvx = ccx - cX, rvy = ccy - cY;
-    const rlen = Math.hypot(rvx, rvy) || 1;
-    /* Bars are oriented ALONG the circular flow: the tangent at this point. */
-    const tx = spin * (-rvy / rlen), ty = spin * (rvx / rlen);
+    const ccx = draw(sw), ccy = draw(sh);
+    const rvx2 = 2 * ccx - sw, rvy2 = 2 * ccy - sh;
+    const rlen2 = isqrt(rvx2 * rvx2 + rvy2 * rvy2);
+    /* Bars are oriented ALONG the circular flow, the tangent at this point:
+       (-rvy, rvx), turned by `spin`. Only its signs and which component is
+       larger are ever used, so it is never normalised. */
+    const tx = spin * -rvy2, ty = spin * rvx2;
     const horiz = Math.abs(tx) >= Math.abs(ty);
-    const nearC = 1 - Math.min(1, rlen / maxR);
+    /* 1 - min(1, r / maxR), in thousandths: 1000 at the centre, 0 at a corner. */
+    const nearK = 1000 - Math.min(1000, Math.floor((rlen2 * 1000) / maxR2));
     /* Scroll phase staggered by angle, so the swirl ripples around the circle
-       instead of every cluster starting together. */
-    const ang = Math.atan2(rvy, rvx);
-    const begin = -(((ang + Math.PI) / (2 * Math.PI)) * flowDur);
-    const nBars = 3 + Math.floor(rand() * 5);
-    const thin = Math.max(5, Math.round(bs * (0.5 + rand() * 0.4)));
+       instead of every cluster starting together: -(angle in turns) x flowDur,
+       in millionths of a second. */
+    const beginNum = -(turnPpm(rvx2, rvy2) * flowDur);
+    const nBars = 3 + draw(5);
+    /* round(bs x (0.5 + 0.4 rand)), with the draw in millionths. */
+    const thin = Math.max(5, Math.floor((bs * (500_000 + draw(400_000)) + 500_000) / 1_000_000));
 
     for (let b = 0; b < nBars && made < MAX; b++) {
-      const long = Math.round(bs * (3 + rand() * 3) * (1 + nearC * 1.3));
+      /* round(bs x (3 + 3 rand) x (1 + 1.3 near)): the draw in millionths,
+         the nearness factor in ten-thousandths. */
+      const long = Math.floor((bs * (3_000_000 + draw(3_000_000)) * (10_000 + nearK * 13) + 5_000_000_000) / 10_000_000_000);
       const w = horiz ? long : thin;
       const h = horiz ? thin : long;
       /* Bars stack flush, zero spacing, so a cluster reads as one solid block
-         of touching ribbons rather than scattered strips. */
-      const off = (b - (nBars - 1) / 2) * thin;
-      const bx = ccx + (horiz ? (rand() - 0.5) * bs : off);
-      const by = ccy + (horiz ? off : (rand() - 0.5) * bs);
-      const x0 = Math.max(0, Math.min(sw - w, Math.round(bx - w / 2)));
-      const y0 = Math.max(0, Math.min(sh - h, Math.round(by - h / 2)));
+         of touching ribbons rather than scattered strips: bar b sits
+         (b - (nBars - 1) / 2) bars from the cluster's centre across the flow,
+         and jitters by (rand - 0.5) x bs along it. Both doubled. */
+      const off2 = (2 * b - nBars + 1) * thin;
+      const bx2 = 2 * ccx + (horiz ? draw(2 * bs) - bs : off2);
+      const by2 = 2 * ccy + (horiz ? off2 : draw(2 * bs) - bs);
+      const x0 = Math.max(0, Math.min(sw - w, halfRound(bx2 - w)));
+      const y0 = Math.max(0, Math.min(sh - h, halfRound(by2 - h)));
 
       const period = horiz ? sw : sh;
       const s = horiz ? (tx >= 0 ? 1 : -1) : (ty >= 0 ? 1 : -1);
@@ -386,20 +425,20 @@ export function planStaircase(ctx: PlanContext): { flowDur: number; bars: StairB
          SMIL clock starts near 0 and the angle-staggered begins put a whole
          angular region into exactly that state, which read as the effect
          "starting late". Displaced content makes every bar visible from
-         frame one. */
+         frame one. round(thin x (1.5 + 2.5 rand)). */
       let pxo = 0, pyo = 0;
-      const perpMag = Math.round(thin * (1.5 + rand() * 2.5));
+      const perpMag = Math.floor((thin * (1_500_000 + draw(2_500_000)) + 500_000) / 1_000_000);
       if (horiz) {
-        const inward = y0 + h / 2 > sh / 2 ? 1 : -1;
+        const inward = 2 * y0 + h > sh ? 1 : -1;
         const room = inward > 0 ? y0 : sh - y0 - h;
         pyo = inward * Math.min(perpMag, Math.max(0, room));
       } else {
-        const inward = x0 + w / 2 > sw / 2 ? 1 : -1;
+        const inward = 2 * x0 + w > sw ? 1 : -1;
         const room = inward > 0 ? x0 : sw - x0 - w;
         pxo = inward * Math.min(perpMag, Math.max(0, room));
       }
 
-      bars.push({ x0, y0, w, h, pxo, pyo, gdx, gdy, c2x, c2y, begin });
+      bars.push({ x0, y0, w, h, pxo, pyo, gdx, gdy, c2x, c2y, begin: beginNum });
       made++;
     }
   }
@@ -423,7 +462,7 @@ const staircase: Layer = {
         `<clipPath id="${stripId}">${stripRect(x0, y0, w, h, pxo, pyo, gdx, gdy)}</clipPath>`;
       blocks +=
         `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
-        `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${ix(flowDur)}s" begin="${fx(begin, 2)}s" repeatCount="indefinite"/>` +
+        `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${ix(flowDur)}s" begin="${fxDiv(begin, 1_000_000, 2)}s" repeatCount="indefinite"/>` +
         `<g clip-path="url(#${stripId})">${lanePic(laneLook, c2x, c2y)}</g>` +
         `</g></g></g>`;
     });

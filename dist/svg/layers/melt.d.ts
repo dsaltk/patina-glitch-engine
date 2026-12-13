@@ -38,8 +38,17 @@ export interface StairBar {
     readonly gdy: number;
     readonly c2x: number;
     readonly c2y: number;
+    /** The start offset in millionths of a second, always <= 0: written as
+     *  fxDiv(begin, 1e6, 2) — integer on both sides. */
     readonly begin: number;
 }
+/** The angle of (x, y) as a fraction of a turn, in millionths, measured the
+ *  way `(atan2(y, x) + PI) / (2 PI)` is: 0 and 1,000,000 on the negative x
+ *  axis, 500,000 on the positive. Integer, so the contract reproduces it: one
+ *  octant's arctangent by the rational fit `PI/4 z + 0.273 z (1 - z)` (worst
+ *  error 0.0038 rad, a twentieth of a percent of a turn), folded into the
+ *  other seven by symmetry. (0, 0) is 500,000, as atan2(0, 0) = 0 gives. */
+export declare function turnPpm(x: number, y: number): number;
 export declare function planStaircase(ctx: PlanContext): {
     flowDur: number;
     bars: StairBar[];

@@ -74,6 +74,9 @@ export declare function planContext(effects: Effects, sw: number, sh: number, sc
  *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer Renderer._additive
  *  computes, so both sides scale light by exactly the same amount. */
 export declare function additiveShare(count: number): number;
+/** Floor of the square root, by Newton's method on integers as Solidity does
+ *  it; never Math.sqrt, whose rounding the contract cannot reproduce. */
+declare function isqrt(x: number): number;
 /** Channel offsets for the base split, in display units. */
 export declare function splitOffsets(effects: Effects, scale?: number): {
     rx: number;
@@ -92,5 +95,13 @@ export declare function colourSlopes(effects: Effects): [number, number, number]
  *  products stay under 2^53 so doubles hold them exactly, and Solidity mirrors
  *  it with uint64. */
 export declare function lehmer(seed: number): () => number;
+/** The same generator, returning its raw state s (1..M-1, M = 2^31 - 1)
+ *  instead of s / M — the sequence is identical, step for step. A layer that
+ *  must stay integer scales it itself (`s * n / M`, floored), which is
+ *  exactly Solidity's `Lehmer.raw` and never touches a float. */
+export declare const LEHMER_M = 2147483647;
+export declare function lehmerRaw(seed: number): () => number;
+/** Floor of the square root on integers — Solidity's Math.sqrt. */
+export { isqrt };
 export { clamp };
 //# sourceMappingURL=build.d.ts.map

@@ -694,4 +694,21 @@ export function lehmer(seed: number): () => number {
   };
 }
 
+/** The same generator, returning its raw state s (1..M-1, M = 2^31 - 1)
+ *  instead of s / M — the sequence is identical, step for step. A layer that
+ *  must stay integer scales it itself (`s * n / M`, floored), which is
+ *  exactly Solidity's `Lehmer.raw` and never touches a float. */
+export const LEHMER_M = 2147483647;
+export function lehmerRaw(seed: number): () => number {
+  let s = Math.floor(seed) % LEHMER_M;
+  if (s <= 0) s += LEHMER_M - 1;
+  return () => {
+    s = (s * 16807 + 7) % LEHMER_M;
+    return s;
+  };
+}
+
+/** Floor of the square root on integers — Solidity's Math.sqrt. */
+export { isqrt };
+
 export { clamp };
