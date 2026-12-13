@@ -65,6 +65,23 @@ export function stripRect(x0: number, y0: number, w: number, h: number, ox: numb
   return `<rect x="${X}" y="${Y}" width="${iv(w) + Math.abs(iv(dx)) + 2}" height="${iv(h) + Math.abs(iv(dy)) + 2}"/>`;
 }
 
+/** A lane's picture inside its strip: the source, and for a treadmill a
+ *  second copy at (c2x, c2y). Without a lane look they are bare `<use>`s —
+ *  the groups that only existed to carry the look are not emitted, which is
+ *  a fifth of this family's elements and the same pixels. Under a look each
+ *  copy keeps its own filtered group, exactly as before: one filter over
+ *  both copies would read the channel split across the seam between them
+ *  and erase the fringe the picture has at its own border (and measured no
+ *  cheaper — a look costs the area of window it covers, not the count). */
+function lanePic(laneLook: string, c2x?: number, c2y?: number): string {
+  const second = c2x !== undefined && c2y !== undefined;
+  if (laneLook === "") {
+    return `<use href="${SRC}"/>` + (second ? `<use href="${SRC}" x="${ix(c2x)}" y="${ix(c2y)}"/>` : "");
+  }
+  return `<g${laneLook}><use href="${SRC}"/></g>` +
+    (second ? `<g transform="translate(${ix(c2x)},${ix(c2y)})"><g${laneLook}><use href="${SRC}"/></g></g>` : "");
+}
+
 export interface MeltDrip {
   readonly i: number;
   readonly xLeft: number; readonly startY: number; readonly dw: number; readonly maxLen: number; readonly rx: number;
@@ -110,7 +127,13 @@ export function planMeltDrip(ctx: PlanContext): MeltDrip[] {
     const rate = 300 + Math.floor(rand() * 500);       // px per second, x100
     const delayR = Math.floor(rand() * 10000);         // cycle fraction, x10000
     const xLeft = cx - Math.floor(dw / 2);
-    const rx = Math.round(dw * 0.5);
+    /* Half the width rounded DOWN, as LayersA.sol writes it (dw / 2). Rounded
+       up, an odd width asked for more than half of itself: the renderer
+       clamps rx to half the width and leaves ry alone, so the cap came out
+       an ellipse, which Chromium cannot round with a shader and gives a
+       mask layer and a render surface instead — one for every odd drip,
+       14-30 more composited layers per Melt / Drip. Half a unit of cap. */
+    const rx = Math.floor(dw / 2);
 
     /* How far colour flows inside the strip, kept short and local so the drip
        samples near its own position. A long flow pulls distant, differently
@@ -167,7 +190,7 @@ const meltDrip: Layer = {
         `\n  <g clip-path="url(#${clipId})"><g style="will-change:transform" opacity="0">` +
         `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(flow)}" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1"/>` +
         `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.92;1" dur="${fx(durN, 1)}s" begin="${fx(delay, 1)}s" repeatCount="indefinite"/>` +
-        `<g clip-path="url(#${stripId})"><g${laneLook}><use href="${SRC}"/></g></g></g></g>`;
+        `<g clip-path="url(#${stripId})">${lanePic(laneLook)}</g></g></g>`;
     }
 
     /* And the streams, painted after the drips as they were when they were
@@ -260,8 +283,7 @@ function streamsEmit(ctx: LayerContext): { defs: string; overlay: string } {
       bandStr +=
         `<g clip-path="url(#${cid})"><g style="will-change:transform">` +
         `<animateTransform attributeName="transform" type="translate" values="0,0;0,${ix(sh)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
-        `<g clip-path="url(#${sid})"><g${laneLook}><use href="${SRC}"/></g>` +
-        `<g transform="translate(0,${ix(-sh)})"><g${laneLook}><use href="${SRC}"/></g></g></g>` +
+        `<g clip-path="url(#${sid})">${lanePic(laneLook, 0, -sh)}</g>` +
         `</g></g>`;
     });
 
@@ -402,8 +424,7 @@ const staircase: Layer = {
       blocks +=
         `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
         `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${ix(flowDur)}s" begin="${fx(begin, 2)}s" repeatCount="indefinite"/>` +
-        `<g clip-path="url(#${stripId})"><g${laneLook}><use href="${SRC}"/></g>` +
-        `<g transform="translate(${ix(c2x)},${ix(c2y)})"><g${laneLook}><use href="${SRC}"/></g></g></g>` +
+        `<g clip-path="url(#${stripId})">${lanePic(laneLook, c2x, c2y)}</g>` +
         `</g></g></g>`;
     });
 
