@@ -65,19 +65,19 @@ const displacementMap = {
                 `<feOffset in="${CHAIN_IN}" dx="0" dy="${ix(-off)}" result="dmY"/>` +
                 `<feColorMatrix in="dmY" type="matrix" ` +
                 `values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 0 1" result="dmYG"/>` +
-                /* Each channel laid over its own NEUTRAL first. Offsetting the map
-                   leaves the far edge transparent, and a transparent map pixel reads as
-                   zero — half a full displacement — so the border tore off into black
-                   fringes. Flooded with 128 the out-of-range region displaces nothing,
-                   which is what the worker's clamp did. */
-                `<feFlood flood-color="#800000" result="dmFR"/>` +
-                `<feComposite in="dmXR" in2="dmFR" operator="over" result="dmXo"/>` +
-                `<feFlood flood-color="#008000" result="dmFG"/>` +
-                `<feComposite in="dmYG" in2="dmFG" operator="over" result="dmYo"/>` +
-                /* Disjoint channels, so adding is exact; alpha sums past 1 and clamps
-                   back, which keeps the map opaque. */
-                `<feComposite in="dmXo" in2="dmYo" operator="arithmetic" ` +
-                `k1="0" k2="1" k3="1" k4="0" result="dmMap"/>` +
+                /* There were two neutral floods here, each channel composited over its
+                   own (#800000, #008000) so the strip the offset vacates would
+                   displace nothing. They never showed: both matrices above write
+                   alpha 1 over their whole subregion, the vacated strip included, so
+                   each channel was already opaque and `over` a flood returned it
+                   unchanged. Four primitives and two full-frame passes for a picture
+                   that is identical without them (mean |diff| 0 on every roll), and
+                   the canonical render keeps the border it always had — held by the
+                   composite back over the undistorted picture below. */
+                /* Disjoint channels on two opaque images, so a screen IS the sum
+                   (R + 0 - R*0, alpha 1) and costs about a third less than
+                   `arithmetic` on the CPU raster. */
+                `<feBlend in="dmXR" in2="dmYG" mode="screen" result="dmMap"/>` +
                 `<feDisplacementMap in="${CHAIN_IN}" in2="dmMap" scale="${ix(amp)}" ` +
                 `xChannelSelector="R" yChannelSelector="G" result="dmOut"/>` +
                 /* Over the undistorted picture. Where the warp reaches past the border
@@ -219,6 +219,9 @@ const BB_STAIRS_MAX = 8;
  *  to be straight or the crack is not: these get blurred back into one, and the
  *  blur only removes the steps if there are enough of them to blur between. */
 export const SH_SLABS = 24;
+/** Thickness of the strip a shatter ramp is built on before it is tiled
+ *  across the frame, in user units. */
+const SH_STRIP = 8;
 /** Channel rotations for a shift of r bytes, as a pair of colour matrices: what
  *  to take from the pixel at the shift, and what from the one after it. A is 1
  *  in the source, so wherever it rotates into a colour channel that channel
@@ -512,15 +515,18 @@ const byteBend = {
            bbGm<r> is the first matrix alone, which the seams read. */
         const rots = [...new Set(plan.sections.filter((sec) => sec.kind === "shift").map((sec) => sec.rot))].sort((a, b) => a - b);
         for (const r of rots) {
-            const [ma, mb] = BB_ROT[r];
+            const [ma] = BB_ROT[r];
             chain += `<feColorMatrix in="${src}" type="matrix" values="${ma}" result="bbGm${r}"/>`;
-            if (r >= 2) {
-                chain += `<feColorMatrix in="${src}" type="matrix" values="${mb}" result="bbGb${r}"/>` +
-                    `<feOffset in="bbGb${r}" dx="-1" dy="0" result="bbGc${r}"/>` +
-                    /* Disjoint channels, so adding is exact; alpha sums past 1 and
-                       clamps back to 1, which is the opaque band we want. */
-                    `<feComposite in="bbGm${r}" in2="bbGc${r}" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="bbG${r}"/>`;
-            }
+            /* The second matrix of a rotation by 2 or 3 (BB_ROT[r][1], the next
+               pixel's bytes) is not emitted. It writes alpha 0, a filter result is
+               premultiplied, and colour under alpha 0 is nothing: the matrix, the
+               one-pixel offset and the sum that followed added transparent black
+               to bbGm and returned it unchanged — in Chromium and in any renderer
+               that keeps the spec's premultiplied results. Three primitives and a
+               full-frame `arithmetic` pass per rotation, for a picture identical
+               without them. The table keeps the pair, because it is what the byte
+               stream says; making the overhang VISIBLE would need the second
+               matrix to carry alpha, and that is a change to the artwork. */
         }
         plan.sections.forEach((sec, i) => {
             const { y, h } = sec;
@@ -528,7 +534,7 @@ const byteBend = {
             const out = `bbS${i}`;
             if (sec.kind === "shift") {
                 const { q, rot } = sec;
-                chain += `<feOffset in="${rot >= 2 ? `bbG${rot}` : `bbGm${rot}`}" dx="${ix(-q)}" dy="0"${band} result="${out}"/>`;
+                chain += `<feOffset in="bbGm${rot}" dx="${ix(-q)}" dy="0"${band} result="${out}"/>`;
                 /* The stream wraps. Bytes run row after row, so a row shifted
                    left by q pixels takes its last q from the START of the row below —
                    a seam of the left edge's content one row up at the right edge, in
@@ -661,6 +667,15 @@ const byteBend = {
            blur does the smoothing, because a ramp quantised straight off 16 steps
            puts a visible staircase on every crack. */
         const { wa, wb, sigX, sigY, padX, padY, spanX, spanY, shard } = plan.shatter;
+        /* Each ramp varies along ONE axis, so it is built on a strip SH_STRIP
+           units thick and laid across the frame by feTile, rather than as
+           full-frame slabs under a full-frame merge and a full-frame blur. The
+           blur runs along the strip, so every row (or column) of the tiled ramp
+           holds exactly the values the full-frame one did; what goes is two
+           merges and two three-box blurs over the whole filter region, which
+           were a third of Byte Bend's software frame. The strips sit at the
+           frame's own origin, inside the filter region: a strip in the margin
+           above the picture would be clipped away before it could be tiled. */
         let slabs = "";
         let mx = "";
         let my = "";
@@ -670,41 +685,41 @@ const byteBend = {
             const x1 = Math.floor((spanX * (i + 1)) / SH_SLABS) - padX;
             const y0 = Math.floor((spanY * i) / SH_SLABS) - padY;
             const y1 = Math.floor((spanY * (i + 1)) / SH_SLABS) - padY;
-            slabs += `<feFlood flood-color="${rgb(g, 0, 0)}" x="${ix(x0)}" y="${ix(-padY)}" ` +
-                `width="${ix(x1 - x0)}" height="${ix(spanY)}" result="shX${i}"/>` +
-                `<feFlood flood-color="${rgb(g, 0, 0)}" x="${ix(-padX)}" y="${ix(y0)}" ` +
-                `width="${ix(spanX)}" height="${ix(y1 - y0)}" result="shY${i}"/>`;
+            slabs += `<feFlood flood-color="${rgb(g, 0, 0)}" x="${ix(x0)}" y="0" ` +
+                `width="${ix(x1 - x0)}" height="${ix(SH_STRIP)}" result="shX${i}"/>` +
+                `<feFlood flood-color="${rgb(0, g, 0)}" x="0" y="${ix(y0)}" ` +
+                `width="${ix(SH_STRIP)}" height="${ix(y1 - y0)}" result="shY${i}"/>`;
             mx += `<feMergeNode in="shX${i}"/>`;
             my += `<feMergeNode in="shY${i}"/>`;
         }
+        const stripX = ` x="${ix(-padX)}" y="0" width="${ix(spanX)}" height="${ix(SH_STRIP)}"`;
+        const stripY = ` x="0" y="${ix(-padY)}" width="${ix(SH_STRIP)}" height="${ix(spanY)}"`;
+        const span = ` x="${ix(-padX)}" y="${ix(-padY)}" width="${ix(spanX)}" height="${ix(spanY)}"`;
         /* feFuncR discrete with n values maps each 1/n of the input range to one
            of them, so n is the cell count. */
         const tvA = plan.shatter.tvA.map((v) => fx(v / 1000, 3));
         const tvB = plan.shatter.tvB.map((v) => fx(v / 1000, 3));
         chain += slabs +
-            `<feMerge result="shXr">${mx}</feMerge>` +
-            `<feGaussianBlur in="shXr" stdDeviation="${ix(sigX)} 0" result="shXs"/>` +
-            `<feMerge result="shYr">${my}</feMerge>` +
-            `<feGaussianBlur in="shYr" stdDeviation="0 ${ix(sigY)}" result="shYs"/>` +
-            /* The second family runs against the first, or both sets of cracks lean
-               the same way and the cells come out as stripes rather than shards. */
-            `<feComponentTransfer in="shYs" result="shYv">` +
-            `<feFuncR type="linear" slope="-1" intercept="1"/></feComponentTransfer>` +
-            `<feComposite in="shXs" in2="shYs" operator="arithmetic" k1="0" ` +
-            `k2="${fx(wa / 1000, 3)}" k3="${fx((1000 - wa) / 1000, 3)}" k4="0" result="shA"/>` +
-            `<feComposite in="shXs" in2="shYv" operator="arithmetic" k1="0" ` +
-            `k2="${fx(wb / 1000, 3)}" k3="${fx((1000 - wb) / 1000, 3)}" k4="0" result="shB"/>` +
-            `<feComponentTransfer in="shA" result="shQA">` +
-            `<feFuncR type="discrete" tableValues="${tvA.join(" ")}"/></feComponentTransfer>` +
-            `<feComponentTransfer in="shB" result="shQB">` +
-            `<feFuncR type="discrete" tableValues="${tvB.join(" ")}"/></feComponentTransfer>` +
-            /* One family into R, the other into G, then added — disjoint channels, so
-               the sum is exact, and alpha saturates back to the 1 a map needs. */
-            `<feColorMatrix in="shQA" type="matrix" ` +
-            `values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="shR"/>` +
-            `<feColorMatrix in="shQB" type="matrix" ` +
-            `values="0 0 0 0 0  1 0 0 0 0  0 0 0 0 0  0 0 0 0 1" result="shG"/>` +
-            `<feComposite in="shR" in2="shG" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="shMap"/>` +
+            `<feMerge${stripX} result="shXr">${mx}</feMerge>` +
+            `<feGaussianBlur in="shXr" stdDeviation="${ix(sigX)} 0"${stripX} result="shXb"/>` +
+            `<feTile in="shXb"${span} result="shXs"/>` +
+            `<feMerge${stripY} result="shYr">${my}</feMerge>` +
+            `<feGaussianBlur in="shYr" stdDeviation="0 ${ix(sigY)}"${stripY} result="shYb"/>` +
+            `<feTile in="shYb"${span} result="shYs"/>` +
+            /* X in red and Y in green of ONE image (disjoint channels on opaque
+               ramps, so the screen is their sum exactly), and one matrix then takes
+               both weighted sums off it: wa*X + (1-wa)*Y into red, and into green
+               wb*X + (1-wb)*(1-Y) — the second family runs against the first, or
+               both sets of cracks lean the same way and the cells come out as
+               stripes rather than shards. */
+            `<feBlend in="shXs" in2="shYs" mode="screen" result="shXY"/>` +
+            `<feColorMatrix in="shXY" type="matrix" values="` +
+            `${fx(wa / 1000, 3)} ${fx((1000 - wa) / 1000, 3)} 0 0 0  ` +
+            `${fx(wb / 1000, 3)} ${fx(-(1000 - wb) / 1000, 3)} 0 0 ${fx((1000 - wb) / 1000, 3)}  ` +
+            `0 0 0 0 0  0 0 0 0 1" result="shP"/>` +
+            `<feComponentTransfer in="shP" result="shMap">` +
+            `<feFuncR type="discrete" tableValues="${tvA.join(" ")}"/>` +
+            `<feFuncG type="discrete" tableValues="${tvB.join(" ")}"/></feComponentTransfer>` +
             `<feDisplacementMap in="bbStair" in2="shMap" scale="${ix(shard * 2)}" ` +
             `xChannelSelector="R" yChannelSelector="G" result="shOut"/>` +
             /* Over the unshattered frame: a shard at the border samples from outside
@@ -1336,17 +1351,29 @@ const slitScan = {
             const s1 = i === SS_SLABS - 1 ? axis + bleed : b;
             map += `<feFlood flood-color="${colour}" ` +
                 (vertical
-                    ? `x="${ix(s0)}" y="${ix(-bleed)}" width="${ix(s1 - s0)}" height="${ix(sh + bleed * 2)}"`
-                    : `x="${ix(-bleed)}" y="${ix(s0)}" width="${ix(sw + bleed * 2)}" height="${ix(s1 - s0)}"`) +
+                    ? `x="${ix(s0)}" y="0" width="${ix(s1 - s0)}" height="${ix(SH_STRIP)}"`
+                    : `x="0" y="${ix(s0)}" width="${ix(SH_STRIP)}" height="${ix(s1 - s0)}"`) +
                 ` result="ssF${i}"/>`;
             merge += `<feMergeNode in="ssF${i}"/>`;
         }
         /* One slab wide, so the staircase becomes the curve it was sampled from. */
         const sigma = Math.max(1, Math.floor(axis / SS_SLABS));
+        /* The curve varies along the flow axis only, so it is built on a strip
+           SH_STRIP units thick at the frame's origin and laid across the frame by
+           feTile — Byte Bend's shatter ramps do the same. The slabs, their merge
+           and the blur (which runs along the strip, the axis it was always zero
+           across) then cover a strip instead of the whole filter region; along the
+           axis the strip reaches as far as the slabs always did, past the region,
+           so the blur sees the same material and the same edge. Two full-frame
+           passes become one copy. */
+        const strip = vertical
+            ? ` x="${ix(-bleed)}" y="0" width="${ix(sw + bleed * 2)}" height="${ix(SH_STRIP)}"`
+            : ` x="0" y="${ix(-bleed)}" width="${ix(SH_STRIP)}" height="${ix(sh + bleed * 2)}"`;
         return {
             baseFilter: map +
-                `<feMerge result="ssMap">${merge}</feMerge>` +
-                `<feGaussianBlur in="ssMap" stdDeviation="${vertical ? `${ix(sigma)} 0` : `0 ${ix(sigma)}`}" result="ssBlur"/>` +
+                `<feMerge${strip} result="ssMap">${merge}</feMerge>` +
+                `<feGaussianBlur in="ssMap" stdDeviation="${vertical ? `${ix(sigma)} 0` : `0 ${ix(sigma)}`}"${strip} result="ssStrip"/>` +
+                `<feTile in="ssStrip" result="ssBlur"/>` +
                 `<feDisplacementMap in="${CHAIN_IN}" in2="ssBlur" scale="${fx(px(amplitudeT * 2), 1)}" ` +
                 `xChannelSelector="R" yChannelSelector="G" result="${CHAIN_OUT}"/>`,
         };

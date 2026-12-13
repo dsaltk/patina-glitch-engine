@@ -684,6 +684,24 @@ test("frequency mod paints last of its order, over the picture copies", () => {
   }
 });
 
+test("the tube at full opacity covers the base stack", () => {
+  /* The tube's group opens with an opaque black rect and carries the Opacity
+     slider as its group opacity. At 100 the base picture beneath it (the
+     whole treatment chain, and Mirror's reflection appended for the sub-100
+     case) can never be seen, so it is not painted. Below 100 it shows through
+     and must stay. */
+  const eff = core.initEffects();
+  for (const k of ["byteBend", "mirror", "crtStatic"]) eff[k].enabled = true;
+  const paintOf = (op) => {
+    eff.crtStatic.params.opacity = op;
+    const out = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+    const paint = out.slice(out.lastIndexOf("</defs>"));
+    return paint.slice(0, paint.indexOf('data-l="crtStatic"'));
+  };
+  assert.match(paintOf(99), /<use href="#srcImg" filter="url\(#glitchMain\)"\/><use href="#mirPic"\/>/, "below 100 the base stack must stay");
+  assert.doesNotMatch(paintOf(100), /<use /, "the base stack is painted under an opaque tube");
+});
+
 test("ascii twinkle stays under the frame-cost knee", () => {
   /* Re-measured at 719x949 after the layer changed; the old table (flat to 64,
      then 62 ms at 128 and 93 at 256) no longer holds:

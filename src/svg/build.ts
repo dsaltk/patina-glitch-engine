@@ -481,6 +481,19 @@ function compose(opts: BuildOptions): { svg: string; bakes: LookBake[] } {
     }
   }
 
+  /* The tube covers what lies beneath it, at full Opacity. Its group opens
+     with an opaque black rect over the whole frame (crt.ts) and carries the
+     Opacity slider as its group opacity, so at 100 nothing in the base stack
+     beneath it is ever seen — the picture under the whole treatment chain,
+     and Mirror's reflection appended for the sub-100 case. Every overlay of
+     orders 0-2 is re-parented into or over the tube when it is on, and no
+     layer emits base-stack content of its own, so the base stack is all
+     that lies beneath. Not a rare case: progression pushes Opacity to its
+     ceiling, and past ~100 transfers every token with the tube rolls 100.
+     Read the same way planCrt reads it. Pixel-identical, on screen too: the
+     base stack is static, so dropping it changes no compositing layer. */
+  if (crtOn && planContext(effects, sw, sh, scale).n("crtStatic", "opacity", 90) >= 100) layers = "";
+
   /* Drop the collected layers into the CRT phosphor render — it appears twice
      in the markup (main pass and bloom pass), so every occurrence is filled. */
   if (overlays.includes(CRT_SLOT)) overlays = overlays.split(CRT_SLOT).join(crtInner);
