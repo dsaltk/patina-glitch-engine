@@ -165,6 +165,14 @@ if (breakIdx.some((v, i) => i && v <= breakIdx[i - 1])) {
   process.exit(1);
 }
 
+/* Progress.sol reads one GROWTH byte per level and walks every level up to
+   Extreme, so both lists must cover all four and fit a byte. */
+if (T.GROWTH_MIN.length !== LEVELS || T.GROWTH_MAX.length !== LEVELS ||
+    T.GROWTH_MIN.some((v, i) => !(v >= 0 && v <= T.GROWTH_MAX[i] && T.GROWTH_MAX[i] < 256))) {
+  console.error("GROWTH_MIN / GROWTH_MAX need one byte per level with min <= max:", T.GROWTH_MIN, T.GROWTH_MAX);
+  process.exit(1);
+}
+
 /* Record strides next to the packers so a layout change cannot silently
    desynchronise the readers in Generate.sol. */
 const OPT_STRIDE = optLookup.length / Math.max(1, optLookup.length && PARAMS.filter((p) => p.type === "select").length);
@@ -276,6 +284,13 @@ ${lit("PAIR_CAPS", pairCaps)}
 ${lit("CAP", tuning.CAP)}${lit("SHAPE_CAP", tuning.SHAPE_CAP)}${lit("SHAPE_MIN", tuning.SHAPE_MIN)}${lit("SHAPE_DAMP", tuning.SHAPE_DAMP)}
     /// Upper bound of each severity band by transfer count; the last is open.
 ${lit("SEVERITY_BANDS", tuning.SEVERITY_BANDS)}
+    /* ── progressive decay ──────────────────────────────────────────────── */
+    /// From src/core/progress.ts, read by Progress.sol. New effects joining at
+    /// the first transfer of each band, [fewest, most] per level (Slight's is
+    /// unused: the Slight roll is the starting set).
+${lit("GROWTH_MIN", T.GROWTH_MIN)}${lit("GROWTH_MAX", T.GROWTH_MAX)}    /// Transfers into Extreme at which every value reaches its intense end.
+    uint256 internal constant EXTREME_SPAN = ${T.EXTREME_SPAN};
+
     /* ── bloom ──────────────────────────────────────────────────────────── */
     /// From src/svg/bloom.ts. The schedule, the growth curve and the palette
     /// are the engine's; Bloom.sol only walks them.

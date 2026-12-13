@@ -144,3 +144,125 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
   await writeFile(bloomOut, "0x" + rec.map((b) => b.toString(16).padStart(2, "0")).join(""));
   console.log(`wrote ${k} bloom vectors to ${bloomOut}`);
 }
+
+/* ── progressive decay ────────────────────────────────────────────────────
+ *
+ * What the contract now renders: generateProgressive (src/core/progress.ts),
+ * a token's one life, against Progress.sol in test/Progressive.t.sol.
+ *
+ * Record layout, 242 bytes:
+ *   [0..1]   id         uint16 BE
+ *   [2..5]   seed       uint32 BE   (tokenSeed(id))
+ *   [6..9]   transfers  uint32 BE
+ *   [10..25] sets       4 x uint32 BE: composition(seed, top).sets, the frame
+ *                       of each band up to the next one; 0 past `top`
+ *   [26..29] enabled    uint32 BE
+ *   [30..]   params     106 x int16 BE, flat in schema order, as above
+ *
+ * The sets are there because they pin all three growth streams, including
+ * the newcomers of the band AFTER this one: those are not on yet, but they
+ * already bend the anchors through the dampers, and the enabled mask alone
+ * would not show a disagreement about them.
+ *
+ * There is no draw count. Every stream here is short and its length is fixed
+ * (a character is one draw per parameter, plus four for Channel Shift) or
+ * pinned by the sets (a growth stream is one draw per band plus one per
+ * join), so a count would only restate what the sets already compare.
+ *
+ * Coverage: every id 1-400 at three of the boundary counts (each count over
+ * 100 ids) and one random count; a few tokens walked through every transfer
+ * from 0 to 110, so every step of every band and the whole Extreme climb is
+ * checked; and counts far past the climb, up to uint32's top. */
+{
+  const FIXED = [0, 1, 4, 5, 20, 21, 50, 51, 52, 100, 101, 200];
+  const HUGE = [1000, 65535, 4294967295];
+  const WALK_IDS = [1, 2, 77, 150, 233, 400];
+  const WALK_TO = 110;
+  const pickRng = stream(0x9a71a);
+  const cases = [];
+  for (let id = 1; id <= 400; id++) {
+    for (const j of [0, 4, 8]) cases.push([id, FIXED[(id + j) % FIXED.length]]);
+    cases.push([id, Math.floor((pickRng.next() * 301) / 4294967296)]);
+  }
+  for (const id of WALK_IDS) for (let t = 0; t <= WALK_TO; t++) cases.push([id, t]);
+  HUGE.forEach((t, i) => { for (let k = 0; k < 4; k++) cases.push([1 + ((i * 4 + k) * 97) % 400, t]); });
+
+  /* Which rare branches the vectors reach. "Every vector matched" says
+     nothing about a branch none of them reached, so a zero here is a gap.
+     These read the tables and the sets; GROWTH_SALT is progress.ts's own
+     private constant, copied only to count how many joins a band drew. */
+  const T = core.tables;
+  const GROWTH_SALT = 0x40000000;
+  const EXTREME = T.SEVERITY_BANDS.length;
+  const lvl = (code, l) => code.includes("SMHE"[l]);
+  const brk = (k) => T.BREAKS_SHAPE.includes(k);
+  const hit = {
+    softPair: 0, shapeQuotaFull: 0, pairCapWindow: 0, pairCapClamp: 0,
+    crtJoinsAtExtreme: 0, crtEarlierAtExtreme: 0, rgbShiftOn: 0,
+    widensBothWaysInClimb: 0, wantBreaker: 0, candidatesRanOut: 0, newcomerAfterBand: 0,
+  };
+
+  const rec = [];
+  for (const [id, t] of cases) {
+    const seed = core.tokenSeed(id);
+    const band = core.severityFor(t);
+    const top = band < EXTREME ? band + 1 : EXTREME;
+    const { sets } = core.composition(seed, top);
+    const eff = core.generateProgressive(seed, t);
+
+    const masks = [0, 0, 0, 0];
+    sets.forEach((s, l) => { for (const k of s) masks[l] |= 1 << core.EFFECT_KEYS.indexOf(k); });
+    let mask = 0;
+    core.EFFECT_KEYS.forEach((k, i) => { if (eff[k].enabled) mask |= 1 << i; });
+
+    rec.push((id >> 8) & 0xff, id & 0xff);
+    for (const v of [seed, t, ...masks, mask]) {
+      rec.push((v >>> 24) & 0xff, (v >>> 16) & 0xff, (v >>> 8) & 0xff, v & 0xff);
+    }
+    for (const p of PARAMS) {
+      const v = eff[p.effect].params[p.key];
+      const n = p.type === "select" ? (p.options ?? []).indexOf(v) : v;
+      if (!Number.isInteger(n)) throw new Error(`progressive ${p.effect}.${p.key} is not an integer: ${v}`);
+      if (n < -32768 || n > 32767) throw new Error(`progressive ${p.effect}.${p.key} overflows int16: ${n}`);
+      rec.push((n >> 8) & 0xff, n & 0xff);
+    }
+
+    const has = (l, k) => sets[l].includes(k);
+    for (let l = 0; l <= top; l++) {
+      if (T.SOFT_PAIRS.some((s) => s.intensity < 100 && lvl(s.levels, l) && has(l, s.a) && has(l, s.b))) hit.softPair++;
+      if (T.SHAPE_DAMP[l] > 0 && T.SHAPE_CAP[l] > 0 && sets[l].filter(brk).length >= T.SHAPE_CAP[l]) hit.shapeQuotaFull++;
+      for (const c of T.PAIR_CAPS) {
+        if (lvl(c.levels, l) && has(l, c.a) && has(l, c.b)) c.min !== undefined ? hit.pairCapWindow++ : hit.pairCapClamp++;
+      }
+      if (l === 0) continue;
+      const prev = sets[l - 1];
+      const br = prev.filter(brk);
+      if (br.length < (T.SHAPE_MIN[l] ?? 0) ||
+          prev.some((k) => lvl(T.WANTS_COMPANY[k] ?? "", l) && br.every((b) => b === k))) hit.wantBreaker++;
+      const lo = T.GROWTH_MIN[l];
+      const want = lo + Math.floor((stream(core.transferSeed(seed, GROWTH_SALT + l)).next() * (T.GROWTH_MAX[l] - lo + 1)) / 4294967296);
+      if (sets[l].length - prev.length < want) hit.candidatesRanOut++;
+    }
+    if (top > band && sets[top].length > sets[band].length) hit.newcomerAfterBand++;
+    if (band === EXTREME && eff.crtStatic.enabled) sets[EXTREME - 1].includes("crtStatic") ? hit.crtEarlierAtExtreme++ : hit.crtJoinsAtExtreme++;
+    if (eff.rgbShift.enabled) hit.rgbShiftOn++;
+    if (band === EXTREME && t > core.bandStart(EXTREME)) {
+      for (const def of core.EFFECTS) {
+        if (!eff[def.key].enabled) continue;
+        for (const p of def.params) {
+          const r = T.RANGES[def.key]?.[p.key];
+          const first = r?.find(Boolean);
+          const last = r?.[EXTREME];
+          if (first && last && last[0] < first[0] && last[1] > first[1]) hit.widensBothWaysInClimb++;
+        }
+      }
+    }
+  }
+
+  const progOut = join(dirname(OUT), "progressive.hex");
+  await writeFile(progOut, "0x" + rec.map((b) => b.toString(16).padStart(2, "0")).join(""));
+  console.log(`wrote ${cases.length} progressive vectors to ${progOut} (${rec.length / cases.length} bytes each)`);
+  console.log("  branches reached:", JSON.stringify(hit));
+  const missed = Object.entries(hit).filter(([, n]) => n === 0).map(([k]) => k);
+  if (missed.length) console.warn(`  NOT reached: ${missed.join(", ")}`);
+}
