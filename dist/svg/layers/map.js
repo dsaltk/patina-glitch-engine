@@ -11,15 +11,15 @@
  * whole UI overlay — the part that actually reads as "map collage".
  */
 import { fx, fxDiv, ix, esc } from "../fmt.js";
-import { lehmer } from "../build.js";
+import { LEHMER_M, lehmerRaw } from "../build.js";
 import { stripRect } from "./melt.js";
 import { SRC } from "../context.js";
 const CS = "abcdefghikmnoprstuvw0123456789";
 /** The corner menu's row `i` as [field, value], a transaction on a block
  *  explorer: block, hash, from, to, gas, nonce, confirmations, block hash,
  *  status. Every digit and hex nibble is cut from `src`, the row's drawn
- *  characters, so no draw is added. Integer index arithmetic only; the
- *  contract does not draw this menu, but it would have to be writable there. */
+ *  characters, so no draw is added. Integer index arithmetic only, mirrored
+ *  in the contract. */
 function readout(i, src) {
     const at = (j) => CS.indexOf(src[j % src.length]);
     const hex = (n, o) => {
@@ -56,152 +56,179 @@ export function mapCell(ctx) {
     const srcDim = Math.round(Math.max(ctx.sw, ctx.sh) / ctx.scale);
     return Math.max(6, Math.floor((bs * srcDim * 2 + 600) / 1200));
 }
+/** Integer throughout, so the contract writes the same numbers. Every
+ *  rand() of the float layout this replaced is one draw still, in the same
+ *  order: a choice from n as draw(n), and a continuous fraction as `u`, a
+ *  draw in millionths. A position is then an exact fraction (mostly over
+ *  1e8), written to one decimal by fxDiv; every product stays far below
+ *  2^53, fxDiv's own x10 included, at a 4096 px frame. */
 export function planMapCollage(ctx) {
-    const { sw, sh, scale } = ctx;
-    const mf = ctx.n("mapCollage", "marks", 60) / 100;
-    const motion = ctx.n("mapCollage", "motion", 35) / 100;
-    const seed = ctx.n("mapCollage", "seed", 23) || 23;
+    const { sw, sh } = ctx;
+    const marksP = Math.round(ctx.n("mapCollage", "marks", 60));
+    const motion = Math.round(ctx.n("mapCollage", "motion", 35));
+    const seed = Math.round(ctx.n("mapCollage", "seed", 23)) || 23;
+    const M = LEHMER_M;
+    const D = 100000000;
+    const at = (n, den) => fxDiv(n, den, 1);
     /* Motion tiles — an endless seamless flow inside a few grid-aligned tiles,
        like pixel-sort streaks left running. Own random stream so changing
        Motion never reshuffles the marks layout. */
     const tiles = [];
     if (motion > 0) {
-        const mrand = lehmer(seed * 379 + 101);
-        const cell = mapCell(ctx) * scale;
+        const raw = lehmerRaw(seed * 379 + 101);
+        const draw = (n) => Math.floor((raw() * n) / M);
+        const u = () => draw(1000000);
+        /* New's cell, so the tiles sit on the grid at any preview scale. */
+        const cell = Math.floor((mapCell(ctx) * Math.round(ctx.scale * 1000)) / 1000);
         const cols = Math.max(1, Math.floor(sw / cell));
         const rows = Math.max(1, Math.floor(sh / cell));
         /* 12, down from 26. Each tile scrolls its own copy of the picture, and a
            copy evaluates its filter over the whole frame, so the count is a
            direct multiplier on this layer's cost. Halving it also halves how many
            untreated rectangles show through against Slit Scan — see the look
-           below for why they stay untreated. */
-        const count = Math.min(12, Math.max(2, Math.round(cols * rows * motion * 0.15)));
+           below for why they stay untreated. round(cols x rows x motion% x 0.15),
+           half up. */
+        const count = Math.min(12, Math.max(2, Math.floor((3 * cols * rows * motion + 1000) / 2000)));
         for (let i = 0; i < count; i++) {
-            const horiz = mrand() < 0.75; // mostly row streaks
-            const span = 1 + Math.floor(mrand() * 3);
-            const cw = Math.min(sw, Math.round(horiz ? cell * span : cell));
-            const ch = Math.min(sh, Math.round(horiz ? cell : cell * span));
-            const x0 = Math.max(0, Math.round(Math.min(sw - cw, Math.floor(mrand() * cols) * cell)));
-            const y0 = Math.max(0, Math.round(Math.min(sh - ch, Math.floor(mrand() * rows) * cell)));
+            const horiz = u() < 750000; // mostly row streaks
+            const span = 1 + draw(3);
+            const cw = Math.min(sw, horiz ? cell * span : cell);
+            const ch = Math.min(sh, horiz ? cell : cell * span);
+            const x0 = Math.max(0, Math.min(sw - cw, draw(cols) * cell));
+            const y0 = Math.max(0, Math.min(sh - ch, draw(rows) * cell));
             const period = horiz ? sw : sh;
-            const sgn = mrand() < 0.5 ? 1 : -1;
-            const durN = period / (24 + mrand() * 32); // ~24-56 px/s drift
-            const begin = -mrand() * durN;
+            const sgn = u() < 500000 ? 1 : -1;
+            /* period / (24 + 32 rand) seconds, ~24-56 px/s drift, and a start
+               rand x that into the cycle: fractions over one denominator. */
+            const den = 24000000 + 32 * u();
+            const durNum = period * 1000000;
+            const beginNum = -u() * period;
             const gdx = horiz ? -sgn * period : 0, gdy = horiz ? 0 : -sgn * period;
             const c2x = horiz ? sgn * period : 0, c2y = horiz ? 0 : sgn * period;
             /* Half the tiles sample from a shifted row or column, giving an
                always-visible displaced stream; the rest flow in place and realign
                with the base once per loop. */
             let pxo = 0, pyo = 0;
-            if (mrand() < 0.5) {
-                const off = Math.round(cell * (0.6 + mrand() * 1.6));
+            if (u() < 500000) {
+                /* round(cell x (0.6 + 1.6 rand)). */
+                const off = Math.floor((2 * cell * (6000000 + 16 * u()) + 10000000) / 20000000);
                 if (horiz) {
-                    const inw = y0 + ch / 2 > sh / 2 ? 1 : -1;
+                    const inw = 2 * y0 + ch > sh ? 1 : -1;
                     pyo = inw * Math.min(off, Math.max(0, inw > 0 ? y0 : sh - y0 - ch));
                 }
                 else {
-                    const inw = x0 + cw / 2 > sw / 2 ? 1 : -1;
+                    const inw = 2 * x0 + cw > sw ? 1 : -1;
                     pxo = inw * Math.min(off, Math.max(0, inw > 0 ? x0 : sw - x0 - cw));
                 }
             }
-            const outline = mrand() < 0.6;
-            tiles.push({ x0, y0, cw, ch, pxo, pyo, gdx, gdy, c2x, c2y, durN, begin, outline });
+            const outline = u() < 600000;
+            tiles.push({ x0, y0, cw, ch, pxo, pyo, gdx, gdy, c2x, c2y, durNum, beginNum, den, outline });
         }
     }
-    if (!(mf > 0))
-        return { tiles, marks: null, grainOp: 0 };
-    const rand = lehmer(seed * 211 + 37);
-    const ni = (a, b) => Math.floor(a + rand() * (b - a));
-    const fs = Math.max(6, sw * 0.016); // coordinate-label font
-    const fsm = Math.max(5, sw * 0.013); // menu font
+    if (!(marksP > 0))
+        return { tiles, marks: null, grainOp: "0" };
+    const raw = lehmerRaw(seed * 211 + 37);
+    const draw = (n) => Math.floor((raw() * n) / M);
+    const u = () => draw(1000000);
+    /* round(marks% x k), half up. */
+    const nOf = (k) => Math.floor((2 * k * marksP + 100) / 200);
+    const fsN = Math.max(6000, 16 * sw); // coordinate-label font, 1e3
+    const fsmN = Math.max(5000, 13 * sw); // menu font, 1e3
     const lbl = () => {
-        const k = rand();
-        return k < 0.3 ? `+ X = ${ni(1000, 9999)} - ${ni(10, 99)}`
-            : k < 0.55 ? `- ${ni(100, 999)}.${ni(100, 999)}`
-                : k < 0.8 ? `${ni(100, 999)}:${ni(100, 999)}`
-                    : `+ ${ni(10, 99)}.${ni(100, 999)}`;
+        const k = u();
+        return k < 300000 ? `+ X = ${1000 + draw(8999)} - ${10 + draw(89)}`
+            : k < 550000 ? `- ${100 + draw(899)}.${100 + draw(899)}`
+                : k < 800000 ? `${100 + draw(899)}:${100 + draw(899)}`
+                    : `+ ${10 + draw(89)}.${100 + draw(899)}`;
     };
     const tok = (n) => {
         let t = "";
         for (let i = 0; i < n; i++)
-            t += CS[ni(0, CS.length)];
+            t += CS[draw(CS.length)];
         return t;
     };
     const marks = [];
     /* Hairline grid, with brighter measurement segments on some lines. */
-    const nH = 1 + Math.round(mf * 3), nV = 1 + Math.round(mf * 3);
+    const nH = 1 + nOf(3), nV = 1 + nOf(3);
     for (let i = 0; i < nH; i++) {
-        const y = rand() * sh;
-        marks.push({ k: "line", x1: 0, y1: y, x2: sw, y2: y, w: 1, op: 0.25 + rand() * 0.3 });
-        if (rand() < 0.5) {
-            const a = rand() * sw * 0.55;
-            const b = a + sw * (0.12 + rand() * 0.3);
-            marks.push({ k: "line", x1: a, y1: y, x2: b, y2: y, w: 2, op: 0.85 });
+        const y = at(u() * sh * 100, D);
+        marks.push({ k: "line", x1: "0", y1: y, x2: String(sw), y2: y, w: 1, op: fxDiv(2500000 + 3 * u(), 10000000, 2) });
+        if (u() < 500000) {
+            /* a = 0.55 sw rand, b = a + sw (0.12 + 0.3 rand), over 1e8. */
+            const a = 55 * u() * sw;
+            const b = a + sw * (12000000 + 30 * u());
+            marks.push({ k: "line", x1: at(a, D), y1: y, x2: at(b, D), y2: y, w: 2, op: "0.85" });
         }
     }
     for (let i = 0; i < nV; i++) {
-        const x = rand() * sw;
-        marks.push({ k: "line", x1: x, y1: 0, x2: x, y2: sh, w: 1, op: 0.2 + rand() * 0.3 });
+        const x = at(u() * sw * 100, D);
+        marks.push({ k: "line", x1: x, y1: "0", x2: x, y2: String(sh), w: 1, op: fxDiv(2000000 + 3 * u(), 10000000, 2) });
     }
     /* Crosshairs with coordinate labels. */
-    const nC = 2 + Math.round(mf * 4);
+    const nC = 2 + nOf(4);
     for (let i = 0; i < nC; i++) {
-        const x = sw * (0.06 + rand() * 0.88), y = sh * (0.06 + rand() * 0.88);
-        marks.push({ k: "cross", x, y });
-        if (rand() < 0.7) {
-            marks.push({ k: "text", x: x + 8, y: y + 3, size: fs, fill: "#fff", op: 0.85, text: lbl() });
+        /* sw (0.06 + 0.88 rand), over 1e8. */
+        const x = sw * (6000000 + 88 * u()), y = sh * (6000000 + 88 * u());
+        marks.push({ k: "cross", d: `M ${at(x - 5 * D, D)} ${at(y, D)} h 10 M ${at(x, D)} ${at(y - 5 * D, D)} v 10` });
+        if (u() < 700000) {
+            marks.push({ k: "text", x: at(x + 8 * D, D), y: at(y + 3 * D, D), size: at(fsN, 1000), fill: "#fff", op: "0.85", text: lbl() });
         }
     }
-    /* Corner terminal menu, one row highlighted and inverted. */
-    const mx = sw * 0.015, my = sh * 0.03 + fsm, lh = fsm * 1.5;
-    const nRows = 5 + Math.round(mf * 4);
-    const hiRow = ni(0, nRows);
+    /* Corner terminal menu, one row highlighted and inverted. Over 2000:
+       mx = 0.015 sw, my = 0.03 sh + fsm, a row 1.5 fsm. */
+    const mxN = 30 * sw, myN = 2 * (30 * sh + fsmN), lhN = 3 * fsmN;
+    const nRows = 5 + nOf(4);
+    const hiRow = draw(nRows);
     for (let i = 0; i < nRows; i++) {
-        const yy = my + i * lh;
+        const yy = myN + i * lhN;
         /* The rows read as a transaction on a block explorer rather than random
            letters. The draws are exactly the ones the old random rows took, in the
            same order (one char, a length, a token, a coin, a length, a token), so
            the registration marks rolled after this keep their layout; the drawn
            characters are only the material the row's digits and hex are cut from.
            The row's field comes from its index, which costs no draw. */
-        const a = tok(1), b = tok(3 + ni(0, 5));
-        const c = rand() < 0.6 ? tok(5 + ni(0, 8)) : "";
+        const a = tok(1), b = tok(3 + draw(5));
+        const c = u() < 600000 ? tok(5 + draw(8)) : "";
         const [left, right] = readout(i, a + b + c);
         if (i === hiRow) {
-            marks.push({ k: "rect", x: mx - 1, y: yy - fsm, w: sw * 0.2, h: fsm * 1.3 });
+            marks.push({ k: "rect", x: at(mxN - 2000, 2000), y: at(yy - 2 * fsmN, 2000), w: at(sw, 5), h: at(13 * fsmN, 10000) });
         }
         const fill = i === hiRow ? "#1a2030" : "#fff";
-        marks.push({ k: "text", x: mx, y: yy, size: fsm, fill, op: 0.9, text: left });
-        if (right) {
-            marks.push({ k: "text", x: mx + sw * 0.11, y: yy, size: fsm, fill, op: 0.85, text: right });
-        }
+        marks.push({ k: "text", x: at(mxN, 2000), y: at(yy, 2000), size: at(fsmN, 1000), fill, op: "0.9", text: left });
+        /* mx + 0.11 sw. */
+        marks.push({ k: "text", x: at(250 * sw, 2000), y: at(yy, 2000), size: at(fsmN, 1000), fill, op: "0.85", text: right });
     }
     /* Red dashed registration marks — some blink, the first jumps. */
-    const nR = 1 + Math.round(mf * 3);
+    const nR = 1 + nOf(3);
+    const wdtN = Math.max(2000, 5 * sw); // 1e3
     for (let i = 0; i < nR; i++) {
-        const vert = rand() < 0.65;
-        const nearLo = rand() < 0.5;
-        const x = vert ? sw * (nearLo ? 0.04 + rand() * 0.2 : 0.72 + rand() * 0.24) : sw * (0.1 + rand() * 0.8);
-        const y = vert ? sh * (0.1 + rand() * 0.7) : sh * (nearLo ? 0.03 + rand() * 0.15 : 0.85 + rand() * 0.12);
-        const len = (vert ? sh : sw) * (0.05 + rand() * 0.09);
-        const wdt = Math.max(2, sw * 0.005);
+        const vert = u() < 650000;
+        const nearLo = u() < 500000;
+        /* Over 1e8, one draw each, x before y. */
+        const x = vert ? sw * (nearLo ? 4000000 + 20 * u() : 72000000 + 24 * u()) : sw * (10000000 + 80 * u());
+        const y = vert ? sh * (10000000 + 70 * u()) : sh * (nearLo ? 3000000 + 15 * u() : 85000000 + 12 * u());
+        const len = (vert ? sh : sw) * (5000000 + 9 * u());
         let anim = null;
         if (i === 0) {
-            anim = { kind: "jump", dur: 3 + rand() * 3 };
+            const back = at(-8 * len, 10 * D);
+            anim = { kind: "jump", dur: at(3000000 + 3 * u(), 1000000), to: vert ? `0,${back}` : `${back},0` };
         }
-        else if (rand() < 0.5) {
-            anim = { kind: "blink", dur: 1.5 + rand() * 3 };
+        else if (u() < 500000) {
+            anim = { kind: "blink", dur: at(1500000 + 3 * u(), 1000000) };
         }
-        marks.push({ k: "reg", vert, x, y, len, wdt, anim });
+        marks.push({
+            k: "reg", d: `M ${at(x, D)} ${at(y, D)} ${vert ? "v" : "h"} ${at(len, D)}`,
+            wdt: at(wdtN, 1000), dash: `${at(16 * wdtN, 10000)} ${at(2 * wdtN, 1000)}`, anim,
+        });
     }
     /* The white "loading tile" flashes are gone, by request — they read as
        weird rather than as a map redrawing itself. They cost nothing (8.3 ms
        a frame either way at six pieces), so this is a look decision, not a
        performance one.
        Nothing downstream rolls from `rand`, so dropping the loop does not
-       shift the marks layout; and the contract never emitted them, so this
-       narrows the drift rather than widening it. */
-    return { tiles, marks, grainOp: 0.06 + mf * 0.08 };
+       shift the marks layout. */
+    /* 0.06 + 0.08 marks%. */
+    return { tiles, marks, grainOp: fxDiv(600 + 8 * marksP, 10000, 2) };
 }
 /* Map Collage, New: the frame as a tiled map being rebuilt.
  *
@@ -515,7 +542,7 @@ const mapCollage = {
                 `<filter id="${lhId}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(sw + Math.min(sw, 3 * cellR) + 2 + 2 * mx)}" height="${ix(Math.min(sh, cellR) + 2 + 2 * my)}" color-interpolation-filters="sRGB">${lanePrims}</filter>` +
                     `<filter id="${lvId}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(Math.min(sw, cellR) + 2 + 2 * mx)}" height="${ix(sh + Math.min(sh, 3 * cellR) + 2 + 2 * my)}" color-interpolation-filters="sRGB">${lanePrims}</filter>`;
         }
-        plan.tiles.forEach(({ x0, y0, cw, ch, pxo, pyo, gdx, gdy, c2x, c2y, durN, begin, outline }, i) => {
+        plan.tiles.forEach(({ x0, y0, cw, ch, pxo, pyo, gdx, gdy, c2x, c2y, durNum, beginNum, den, outline }, i) => {
             const clipId = ctx.id("m", i);
             const stripId = ctx.id("s", i);
             /* The strip each tile can ever show; see STRIPS in melt.ts. */
@@ -537,7 +564,7 @@ const mapCollage = {
                    That inversion is what makes the pair look like the culprit when
                    the cost is this attribute's absence. */
                 `<g clip-path="url(#${clipId})"><g transform="translate(${ix(pxo)},${ix(pyo)})"><g style="will-change:transform">` +
-                    `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fx(durN, 1)}s" begin="${fx(begin, 1)}s" repeatCount="indefinite"/>` +
+                    `<animateTransform attributeName="transform" type="translate" values="0,0;${ix(gdx)},${ix(gdy)}" dur="${fxDiv(durNum, den, 1)}s" begin="${fxDiv(beginNum, den, 1)}s" repeatCount="indefinite"/>` +
                     /* laneLook — the COLOUR look, 4 primitives. Not layerLook.
                      *
                      * These tiles paint their own copies of the picture, so the lane look
@@ -576,30 +603,27 @@ const mapCollage = {
             let g = "";
             for (const m of plan.marks) {
                 if (m.k === "line") {
-                    g += `<line x1="${fx(m.x1, 1)}" y1="${fx(m.y1, 1)}" x2="${fx(m.x2, 1)}" y2="${fx(m.y2, 1)}" stroke="#fff" stroke-width="${ix(m.w)}" opacity="${fx(m.op)}"/>`;
+                    g += `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="#fff" stroke-width="${m.w}" opacity="${m.op}"/>`;
                 }
                 else if (m.k === "cross") {
-                    const { x, y } = m;
-                    g += `<path d="M ${fx(x - 5, 1)} ${fx(y, 1)} h 10 M ${fx(x, 1)} ${fx(y - 5, 1)} v 10" stroke="#fff" stroke-width="1" opacity="0.8" fill="none"/>`;
+                    g += `<path d="${m.d}" stroke="#fff" stroke-width="1" opacity="0.8" fill="none"/>`;
                 }
                 else if (m.k === "text") {
-                    g += `<text x="${fx(m.x, 1)}" y="${fx(m.y, 1)}" font-size="${fx(m.size, 1)}" fill="${m.fill}" opacity="${fx(m.op)}">${esc(m.text)}</text>`;
+                    g += `<text x="${m.x}" y="${m.y}" font-size="${m.size}" fill="${m.fill}" opacity="${m.op}">${esc(m.text)}</text>`;
                 }
                 else if (m.k === "rect") {
-                    g += `<rect x="${fx(m.x, 1)}" y="${fx(m.y, 1)}" width="${fx(m.w, 1)}" height="${fx(m.h, 1)}" fill="#fff" opacity="0.9"/>`;
+                    g += `<rect x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" fill="#fff" opacity="0.9"/>`;
                 }
                 else {
-                    const { vert, x, y, len, wdt, anim } = m;
-                    const d = vert ? `M ${fx(x, 1)} ${fx(y, 1)} v ${fx(len, 1)}` : `M ${fx(x, 1)} ${fx(y, 1)} h ${fx(len, 1)}`;
+                    const { anim } = m;
                     let a = "";
                     if (anim?.kind === "jump") {
-                        const jump = vert ? `0,${fx(-len * 0.8, 1)}` : `${fx(-len * 0.8, 1)},0`;
-                        a = `<animateTransform attributeName="transform" type="translate" values="0,0;0,0;${jump};0,0" keyTimes="0;0.45;0.5;1" calcMode="discrete" dur="${fx(anim.dur, 1)}s" repeatCount="indefinite"/>`;
+                        a = `<animateTransform attributeName="transform" type="translate" values="0,0;0,0;${anim.to};0,0" keyTimes="0;0.45;0.5;1" calcMode="discrete" dur="${anim.dur}s" repeatCount="indefinite"/>`;
                     }
                     else if (anim) {
-                        a = `<animate attributeName="opacity" values="1;1;0;1;1" keyTimes="0;0.4;0.5;0.6;1" calcMode="discrete" dur="${fx(anim.dur, 1)}s" repeatCount="indefinite"/>`;
+                        a = `<animate attributeName="opacity" values="1;1;0;1;1" keyTimes="0;0.4;0.5;0.6;1" calcMode="discrete" dur="${anim.dur}s" repeatCount="indefinite"/>`;
                     }
-                    g += `<path d="${d}" stroke="#e01030" stroke-width="${fx(wdt, 1)}" stroke-dasharray="${fx(wdt * 1.6, 1)} ${fx(wdt * 2, 1)}" fill="none">${a}</path>`;
+                    g += `<path d="${m.d}" stroke="#e01030" stroke-width="${m.wdt}" stroke-dasharray="${m.dash}" fill="none">${a}</path>`;
                 }
             }
             defs += `<filter id="mcGrain" x="0" y="0" width="100%" height="100%">` +
@@ -613,7 +637,7 @@ const mapCollage = {
                    grain was never fully opaque the way it was meant to be. */
                 `<feFuncB type="linear" slope="0.6" intercept="0.2"/><feFuncA type="linear" slope="0" intercept="1"/>` +
                 `</feComponentTransfer></filter>`;
-            g += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#mcGrain)" style="mix-blend-mode:overlay" opacity="${fx(plan.grainOp)}"/>`;
+            g += `<rect width="${ix(sw)}" height="${ix(sh)}" filter="url(#mcGrain)" style="mix-blend-mode:overlay" opacity="${plan.grainOp}"/>`;
             parts += g;
         }
         /* The flattened map, laid under the tiles. It used to fade in on an
