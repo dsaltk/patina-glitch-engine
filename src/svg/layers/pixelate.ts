@@ -78,6 +78,59 @@ const FLICKER_LAYER = 'style="will-change:transform;transform:translateZ(0)"';
 const BAND_X = 30;
 const BAND_Y = 18;
 
+/* One cell of a displacement map that sends every pixel of the cell to the
+ * middle of the cell's 2 x 2 dot, tiled over the frame.
+ *
+ * Why it exists: "grow one sample over its cell" used to be a dilate, and a
+ * dilate is the one primitive here whose cost a software rasteriser cannot
+ * hide — measured at 1213 x 1600 device px it is ~480 ms at radius 5 and
+ * still ~160 ms at radius 1, where every other primitive in this file is
+ * 10-50 ms. One frame of this layer ran three of them. A displacement map
+ * does the same job as a lookup: each pixel of the cell reads the picture at
+ * the cell's sample point, one tap instead of a window.
+ *
+ * The map is authored, not derived (the rule Byte Bend and Slit Scan follow):
+ * `block` flat feFlood slabs per axis, red carrying the x shift and green the
+ * y shift, merged, and tiled with the SAME subregion the dot grid tiles with,
+ * so the two grids snap to device pixels identically. Slab i covers [i, i+1)
+ * and has to land on [dot + 0.5, dot + 1.5), the unit square in the middle of
+ * the dot [dot, dot + 2): a shift of dot + 0.5 - i. feDisplacementMap moves a
+ * pixel by scale * (v/255 - 0.5), and 127.5 is not a channel value, so the
+ * half is put to work: with scale = 255 / c and c odd,
+ *
+ *     v = (255 + c * (2*dot + 1 - 2*i)) / 2
+ *
+ * is always a whole number, the shift is exact, and nothing rounds. c is the
+ * largest odd divisor of 255 that keeps every slab inside 0..255, so `scale`
+ * is an integer too: 17 -> 15 for the 12-unit cell the contract always has
+ * (v = 221 - 17*i, i.e. 221, 204, ... 34). Integers only — Solidity reaches
+ * the same string. */
+function cellMap(block: number, dot: number, id: string): { prims: string; scale: number } {
+  const reach = Math.max(2 * dot + 1, 2 * block - 2 * dot - 3);
+  let c = 1;
+  for (const d of [3, 5, 15, 17]) if (d * reach <= 255) c = d;
+  let fx_ = "", fy_ = "", mx = "", my = "";
+  for (let i = 0; i < block; i++) {
+    /* Clamped for cells past ~128 units, which no caller has: the far slabs
+       would then stop short of the dot instead of overflowing the channel. */
+    const v = Math.min(255, Math.max(0, (255 + c * (2 * dot + 1 - 2 * i)) / 2));
+    fx_ += `<feFlood x="${ix(i)}" y="0" width="1" height="${ix(block)}" flood-color="rgb(${ix(v)},0,0)" result="${id}x${ix(i)}"/>`;
+    fy_ += `<feFlood x="0" y="${ix(i)}" width="${ix(block)}" height="1" flood-color="rgb(0,${ix(v)},0)" result="${id}y${ix(i)}"/>`;
+    mx += `<feMergeNode in="${id}x${ix(i)}"/>`;
+    my += `<feMergeNode in="${id}y${ix(i)}"/>`;
+  }
+  return {
+    scale: 255 / c,
+    prims: fx_ + `<feMerge result="${id}X">${mx}</feMerge>` +
+      fy_ + `<feMerge result="${id}Y">${my}</feMerge>` +
+      /* lighten is a per-channel max: (v,0,0) with (0,v,0) is (v,v,0), exactly.
+         The subregion is the cell, and it is what feTile repeats. */
+      `<feBlend in="${id}X" in2="${id}Y" mode="lighten" x="0" y="0" ` +
+      `width="${ix(block)}" height="${ix(block)}" result="${id}C"/>` +
+      `<feTile in="${id}C" result="${id}"/>`,
+  };
+}
+
 /** Pixelate's mosaic and gate. `tint` is thousandths per channel (or null
  *  for the picture's own colours), `radius` tenths of a unit, `cut`
  *  hundredths; flicker timings are hundredths of a second. */
@@ -187,6 +240,7 @@ const pixelate: Layer = {
     const { sw, sh } = ctx;
     const plan = planPixelate(ctx);
     const { tint, block, dot, grow, radius, spread, cut, zone } = plan;
+    const gateMap = cellMap(block, dot, "pxG");
     const tintPrims = tint
       ? `<feColorMatrix in="pxMos" type="matrix" values="${LUMA}" result="pxLum"/>` +
         `<feComponentTransfer in="pxLum">` +
@@ -258,13 +312,33 @@ const pixelate: Layer = {
        *
        * Same construction as the mosaic above, for the same reason, and it is
        * the rule Halftone already follows: a per-pixel gate makes the pattern
-       * chase the picture's contours instead of sitting on its own grid. */
+       * chase the picture's contours instead of sitting on its own grid.
+       *
+       * It is still the dot, but the grow is no longer a radius-`grow` dilate.
+       * That dilate was two thirds of this filter's cost, paid once per
+       * reference to the mask (two: the mosaic and the flicker blocks) — in
+       * software at 1213 x 1600 a dilate costs ~40 ms per device pixel of
+       * radius, and radius 5 is 17 of them. Now a radius-1 dilate grows the
+       * dot and the cell map above copies the dot's middle unit over the
+       * cell, one tap per pixel. Radius 1 does not reach the whole dot from
+       * every point of that unit (from dot+0.5 the window stops at dot+1.5),
+       * so it is not exactly the dot's maximum — but the density is a smooth
+       * 2-cell Gaussian, the dot's samples differ by its slope over a unit,
+       * and the cut below only flips cells sitting on the threshold. Measured
+       * against the old gate: mean 0.18-0.29, 0.05-0.08% of values off by more
+       * than 24. Without the small dilate the map samples one point and that
+       * was 0.36-0.59. The MOSAIC cannot take the same shortcut: its dot holds
+       * four unrelated picture samples, radius 1 stripes there, and it needs
+       * radius 2 (see visual-mosaic-displace). */
       `<feFlood x="${ix(dot)}" y="${ix(dot)}" width="2" height="2" flood-color="#fff" result="d1"/>` +
       `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" ` +
       `width="${ix(block)}" height="${ix(block)}" result="d2"/>` +
       `<feTile in="d2" result="grid"/>` +
       `<feComposite in="d" in2="grid" operator="in" result="dpt"/>` +
-      `<feMorphology in="dpt" operator="dilate" radius="${ix(grow)}" result="dfl"/>` +
+      `<feMorphology in="dpt" operator="dilate" radius="1" result="dg"/>` +
+      gateMap.prims +
+      `<feDisplacementMap in="dg" in2="pxG" scale="${ix(gateMap.scale)}" ` +
+      `xChannelSelector="R" yChannelSelector="G" result="dfl"/>` +
       /* Steeper than the old gain now that the input is flat per cell: within a
          cell the value is constant, so a hard slope drives each cell to fully
          on or fully off instead of leaving a field of half-lit blocks. */
