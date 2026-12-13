@@ -204,6 +204,9 @@ pragma solidity ^0.8.24;
 library Tables {
     uint256 internal constant EFFECTS = ${KEYS.length};
     uint256 internal constant PARAMS = ${PARAMS.length};
+    /// Effect keys in bit order, comma-separated: what GlitchEngine.effectKeys()
+    /// publishes, so a consumer can find an effect's bit by name.
+    string internal constant EFFECT_KEYS = "${KEYS.join(",")}";
     uint256 internal constant LEVELS = ${LEVELS};
 
     /// Start index of each effect's parameters in the flat param array, with a
