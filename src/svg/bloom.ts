@@ -1,7 +1,8 @@
 /* Bloom: the ending after the ending.
  *
  * Past the last severity band a token has no further category to fall into;
- * every transfer re-rolls another Extreme composition and that is all. Bloom
+ * its values climb to the far end of Extreme over fifty more transfers and
+ * hold there. Bloom
  * is the coda. Its owner may switch it on once (Patina.enableBloom), and from
  * then on small flowers grow over the ruined picture, one more every few days
  * the token is left alone. A transfer does not undo them; it puts the garden
@@ -31,7 +32,7 @@ import { formGardenMarkup } from "./formGarden.js";
 
 export interface BloomState {
   /** The token seed (tokenSeed(id)), NOT the transfer seed: the garden
-   *  belongs to the piece and must survive the transfers that re-roll the
+   *  belongs to the piece and must survive the transfers that move the
    *  glitch beneath it. */
   readonly seed: number;
   /** Whole days the garden has been growing, pauses excluded. */

@@ -43,7 +43,7 @@ export function tokenSeed(id) {
 }
 /** Seed for a specific point in a token's history.
  *
- * The re-roll model (generateLevel, what the contract still runs) draws a
+ * The re-roll model (generateLevel, GlitchSolver.roll on chain) draws a
  * fresh stream per transfer; the progressive model (progress.ts) uses the same
  * function with salted counts for its per-band and per-effect streams. Either
  * way the stream must stay reproducible from on-chain state alone. Both operands

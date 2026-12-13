@@ -19,8 +19,9 @@
  *
  * Still a pure function of (seed, transfers): no history, no stored state.
  * Every decision is integer arithmetic over the preset tables with bounded
- * loops, so it can be mirrored in Solidity the way generateLevel is — but the
- * contract does NOT mirror it yet; it still re-rolls through generateLevel.
+ * loops, and patina-contracts mirrors it (src/Progress.sol), proven
+ * vector-for-vector by test/Progressive.t.sol against gen-fixtures-sol.mjs's
+ * progressive.hex: every band frame, the enabled set and every parameter.
  *
  * Streams. Each decision has its own stream, so no decision can move another:
  *   - the Slight set:       transferSeed(seed, 0), through generateLevel(0)

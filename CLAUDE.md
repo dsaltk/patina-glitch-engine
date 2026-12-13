@@ -28,7 +28,10 @@ of bytecode?
 
 **3. This package and `patina-contracts` must render the same thing.** Proven by
 `patina-contracts/test/Differential.t.sol` over 1000 vectors — same effects, same
-106 parameters, same PRNG draw count.
+106 parameters, same PRNG draw count — and `test/Progressive.t.sol` over 2,278
+for a token's progressive decay. Those prove both sides DECIDE the same thing;
+`patina-contracts/tools/parity/run.sh` diffs the markup both sides DRAW, and
+fails if any case drifts further than its committed baseline.
 
 **4. `patina-glitch-tool` and `patina-website` consume this package.** They never hold
 effect logic. Both once did; the fork was 2,900 lines and already drifting.
@@ -64,8 +67,11 @@ chosen only from what fits the frame as it stands; past the last band values
 climb to the far end of their Extreme range over `EXTREME_SPAN` transfers
 and hold. Every decision has its own stream (per band, per effect), so one
 cannot move another. `generateLevel` is unchanged and is still what the
-tool's Randomize and the contract run — **the contract does not mirror the
-progressive model yet**, so the chain still re-rolls (`rerollForToken`).
+tool's Randomize and `GlitchSolver.roll` run. The contract mirrors the
+progressive model (`patina-contracts/src/Progress.sol`), proven by
+`test/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
+after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
+it as you would Differential.
 
 ## Bloom
 

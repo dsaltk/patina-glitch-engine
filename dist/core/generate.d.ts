@@ -26,12 +26,12 @@ export declare function generateLevel(level: Level, rng: Rng): Effects;
  * `level` is accepted for the callers that already pass severityFor(transfers)
  * and is otherwise unused: the band follows from the count.
  *
- * NOT YET MIRRORED. patina-contracts still renders a token the old way, one
- * generateLevel re-roll per transfer — rerollForToken below — so the chain
- * and this function disagree until the contracts are brought across.
+ * Mirrored on chain by patina-contracts' Progress.sol, which Patina renders
+ * through (GlitchSolver.tokenRoll).
  */
 export declare function generateForToken(seed: number, transfers: number, level?: Level): Effects;
 /** The previous model: every transfer re-rolls the whole composition inside
- *  its band. What the contract still does. */
+ *  its band. Kept for comparisons and for GlitchSolver.roll's callers; no
+ *  PATINA token renders this way any more. */
 export declare function rerollForToken(seed: number, transfers: number, level: Level): Effects;
 //# sourceMappingURL=generate.d.ts.map

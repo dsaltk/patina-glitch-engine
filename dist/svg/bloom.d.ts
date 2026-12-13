@@ -1,6 +1,6 @@
 export interface BloomState {
     /** The token seed (tokenSeed(id)), NOT the transfer seed: the garden
-     *  belongs to the piece and must survive the transfers that re-roll the
+     *  belongs to the piece and must survive the transfers that move the
      *  glitch beneath it. */
     readonly seed: number;
     /** Whole days the garden has been growing, pauses excluded. */
