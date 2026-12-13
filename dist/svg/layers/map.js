@@ -332,37 +332,64 @@ function mapNew(ctx) {
     const dot = `<feFlood x="${ix(H - 1)}" y="${ix(H - 1)}" width="2" height="2" flood-color="#fff" result="d1"/>` +
         `<feComposite in="d1" in2="d1" operator="over" x="0" y="0" width="${ix(C)}" height="${ix(C)}" result="d2"/>` +
         `<feTile in="d2" result="d3"/>`;
+    /* ONE dilate, and every result read once. This filter is the layer's whole
+       raster cost, and it used to be paid about four times over:
+  
+       - The tile colour and the detail gate were each sampled at the dots and
+         grown by their own feMorphology. A dilate of half a tile is some thirty
+         samples a pixel and axis in Chromium; the two were 88% of the filter.
+         Now the gate rides in the alpha of the colour sample, so one dilate
+         grows both. It is written INVERTED, alpha = 2/3 + detail * k/3: a
+         dilate is a max, and where two tiles' dots overlap (the unit either
+         side of a tile edge) the old graph took the max colour and the max
+         DETAIL, the busier tile winning. Max of the inverted alpha is that.
+         2/3 and not 0, so the colour (premultiplied in a filter) keeps its
+         bits and an unsampled part-cell, alpha 0, stays distinguishable; and
+         2/3 exactly, 170/255, so a flat tile comes back fully opaque. The
+         table then turns it into the gate: 0 where nothing was sampled, 1 up
+         to 2/3, down to 0 at 1.
+       - fO had two readers, the grid's `in` and the final merge, and they
+         asked for it over different rectangles (the grid's box is not the
+         frame). Chromium caches a filter node per requested rectangle, so the
+         whole graph under fO ran twice. The grid now goes on with one `atop`
+         — the lines where the frame went flat, over it — and fO is read once.
+       - The grain is black at alpha 0.15 * (1 - noise) laid `atop`, which is
+         the old multiply by 0.85 + 0.15 * noise without a blend that has to
+         be cut back to the tiles by two more composites.
+  
+       A software frame of the layer alone at 2x went from 4.3-7.8 s to
+       1.3-2.1 s (3.0-3.7x, two pieces, three rolls), the picture within
+       rounding: mean channel difference 0.33-0.65 of 255, under 0.13% of
+       channels off by more than 24. The residual is at the tile overlaps,
+       where the max is now of a premultiplied colour. */
     let defs = `<filter id="mcFlat" x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
         dot +
-        `<feComposite in="SourceGraphic" in2="d3" operator="in" result="c1"/>` +
-        `<feMorphology in="c1" operator="dilate" radius="${ix(H)}" result="cF"/>` +
         `<feColorMatrix in="SourceGraphic" type="matrix" values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1" result="L"/>` +
         `<feGaussianBlur in="L" stdDeviation="${fxDiv(C, 8)}" result="Lb"/>` +
         `<feBlend in="L" in2="Lb" mode="difference" result="dd"/>` +
         `<feGaussianBlur in="dd" stdDeviation="${fxDiv(C, 3)}" result="dw"/>` +
-        `<feComposite in="dw" in2="d3" operator="in" result="e1"/>` +
-        `<feMorphology in="e1" operator="dilate" radius="${ix(H)}" result="eF"/>` +
-        `<feColorMatrix in="eF" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -${ix(k)} 0 0 0 1" result="g"/>` +
+        `<feColorMatrix in="dw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${fxDiv(k, 3)} 0 0 0 0.6667" result="gp"/>` +
+        `<feComposite in="SourceGraphic" in2="gp" operator="in" result="sp"/>` +
+        `<feComposite in="sp" in2="d3" operator="in" result="c1"/>` +
+        `<feMorphology in="c1" operator="dilate" radius="${ix(H)}" result="cX"/>` +
+        /* A part-cell at the right or bottom edge too narrow to hold a dot has
+           no colour and alpha 0, and the table leaves it at 0: it keeps the
+           picture. Gated as flat it was the grain alone, a white strip that
+           widened with Block Size. */
+        `<feComponentTransfer in="cX" result="cF"><feFuncA type="table" tableValues="0 1 1 0"/></feComponentTransfer>` +
         `<feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="${ix(seed)}" result="n0"/>` +
-        `<feColorMatrix in="n0" type="matrix" values="0.15 0 0 0 0.85  0.15 0 0 0 0.85  0.15 0 0 0 0.85  0 0 0 0 1" result="n1"/>` +
-        `<feBlend in="n1" in2="cF" mode="multiply" result="cG"/>` +
-        /* And only where a cell was sampled. A part-cell at the right or bottom
-           edge too narrow to hold a dot has no colour, and its detail gate is
-           zero, so it read as flat: the grain alone, a white strip that widened
-           with Block Size. It keeps the picture instead. */
-        `<feComposite in="cG" in2="g" operator="in" result="cH"/>` +
-        `<feComposite in="cH" in2="cF" operator="in" result="fO"/>` +
+        `<feColorMatrix in="n0" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.15 0 0 0 0.15" result="nB"/>` +
+        `<feComposite in="nB" in2="cF" operator="atop" result="fO"/>` +
         mapGrid(C, cols, rows, seed) +
         /* The lines only where the frame went flat: over the subject they would
            be a sheet of glass in front of the picture, which is the look this
            replaced. */
-        `<feComposite in="mgL" in2="fO" operator="in" result="mgG"/>` +
-        `<feMerge><feMergeNode in="fO"/><feMergeNode in="mgG"/></feMerge></filter>`;
+        `<feComposite in="mgL" in2="fO" operator="atop"/></filter>`;
     /* The band: two rows in the middle third. */
     const rb = Math.floor(((rows - 1) * (33 + nx(34))) / 100);
     let band = "", alts = "", paint = "";
     let flick = 0;
-    const bId = ctx.id("b", 0), aId = ctx.id("a", 0);
+    const bId = ctx.id("b", 0), aId = ctx.id("a", 0), pId = ctx.id("p", 0), qId = ctx.id("q", 0);
     for (let t = 0; t < cols * 2; t++) {
         const j = t % cols;
         const x0 = j * C;
@@ -395,7 +422,9 @@ function mapNew(ctx) {
             vals += (i ? ";" : "") + `${fxDiv(SHAKE_X[q] * sc, 2000)},${fxDiv(SHAKE_Y[q] * sc, 2000)}`;
         }
         paint += `<g style="will-change:transform"><animateTransform attributeName="transform" type="translate" values="${vals}" calcMode="discrete" dur="${fxDiv(20 + 4 * (t % 5), 100)}s" repeatCount="indefinite"/>` +
-            `<use href="#${bId}" clip-path="url(#${id})"/>`;
+            /* A rect filled from the band's pattern, not a use of the band: see
+               the pattern below. */
+            `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(C)}" height="${ix(C)}" fill="url(#${qId})"/>`;
         if (flick < 3) {
             flick++;
             alts += `<g clip-path="url(#${id})"><use href="${SRC}" transform="translate(${ix(x0 - alt)},${ix(y0 - sy)})"/></g>`;
@@ -427,6 +456,22 @@ function mapNew(ctx) {
     }
     if (band)
         defs += `<g id="${bId}"${bandLook}>${band}</g>` + (alts ? `<g id="${aId}"${bandLook}>${alts}</g>` : "");
+    /* Every trembling tile paints its cell out of ONE raster of the band.
+       Each tile is its own promoted layer, and each used to paint a use of the
+       WHOLE band group (every swapped tile's clipped copy of the picture, and
+       under a lane look its filter, re-run per reference) cut down by a clip:
+       with ~70 tiles at Block Size 11 that is ~70 x 70 picture draws recorded,
+       and Blink re-records them as the page animates — 8 copies on a page ran
+       at 85-180 ms a frame, 17 with the band removed. A <pattern> tile is
+       rasterised once and cached, and a pattern whose content is one rect
+       filled from another pattern makes every client share that one raster
+       (with the band's pattern used directly, each client rasterises its own).
+       Same pixels within resampling: the tile is rasterised at the device
+       scale rounded up to whole pixels. */
+    if (band) {
+        defs += `<pattern id="${pId}" patternUnits="userSpaceOnUse" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"><use href="#${bId}"/></pattern>` +
+            `<pattern id="${qId}" patternUnits="userSpaceOnUse" x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"><rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#${pId})"/></pattern>`;
+    }
     const overlay = `<g opacity="${fxDiv(100, 100)}"><use href="${ctx.srcFull}" filter="url(#mcFlat)"/>` + paint + `</g>`;
     return { defs, overlay };
 }
@@ -438,16 +483,50 @@ const mapCollage = {
     /* New redraws the frame as displayed, flattened to tiles. */
     samplesTreated: true,
     emit(ctx) {
-        const { sw, sh, laneLook } = ctx;
+        const { sw, sh, laneLook, lanePrims } = ctx;
         const plan = planMapCollage(ctx);
         let defs = "";
         let parts = "";
+        /* The tiles' look under a region of their own, as the band has below.
+           Under #laneLook the region is a margin round the bounding box of what
+           the tile carries, two whole pictures, and a promoted layer is the size
+           of its filter region whatever clips it (STRIPS in melt.ts): with a
+           colour look on, the twelve tiles were 16 Mpx of layers at 2x for
+           windows of a few thousand pixels, and every one re-rastered a frame's
+           worth of filter as it scrolled.
+    
+           ONE filter serves every tile of a direction, although each tile needs
+           its region somewhere else: the region is userSpaceOnUse from the
+           origin, and the group that references it is translated to the tile's
+           strip and its content translated back, so the region lands on the
+           strip and the picture does not move. (A filter per tile would copy the
+           look twelve times; a filter's href is followed by no browser.)
+    
+           The region is the strip plus the furthest the channel split can reach,
+           20 units across and 12 down (Channel Shift's +-50 and +-30 at 0.4), so
+           an offset channel still finds picture at the strip's edge and the
+           tile is the same pixels as before. */
+        const look = lanePrims !== "" && plan.tiles.length > 0;
+        const cellR = Math.round(mapCell(ctx) * ctx.scale);
+        const mx = Math.ceil(20 * ctx.scale), my = Math.ceil(12 * ctx.scale);
+        const lhId = ctx.id("lh", 0), lvId = ctx.id("lv", 0);
+        if (look) {
+            defs +=
+                `<filter id="${lhId}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(sw + Math.min(sw, 3 * cellR) + 2 + 2 * mx)}" height="${ix(Math.min(sh, cellR) + 2 + 2 * my)}" color-interpolation-filters="sRGB">${lanePrims}</filter>` +
+                    `<filter id="${lvId}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(Math.min(sw, cellR) + 2 + 2 * mx)}" height="${ix(sh + Math.min(sh, 3 * cellR) + 2 + 2 * my)}" color-interpolation-filters="sRGB">${lanePrims}</filter>`;
+        }
         plan.tiles.forEach(({ x0, y0, cw, ch, pxo, pyo, gdx, gdy, c2x, c2y, durN, begin, outline }, i) => {
             const clipId = ctx.id("m", i);
             const stripId = ctx.id("s", i);
             /* The strip each tile can ever show; see STRIPS in melt.ts. */
             defs += `<clipPath id="${clipId}"><rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}"/></clipPath>` +
                 `<clipPath id="${stripId}">${stripRect(x0, y0, cw, ch, pxo, pyo, gdx, gdy)}</clipPath>`;
+            /* The strip's corner less the margin, from the rounded numbers the
+               clip above is written from (stripRect in melt.ts). */
+            const iv = (v) => Number(ix(v));
+            const ox = iv(x0) - iv(pxo) - Math.max(0, iv(gdx)) - 1 - mx;
+            const oy = iv(y0) - iv(pyo) - Math.max(0, iv(gdy)) - 1 - my;
+            const pics = `<use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/>`;
             parts +=
                 /* will-change, as the melt family carries. Without it these tiles are
                    not promoted, and Blink re-rasters them on the main thread every
@@ -484,8 +563,11 @@ const mapCollage = {
                      * The tile COUNT stays at 12 rather than going back to 26, so there
                      * are half as many untreated patches as there ever were, at half the
                      * filter cost of the original. */
-                    `<g clip-path="url(#${stripId})"><g${laneLook}><use href="${SRC}"/><use href="${SRC}" transform="translate(${ix(c2x)},${ix(c2y)})"/></g></g>` +
-                    `</g></g></g>`;
+                    `<g clip-path="url(#${stripId})">` +
+                    (look
+                        ? `<g transform="translate(${ix(ox)},${ix(oy)})" filter="url(#${gdy === 0 ? lhId : lvId})"><g transform="translate(${ix(-ox)},${ix(-oy)})">${pics}</g></g>`
+                        : `<g${laneLook}>${pics}</g>`) +
+                    `</g></g></g></g>`;
             if (outline) {
                 parts += `<rect x="${ix(x0)}" y="${ix(y0)}" width="${ix(cw)}" height="${ix(ch)}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1"/>`;
             }
