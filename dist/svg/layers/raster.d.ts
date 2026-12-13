@@ -203,13 +203,16 @@ export declare function planHalftone(ctx: PlanContext): {
     rects: HalftoneRect[];
 };
 /** Data Mosh blocks: each is a rect showing three decaying copies of the
- *  source, slid dx/3, 2dx/3 and dx along the tear at opacity 1, 1/2, 1/3. */
+ *  source, slid dx/3, 2dx/3 and dx along the tear at opacity 1, 1/2, 1/3.
+ *  Integer, so the contract writes the same numbers: the tear is the
+ *  fraction `dxNum / dxDen` px, its copies written to one decimal by fxDiv. */
 export declare function planDataMosh(ctx: PlanContext): {
     x: number;
     y: number;
     w: number;
     h: number;
-    dx: number;
+    dxNum: number;
+    dxDen: number;
 }[];
 declare const _default: Layer[];
 export default _default;

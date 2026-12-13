@@ -15,7 +15,7 @@
  */
 
 import { fx, fxDiv, ix, clamp, rgb } from "../fmt.js";
-import { lehmer } from "../build.js";
+import { lehmer, lehmerRaw, LEHMER_M } from "../build.js";
 import {
   SRC, BACKDROP, CHAIN_IN, CHAIN_OUT, MIRROR_PIC, MIRROR_PIC_LITE,
   BLOCK_PIC, MOSH_PIC, FREQ_PIC, HALFTONE_KEEPOUT, HALFTONE_PIC, FREQ_TINT,
@@ -1940,22 +1940,34 @@ const halftoneRegions: Layer = {
 /* ── reinterpreted ───────────────────────────────────────────────────────── */
 
 /** Data Mosh blocks: each is a rect showing three decaying copies of the
- *  source, slid dx/3, 2dx/3 and dx along the tear at opacity 1, 1/2, 1/3. */
-export function planDataMosh(ctx: PlanContext): { x: number; y: number; w: number; h: number; dx: number }[] {
+ *  source, slid dx/3, 2dx/3 and dx along the tear at opacity 1, 1/2, 1/3.
+ *  Integer, so the contract writes the same numbers: the tear is the
+ *  fraction `dxNum / dxDen` px, its copies written to one decimal by fxDiv. */
+export function planDataMosh(ctx: PlanContext): { x: number; y: number; w: number; h: number; dxNum: number; dxDen: number }[] {
   const { sw, sh } = ctx;
-  const blockSize = Math.max(2, ctx.n("dataMosh", "blockSize", 16) * ctx.scale);
-  const shift = ctx.n("dataMosh", "shift", 40);
+  /* Whole pixels: the scale is 1 everywhere but the tool's preview. */
+  const blockSize = Math.max(2, Math.round(ctx.n("dataMosh", "blockSize", 16) * ctx.scale));
+  const shift = Math.round(ctx.n("dataMosh", "shift", 40) * ctx.scale);
   const corruption = ctx.n("dataMosh", "corruption", 50);
-  const rand = lehmer(Math.round(blockSize) * 401 + Math.round(shift) * 13 + 5);
-  const n = Math.min(90, Math.max(2, Math.round((corruption / 100) * 60)));
+  /* The stream the float version drew as rand() = s / M, as raw states;
+     round(rand x n) is (2 s n + M) / 2M, floored, and every product stays
+     under 2^53. */
+  const raw = lehmerRaw(blockSize * 401 + ctx.n("dataMosh", "shift", 40) * 13 + 5);
+  const M = LEHMER_M;
+  const draw = (n: number) => Math.floor((raw() * n) / M);
+  /* round(corruption x 0.6), half up. */
+  const n = Math.min(90, Math.max(2, Math.floor((6 * corruption + 5) / 10)));
   const blocks = [];
   for (let i = 0; i < n; i++) {
-    const w = Math.round(blockSize * (1 + rand() * 3));
-    const h = Math.round(blockSize * (1 + rand() * 1.5));
-    const x = Math.round(rand() * Math.max(1, sw - w));
-    const y = Math.round(rand() * Math.max(1, sh - h));
-    const dx = (rand() - 0.5) * 2 * shift * ctx.scale;
-    blocks.push({ x, y, w, h, dx });
+    /* round(bs x (1 + 3 rand)), round(bs x (1 + 1.5 rand)), the draws in
+       millionths. */
+    const w = Math.floor((2 * blockSize * (1_000_000 + draw(3_000_000)) + 1_000_000) / 2_000_000);
+    const h = Math.floor((2 * blockSize * (1_000_000 + draw(1_500_000)) + 1_000_000) / 2_000_000);
+    const x = Math.floor((2 * raw() * Math.max(1, sw - w) + M) / (2 * M));
+    const y = Math.floor((2 * raw() * Math.max(1, sh - h) + M) / (2 * M));
+    /* (rand - 0.5) x 2 x shift = (2 s - M) x shift / M. */
+    const dxNum = (2 * raw() - M) * shift, dxDen = M;
+    blocks.push({ x, y, w, h, dxNum, dxDen });
   }
   return blocks;
 }
@@ -1970,14 +1982,14 @@ const dataMosh: Layer = {
     /* Defined once and referenced twice, like Block Corrupt. */
     let body = `<g id="${MOSH_PIC.slice(1)}">`;
     for (let i = 0; i < blocks.length; i++) {
-      const { x, y, w, h, dx } = blocks[i]!;
+      const { x, y, w, h, dxNum, dxDen } = blocks[i]!;
       const id = ctx.id("b", i);
       defs += `<clipPath id="${id}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`;
       /* Three decaying copies, each further along the tear, so the block reads
          as smeared rather than merely displaced. */
       body += `<g clip-path="url(#${id})">`;
       for (let k = 1; k <= 3; k++) {
-        body += `<use href="${SRC}" transform="translate(${fx((dx * k) / 3, 1)},0)" opacity="${fx(1 / k, 2)}"/>`;
+        body += `<use href="${SRC}" transform="translate(${fxDiv(dxNum * k, 3 * dxDen, 1)},0)" opacity="${fx(1 / k, 2)}"/>`;
       }
       body += `</g>`;
     }
