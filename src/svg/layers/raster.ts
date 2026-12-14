@@ -1818,7 +1818,15 @@ const LUMA_ROWS =
 const HT_INK =
   `<feColorMatrix in="h5" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0" result="hB"/>` +
   `<feComposite in="SourceAlpha" in2="hB" operator="arithmetic" k1="0" k2="40" k3="-20" k4="-20" result="hM"/>` +
-  `<feComposite in="h5" in2="hM" operator="in"/>`;
+  /* The ink: the cell's colour saturated x1.5 and taken to half its
+     value, one matrix (saturate 1.5 scaled by 0.5). Since the dot is the
+     cell's average in the frame's own colours, a dot of exactly that colour
+     sits on surroundings of the same colour and the screen all but
+     vanished; it also left Edge Glow, which traces the picture with the dots
+     in it (#srcF), nothing to rim. Darker and richer, a dot reads as ink of
+     the colour beneath it, as a print's would. */
+  `<feColorMatrix in="h5" type="matrix" values="0.697 -0.179 -0.018 0 0  -0.053 0.571 -0.018 0 0  -0.053 -0.179 0.732 0 0  0 0 0 1 0" result="h6"/>` +
+  `<feComposite in="h6" in2="hM" operator="in"/>`;
 
 /** Distinct rulings. The original gave every patch its own pitch, which is what
  *  stops the screen reading as one uniform texture; each pitch needs its own
