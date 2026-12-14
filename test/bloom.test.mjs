@@ -275,9 +275,53 @@ test("garden v2: colour is cut from the original only", () => {
   assert.deepEqual([...hrefs], ['href="#srcImg"']);
 });
 
-test("bloomMarkup draws the third garden", () => {
+test("bloomMarkup draws the ivy", () => {
   const b = { seed: core.tokenSeed(7), days: 500 };
-  assert.equal(svg.bloomMarkup(b, W, H), svg.formGardenMarkup(b, W, H));
+  assert.equal(svg.bloomMarkup(b, W, H), svg.ivyMarkup(b, W, H));
+});
+
+/* ── the fourth garden: ivy (ivy.ts) ── */
+
+test("ivy: same token, same ivy; different tokens differ", () => {
+  const a = svg.ivyMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H);
+  assert.equal(a, svg.ivyMarkup({ seed: core.tokenSeed(5), days: 800 }, W, H));
+  assert.notEqual(a, svg.ivyMarkup({ seed: core.tokenSeed(6), days: 800 }, W, H));
+});
+
+test("ivy: it only grows — every vine of day 300 is the start of the same vine later", () => {
+  const seed = core.tokenSeed(12);
+  /* The stems, not their curled ends (which start with a curve): each
+     ends in a straight run to its tip, so what comes before that run must
+     be how the same stem begins later. */
+  const vines = (d) => [...svg.ivyMarkup({ seed, days: d }, W, H).matchAll(/<path d="(M[-\d ]+L[^"]*)" stroke-width="\d+"\/>/g)].map((x) => x[1].slice(0, x[1].lastIndexOf("L")));
+  const early = vines(300).filter((v) => v.includes("Q")), late = vines(1500);
+  assert.ok(early.length > 0 && late.length > early.length);
+  for (const v of early) assert.ok(late.some((l) => l.startsWith(v)), "a vine of day 300 is not continued on day 1500");
+  const leaves = (d) => (svg.ivyMarkup({ seed, days: d }, W, H).match(/<use href="#iok/g) ?? []).length;
+  assert.equal(leaves(0), 0);
+  for (const [a, b] of [[30, 120], [120, 365], [365, 900], [900, 1500]]) assert.ok(leaves(b) > leaves(a), `no growth ${a} -> ${b}`);
+});
+
+test("ivy: colour from the original only, no flowers, and the glitch is never greyed", () => {
+  const m = svg.ivyMarkup({ seed: core.tokenSeed(9), days: 1000 }, W, H);
+  /* The masks draw in white and black, the ink (leaves and stems) is one
+     very dark green and the depth that sinks the leaves beneath another;
+     every colour is the original's — a toned copy of #srcImg, or a speck
+     of it magnified into a leaf. */
+  for (const c of m.match(/(?:fill|stroke|stop-color)="(#[0-9a-f]+)"/gi) ?? []) assert.ok(/#(fff|000|0f2618|0d3a1f)"/i.test(c), c);
+  assert.ok(m.includes('<use href="#srcImg"/>'));
+  assert.ok(!m.includes("mix-blend-mode"));
+  assert.ok(!/#i[pcq]\d/.test(m), "a flower is drawn");
+  /* Two colours a leaf, at most: one base speck and one faded in. */
+  const leaf = m.match(/<g clip-path="url\(#icl\d\)">(.*?)<use href="#irk/)[1];
+  assert.equal((leaf.match(/<svg /g) ?? []).length, 2);
+});
+
+test("ivy: the leaves are still, and a sleeping ivy fades", () => {
+  const awake = svg.ivyMarkup({ seed: core.tokenSeed(3), days: 600 }, W, H);
+  assert.ok(!awake.includes("<animate"));
+  const asleep = svg.ivyMarkup({ seed: core.tokenSeed(3), days: 600, sleep: 10 }, W, H);
+  assert.ok(asleep.startsWith('<g opacity="'));
 });
 
 /* ── the third garden: grown out of the picture's form (formGarden.ts) ── */
@@ -337,11 +381,15 @@ test("garden v3: the wind steps on one clock, inside the masks only; asleep, not
   }
 });
 
-test("bloomLayer is the garden buildSVG draws, minus the dusk it returns apart", () => {
+test("bloomLayer is the garden buildSVG draws, and the meadow greys nothing", () => {
   const b = { seed: core.tokenSeed(7), days: 500 };
   const { svg: layer, dusk } = svg.bloomLayer({ image: "data:image/png;base64,AA", width: W, height: H, bloom: b });
-  assert.ok(layer.includes(svg.formGardenMarkup(b, W, H, "#srcImg", "", false)));
+  assert.ok(layer.includes(svg.ivyMarkup(b, W, H, "#srcImg", "")));
   assert.ok(!layer.includes("mix-blend-mode:saturation"));
   assert.equal(dusk, svg.formDusk(500));
-  assert.ok(Number(dusk) > 0);
+  /* The meadow leaves the glitch's colours alone: no dusk, at any age. */
+  for (const d of [0, 60, 500, 3000]) {
+    assert.equal(svg.formDusk(d), "");
+    assert.ok(!svg.formGardenMarkup({ seed: b.seed, days: d }, W, H).includes("mix-blend-mode:saturation"));
+  }
 });

@@ -27,7 +27,7 @@
 
 import { mulberry32, transferSeed, rr, index, roll } from "../core/rng.js";
 import { fx, ix, escAttr } from "./fmt.js";
-import { formGardenMarkup } from "./formGarden.js";
+import { ivyMarkup } from "./ivy.js";
 
 export interface BloomState {
   /** The token seed (tokenSeed(id)), NOT the transfer seed: the garden
@@ -618,13 +618,16 @@ function toneFilter(k: number, w: number, h: number, sleep: number): string {
  * Each flower is written once, into one of four groups (three petal tones and
  * the leaves), and the groups are instanced: once per mask, once for the ink.
  */
-/** The garden a token shows: the third version, dandelion drifts placed by
- *  the picture's dominant tone and aged through bud, flower and clock
- *  (formGarden.ts). The second (garden.ts, `gardenMarkup`) is kept for
- *  comparison; the first below stays as `bloomMarkupLegacy` only because
- *  Bloom.sol still mirrors it — the contract draws neither newer garden yet. */
+/** The garden a token shows: the fourth version, ivy that creeps in from
+ *  the frame's edges and covers the picture over the years, flowering now
+ *  and then (ivy.ts). The third, the dandelion meadow (formGarden.ts,
+ *  `formGardenMarkup`), and the second (garden.ts, `gardenMarkup`) are kept
+ *  for comparison; the first below stays as `bloomMarkupLegacy` only
+ *  because Bloom.sol still mirrors it — the contract draws none of the
+ *  newer gardens yet. The ivy greys nothing, so `dusk` has nothing to do. */
 export function bloomMarkup(b: BloomState, w: number, h: number, image = "#srcImg", imageAttr = "", dusk = true): string {
-  return formGardenMarkup(b, w, h, image, imageAttr, dusk);
+  void dusk;
+  return ivyMarkup(b, w, h, image, imageAttr);
 }
 
 /** The first garden — what Bloom.sol draws today, and what its fixtures are

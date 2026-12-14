@@ -26,4 +26,5 @@ export {
 } from "./bloom.js";
 export type { BloomState, Flower } from "./bloom.js";
 export { formGardenMarkup, formThreshold, formDusk, meadowField } from "./formGarden.js";
+export { ivyMarkup } from "./ivy.js";
 export { gardenMarkup } from "./garden.js";

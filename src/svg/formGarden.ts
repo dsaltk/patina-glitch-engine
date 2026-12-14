@@ -82,8 +82,8 @@ const TONE_Y = 22;
  *  13 Dec, "they should get the colour of the original artwork". The
  *  florets of open flowers are the one lifted tone, so a head still has a
  *  light heart. */
-const TRUE_TONE = [170, 70, 6, 0];
-const FLORET_TONE = [170, 50, 20, 0];
+export const TRUE_TONE = [170, 70, 6, 0];
+export const FLORET_TONE = [170, 50, 20, 0];
 /** The outline: the original's colour at that place taken down to a
  *  quarter of its light (amplitude .25 — a gamma alone leaves a pure
  *  magenta as bright as it was), so the edge is a deep shade of the flower
@@ -91,7 +91,7 @@ const FLORET_TONE = [170, 50, 20, 0];
  *  every side by the drawing's weight in OUT_W, under a pixel round most
  *  plants on the working frame and about two on the heavy side of the
  *  largest. */
-const OUTLINE_TONE = [130, 140, 0, 0, 25];
+export const OUTLINE_TONE = [130, 140, 0, 0, 25];
 const OUT_W = [3, 6, 4, 8, 5, 3, 7];
 
 /** The outline of one drawing, `w` units round it: drawn shifted down and
@@ -116,7 +116,7 @@ const SOFT_LEAD = 0;
 
 /** The grass rows: tufts GRASS_H% of the drawing tall at the front, set
  *  GRASS_DX apart, each row GRASS_STEP% of its height above the last. */
-const GRASS_H = 300;
+const GRASS_H = 230;
 const GRASS_DX = 950;
 const GRASS_STEP = 60;
 const GRASS_ROWS = 60;
@@ -136,7 +136,7 @@ export function formThreshold(days: number): number {
  * slower than the last, rotating about the plant's foot; a cell points at
  * one. Each layer of a plant (body, lines, florets) is its own copy with
  * the same timing, so the masks move as one plant. */
-const PHASES = 3;
+export const PHASES = 3;
 /** Sway, tenths of a degree either way: plants, grass. */
 const SWAY_PLANT = 22;
 const SWAY_GRASS = 50;
@@ -162,7 +162,7 @@ const FLY_VARS = 2;
  * not as a jerk. */
 const TICKS = 16;
 const TICK = 4;
-function swayAnim(p: number, amp: number, fx: number, fy: number, slow: number): string {
+export function swayAnim(p: number, amp: number, fx: number, fy: number, slow: number): string {
   const c = ` ${fx} ${fy}`;
   const vals: string[] = [];
   for (let k = 0; k < TICKS; k++) vals.push(fxDiv(amp * sin(td(k * 360, TICKS)), 10000, 2) + c);
@@ -216,8 +216,11 @@ function variant(band: number, v: number, wind: boolean): Variant {
      keeps its height, lean and leaves as it goes from bud to clock, so it
      stands in the same place all its life. */
   const gs = lehmer(5531 + v * 13);
-  const L = td(REF * (65 + gs(80)), 100);
-  const l = gs(td(REF * 40, 100)) - td(REF * 8, 100);
+  /* Stems 1.4-2.6 heads long (13 Dec: 0.65-1.45 read as short handles),
+     leaning up to a third of their length; a lean is written so no
+     division sees a negative. */
+  const L = td(REF * (140 + gs(120)), 100);
+  const l = td(L * gs(40), 100) - td(L * 8, 100);
   const r = ink();
   rosette(gs, r, -td(l * 4, 3), L, td(REF * 70, 100));
   return {
@@ -358,10 +361,17 @@ function stageOf(days: number, delay: number): number {
 /** A stage's line tone: buds 1, flowers and closed heads 0, clocks 2. */
 const LINE_OF = [1, 0, 2, 0];
 
-/** How much of the glitch's colour the garden drains, in percent: faded
- *  in over its first ASH_DAYS. */
+/** How much of the glitch's colour the garden drains, in percent: none.
+ *  The first garden greyed the glitch beneath it (up to 80%, over its first
+ *  ASH_DAYS) so its petals would not vanish into an Extreme frame; on the
+ *  meadow that turned most pieces black and white, and the artwork's own
+ *  colours are the point (13 Dec: "don't change the colours of the
+ *  background image"). The outlines now do the separating. The dusk hooks
+ *  stay — formDusk, the tool's dusk layer — so it can come back as a
+ *  number, not a rewrite. */
+const MEADOW_ASH = 0;
 function duskOf(days: number): number {
-  return days < ASH_DAYS ? td(days * ASH, ASH_DAYS) : ASH;
+  return days < ASH_DAYS ? td(days * MEADOW_ASH, ASH_DAYS) : MEADOW_ASH;
 }
 
 /** The dusk's opacity, as the saturation rect carries it ("" when none).
@@ -401,12 +411,14 @@ export function formGardenMarkup(b: FormGardenState, w: number, h: number, image
       vInfo[band]!.push(d);
       const fx = -d.l, fy = d.L, slow = v % 2;
       vdefs +=
-        sw(`${id}B`, `<path d="${d.head.fill}" fill="#fff" fill-opacity="${BODY}"/><path d="${d.head.core}" fill="#fff" fill-opacity="${CORE}"/>` +
-          `<path d="${d.stem}" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"/>`, SWAY_PLANT, fx, fy, slow) +
+        sw(`${id}B`, `<path d="${d.head.fill}" fill="#fff" fill-opacity="${BODY}"/><path d="${d.head.core}" fill="#fff" fill-opacity="${CORE}"/>`, SWAY_PLANT, fx, fy, slow) +
         /* The glow is a wide faint stroke under each line, not a blur: a
            blur over swaying content re-runs every frame. A clock's flyers
            ride its sway, so they leave the head as it is at that moment. */
+        /* The stem is drawn with the head's lines, in the head's tone: in
+           the grass's tone it vanished into the grass (13 Dec). */
         sw(`${id}L`, `<g fill="none" stroke="#fff" stroke-linecap="round">` +
+          `<path d="${d.stem}" stroke-width="14"/>` +
           (d.head.line ? `<path d="${d.head.line}" stroke-width="26" stroke-opacity=".12"/><path d="${d.head.line}" stroke-width="${LINE}"/>` : "") +
           `<path d="${d.head.hair}" stroke-width="${HAIR}" stroke-opacity="${HAIR_OP}"/></g>` + (band === 1 ? "" : `<g fill="#fff">${d.head.dot}</g>`),
           SWAY_PLANT, fx, fy, slow) +
@@ -459,7 +471,7 @@ export function formGardenMarkup(b: FormGardenState, w: number, h: number, image
   /* One cell's dandelions: `np` of head size around `s0`, all inside
      [x0, x1] x [y0, y1] (V units) except below y1 when `cut` — the front
      band's may stand below the frame and be cut by it. */
-  const cell = (x0: number, x1: number, y0: number, y1: number, np: number, s0: number, cut: boolean) => {
+  const cell = (x0: number, x1: number, y0: number, y1: number, np: number, s0: number, cut: boolean, below = 0) => {
     const cw = x1 - x0, chh = y1 - y0;
     const items: [number, () => void][] = [];
     for (let k = 0; k < 5; k++) {
@@ -471,12 +483,19 @@ export function formGardenMarkup(b: FormGardenState, w: number, h: number, image
          a plant is ~1.3 sizes either side of its stem and (1 + L/REF)
          sizes tall. */
       let s = td(td(s0 * (70 + ps), 100) * grow, 100);
-      const hmax = td(chh * 92, 100), wmax = td(cw * 46, 100);
+      /* A head stays inside its own cell, but its stem may run down into
+         the `below` units under it: the cell beneath is open whenever this
+         one is (the ground ramp; 0 floating cells over 31 pieces), so a
+         long stem is never cut by the gate, and the nearer row paints
+         over it. */
+      const hmax = td((chh + below) * 92, 100), wmax = td(cw * 46, 100);
       if (td(s * (REF + d.L), REF) > hmax) s = td(hmax * REF, REF + d.L);
       if (td(s * 13, 10) > wmax) s = td(wmax * 10, 13);
       const m = td(s * 13, 10), tall = td(s * (REF + d.L), REF);
       const fx = x0 + m + td((cw - 2 * m) * px, 1000);
-      const lo = y0 + tall, hi = cut ? y1 + td(s, 2) : y1 - 20;
+      const headY = td(d.L * s, REF);
+      const lo = y0 + tall, hiFoot = cut ? y1 + td(s, 2) : y1 + below - 20, hiHead = y1 + headY - td(s, 2);
+      const hi = hiFoot < hiHead ? hiFoot : hiHead;
       const fy = lo >= hi ? lo : lo + td((hi - lo) * py, 1000);
       items.push([fy, () => plant(st, v, s, fx, fy, flip)]);
     }
@@ -496,7 +515,7 @@ export function formGardenMarkup(b: FormGardenState, w: number, h: number, image
     const depth = rows - 1 - r;
     const f = 62 - td(depth * 36, rows > 1 ? rows - 1 : 1);
     for (let q = 0; q < BACK_COLS; q++) {
-      cell(nv(q * cb), nv(q * cb + cb), nv(r * cb), nv(r * cb + cb), 2 + g(3), td(900 * f, 100), false);
+      cell(nv(q * cb), nv(q * cb + cb), nv(r * cb), nv(r * cb + cb), 2 + g(3), td(900 * f, 100), false, nv(cb));
     }
   }
   for (let q = 0; q < FRONT_COLS; q++) {
@@ -510,7 +529,7 @@ export function formGardenMarkup(b: FormGardenState, w: number, h: number, image
      instead of a row of boxes (12 Dec: per-cell grass read as separate
      clumps). A row's tufts and its step up to the next are set by its depth:
      the size runs from 100% at the foot through 62% at the field's edge to
-     26% at the top. The two nearest rows stand in front of the dandelions. */
+     26% at the top. The nearest row stands in front of the dandelions, low enough that their stems rise out of it. */
   const HV = nv(H), TV = nv(top);
   const depthF = (y: number) => y >= TV ? 62 + td(38 * (y - TV), HV - TV) : 26 + td(36 * (y > 0 ? y : 0), TV);
   const rowsG: string[] = [];
@@ -528,7 +547,7 @@ export function formGardenMarkup(b: FormGardenState, w: number, h: number, image
     y -= td(h * GRASS_STEP, 100);
   }
   /* rowsG is near to far; paint far first. */
-  for (let j = rowsG.length - 1; j >= 0; j--) add(j < 2 ? "H" : "G", rowsG[j]!);
+  for (let j = rowsG.length - 1; j >= 0; j--) add(j < 1 ? "H" : "G", rowsG[j]!);
 
   const gmask = (id: string, soft: boolean) =>
     gate(id + "f", W, H, cb, fw, FH, formThreshold(days), scatterSeed, soft) +
