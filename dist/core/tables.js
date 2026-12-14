@@ -202,7 +202,7 @@ export const OPTIONS = {
         "color": [[], ["mono", "cyan"], ["mono", "cyan", "pink"], ["mono", "cyan", "pink"]],
     },
     "pixelate": {
-        "zone": [[], ["sides", "topBottom"], ["anywhere", "anywhere", "sides", "topBottom"], ["anywhere"]],
+        "zone": [[], ["anywhere", "anywhere"], ["anywhere", "anywhere", "anywhere", "anywhere"], ["anywhere"]],
     },
     "liquidGlow": {
         "color": [[], ["cyan", "pink", "gold"], ["cyan", "pink", "gold"], ["cyan", "pink", "gold"]],

@@ -6512,7 +6512,7 @@
     "pixelate": {
      "coverage": 19,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 46
     },
     "edgeGlow": {
@@ -7283,7 +7283,7 @@
     "pixelate": {
      "coverage": 20,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 80
     },
     "dotScreen": {
@@ -7621,7 +7621,7 @@
     "pixelate": {
      "coverage": 12,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 40
     },
     "edgeGlow": {
@@ -8693,7 +8693,7 @@
     "pixelate": {
      "coverage": 15,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 49
     },
     "noiseMask": {
@@ -9389,7 +9389,7 @@
     "pixelate": {
      "coverage": 15,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 12
     },
     "dotScreen": {
@@ -9497,7 +9497,7 @@
     "pixelate": {
      "coverage": 12,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 26
     },
     "displacementMap": {
@@ -9603,7 +9603,7 @@
     "pixelate": {
      "coverage": 16,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 28
     },
     "noiseMask": {
@@ -10188,7 +10188,7 @@
     "pixelate": {
      "coverage": 20,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 69
     },
     "edgeGlow": {
@@ -10887,7 +10887,7 @@
     "pixelate": {
      "coverage": 17,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 95
     },
     "blueScreen": {
@@ -10958,7 +10958,7 @@
     "pixelate": {
      "coverage": 13,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 28
     },
     "noiseMask": {
@@ -11476,7 +11476,7 @@
     "pixelate": {
      "coverage": 12,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 86
     },
     "glowBloom": {
@@ -12263,7 +12263,7 @@
     "pixelate": {
      "coverage": 18,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 34
     },
     "noiseMask": {
@@ -12690,7 +12690,7 @@
     "pixelate": {
      "coverage": 16,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 1
     },
     "displacementMap": {
@@ -13156,7 +13156,7 @@
     "pixelate": {
      "coverage": 20,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 10
     },
     "noiseMask": {
@@ -14312,7 +14312,7 @@
     "pixelate": {
      "coverage": 12,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 98
     },
     "displacementMap": {
@@ -15031,7 +15031,7 @@
     "pixelate": {
      "coverage": 18,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 37
     }
    }
@@ -15116,7 +15116,7 @@
     "pixelate": {
      "coverage": 15,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 79
     },
     "displacementMap": {
@@ -15352,7 +15352,7 @@
     "pixelate": {
      "coverage": 14,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 4
     },
     "noiseMask": {
@@ -15497,7 +15497,7 @@
     "pixelate": {
      "coverage": 20,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 39
     },
     "edgeGlow": {
@@ -15542,7 +15542,7 @@
     "pixelate": {
      "coverage": 18,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 81
     }
    }
@@ -15607,7 +15607,7 @@
     "pixelate": {
      "coverage": 13,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 31
     },
     "noiseMask": {
@@ -15677,7 +15677,7 @@
     "pixelate": {
      "coverage": 17,
      "threshold": 28,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 63
     },
     "displacementMap": {
@@ -16119,7 +16119,7 @@
     "pixelate": {
      "coverage": 24,
      "threshold": 18,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 12
     },
     "displacementMap": {
@@ -19386,7 +19386,7 @@
     "pixelate": {
      "coverage": 26,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 9
     },
     "noiseMask": {
@@ -22489,7 +22489,7 @@
     "pixelate": {
      "coverage": 22,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 40
     },
     "glowBloom": {
@@ -23422,7 +23422,7 @@
     "pixelate": {
      "coverage": 24,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 37
     },
     "displacementMap": {
@@ -24036,7 +24036,7 @@
     "pixelate": {
      "coverage": 30,
      "threshold": 28,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 24
     },
     "edgeGlow": {
@@ -25362,7 +25362,7 @@
     "pixelate": {
      "coverage": 22,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 47
     },
     "displacementMap": {
@@ -25798,7 +25798,7 @@
     "pixelate": {
      "coverage": 23,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 11
     },
     "displacementMap": {
@@ -25983,7 +25983,7 @@
     "pixelate": {
      "coverage": 20,
      "threshold": 18,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 44
     },
     "displacementMap": {
@@ -26115,7 +26115,7 @@
     "pixelate": {
      "coverage": 23,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 59
     },
     "edgeGlow": {
@@ -29007,7 +29007,7 @@
     "pixelate": {
      "coverage": 21,
      "threshold": 18,
-     "zone": "sides",
+     "zone": "anywhere",
      "seed": 46
     },
     "noiseMask": {
@@ -29204,7 +29204,7 @@
     "pixelate": {
      "coverage": 24,
      "threshold": 18,
-     "zone": "topBottom",
+     "zone": "anywhere",
      "seed": 8
     },
     "edgeGlow": {

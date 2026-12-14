@@ -138,7 +138,7 @@ export const EFFECTS: readonly EffectDef[] = [
   { key: "pixelate", params: [
       { key: "coverage", type: "range", min: 10, max: 45, value: 35 },
       { key: "threshold", type: "range", min: 5, max: 60, value: 28 },
-      { key: "zone", type: "select", value: "anywhere", options: ["anywhere", "sides", "topBottom", "edges"] },
+      { key: "zone", type: "select", value: "anywhere", options: ["anywhere", "edges"] },
       { key: "seed", type: "range", min: 1, max: 99, value: 7 },
   ] },
   { key: "displacementMap", params: [

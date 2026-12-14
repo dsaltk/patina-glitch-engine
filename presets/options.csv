@@ -9,7 +9,7 @@ ASCII Art,dotScreen,Apply To,target,color | dark | bright,"color, color, dark, b
 Staircase,staircase,Flow,direction,ccw | cw,,,,,NOT in presets
 Noise Mask,noiseMask,Target,target,bright | dark,dark,dark,dark,dark,"Tokens roll Dark only (10 Dec, by request): the bright target lays a near-black wash over the highlights, which goes olive over yellow and grey over white on most pieces. Bright stays in the tool"
 Noise Mask,noiseMask,Colour,color,mono | cyan | pink | acid,,"mono, cyan","mono, cyan, pink","mono, cyan, pink",Slight stays Mono; Medium adds Cyan; Hard and Extreme add Pink. Acid Green is bright-target only (dark renders it as Mono) so tokens never roll it
-Pixelate,pixelate,Area,zone,anywhere | sides | topBottom | edges,,"sides, topBottom","anywhere, anywhere, sides, topBottom",anywhere,Extreme drops the edge banding — blocks anywhere
+Pixelate,pixelate,Area,zone,anywhere | edges,,"anywhere, anywhere","anywhere, anywhere, anywhere, anywhere",anywhere,"Sides and Top & Bottom removed by request (14 Dec): blocks anywhere at every level. The lists keep their lengths so every other roll stays where it was"
 Blue Screen,blueScreen,Target,target,dark | bright,,,,,Which side of the cut becomes the blue screen
 Blue Screen,blueScreen,Message,text,classic | off,,,,,"The stop-screen text, cursor and all"
 Liquid Glow,liquidGlow,Colour,color,cyan | pink | gold,,"cyan, pink, gold","cyan, pink, gold","cyan, pink, gold","Its own parameter, so the other sliders no longer change it; every level that can show Liquid Glow draws the three evenly"

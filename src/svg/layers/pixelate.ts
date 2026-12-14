@@ -353,19 +353,18 @@ const pixelate: Layer = {
     /* Area. Bands intersect the detail gate rather than replacing it, so a
        zoned token is pixelated where the edges and the subject overlap — the
        pool the original banded was already the detail pool. */
+    /* Sides and Top & Bottom were removed (14 Dec, by request); anything
+       but Edges is Anywhere, so an old saved setting naming one of them
+       draws unbanded rather than breaking. */
     let clips = "";
     let zoneAttr = "";
-    if (zone !== "anywhere") {
+    if (zone === "edges") {
       const { bw, bh } = plan;
-      let rects = "";
-      if (zone === "sides" || zone === "edges") {
-        rects += `<rect width="${ix(bw)}" height="${ix(sh)}"/>` +
-          `<rect x="${ix(sw - bw)}" width="${ix(bw)}" height="${ix(sh)}"/>`;
-      }
-      if (zone === "topBottom" || zone === "edges") {
-        rects += `<rect width="${ix(sw)}" height="${ix(bh)}"/>` +
-          `<rect y="${ix(sh - bh)}" width="${ix(sw)}" height="${ix(bh)}"/>`;
-      }
+      const rects =
+        `<rect width="${ix(bw)}" height="${ix(sh)}"/>` +
+        `<rect x="${ix(sw - bw)}" width="${ix(bw)}" height="${ix(sh)}"/>` +
+        `<rect width="${ix(sw)}" height="${ix(bh)}"/>` +
+        `<rect y="${ix(sh - bh)}" width="${ix(sw)}" height="${ix(bh)}"/>`;
       clips = `<clipPath id="pxZ">${rects}</clipPath>`;
       zoneAttr = ` clip-path="url(#pxZ)"`;
     }

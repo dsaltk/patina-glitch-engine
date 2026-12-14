@@ -141,7 +141,7 @@ export const LABELS: Readonly<Record<string, EffectLabel>> = {
     label: "Pixelate",
     "coverage": { label: "Coverage" },
     "threshold": { label: "Threshold" },
-    "zone": { label: "Area", options: { "anywhere": "Anywhere", "sides": "Sides", "topBottom": "Top & Bottom", "edges": "Edges" } },
+    "zone": { label: "Area", options: { "anywhere": "Anywhere", "edges": "Edges" } },
     "seed": { label: "Seed" },
   },
   "displacementMap": {
