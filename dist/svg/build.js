@@ -244,7 +244,7 @@ function compose(opts) {
     /* Emitted for the melt family, and also when the treated-picture gate below
        goes lite — the gate then carries this look, and without the def it would
        silently drop the channel split from every mask. */
-    const laneNeeded = ["meltDrip", "staircase", "mapCollage"].some(on) ||
+    const laneNeeded = ["meltDrip", "staircase", "mapCollage", "halftoneRegions"].some(on) ||
         (chainParts.length >= 2 && LAYERS.some((l) => l.samplesTreated === true && on(l.key)));
     if (lanePrims !== "" && laneNeeded) {
         defs += `<filter id="laneLook" x="-12%" y="-10%" width="124%" height="120%" color-interpolation-filters="sRGB">${lanePrims}</filter>`;

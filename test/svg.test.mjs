@@ -290,6 +290,23 @@ test("halftone radius comes from the picture, not from a parameter", () => {
   assert.match(mask, /fill="url\(#htS\d\)"/, "the spot ramp never reaches the screen");
   assert.match(out, /<g filter="url\(#htF\d\)"><g mask="url\(#htM\d\)"><use href="#srcImg"\/>/,
     "the mosaic does not read the picture with the ramp in its alpha");
+  /* In the frame's colours: under a colour look the patches are drawn
+     through #laneLook, or every dot keeps the original's colours over a
+     recoloured frame and reads as a black blot. Never #srcT, which carries
+     the treatment chain and would re-run it once per ruling. */
+  const eff = core.initEffects();
+  eff.halftoneRegions.enabled = true;
+  eff.colorChannel = { enabled: true, params: { redBoost: 40, greenBoost: -20, blueBoost: 10 } };
+  const looked = svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+  assert.match(looked, /<g mask="url\(#htM\d\)"><use href="#srcImg" filter="url\(#laneLook\)"\/>/,
+    "halftone paints the untreated colours over a recoloured frame");
+  assert.match(looked, /<filter id="laneLook"/, "the lane look halftone points at is never defined");
+  assert.doesNotMatch(looked, /htM\d\)"><use href="#srcT"/, "halftone re-runs the treatment chain per ruling");
+  /* The dot is the cell's AVERAGE: a blur of the cell's size before the
+     sample, as the original averaged every pixel of the cell. Sampled raw,
+     one pixel at the centre decided the dot. */
+  assert.match(f, /<feGaussianBlur in="SourceGraphic"[^>]*result="hb"\/><feComposite in="hb" in2="h3"/,
+    "the dot samples one pixel instead of the cell's average");
 
   /* And that brightness is the CELL's, not the pixel's: the mosaic has to tile
      and dilate before luminance is taken. Thresholding raw luminance makes the

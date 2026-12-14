@@ -1771,8 +1771,8 @@ const MOSAIC_ATTRS =
   'x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" ' +
   'color-interpolation-filters="sRGB"';
 
-/** One flat sample per cell: a dot per tile, the picture kept only at the
- *  dots, each grown to fill its cell. The same construction Pixelate uses.
+/** One flat sample per cell: a dot per tile, the cell's average (a blur)
+ *  kept only at the dots, each grown to fill its cell.
  *
  *  The source arrives with the spot ramp in its alpha (see the mask below), so
  *  the dots come in at 50-100% alpha; the transfer makes them opaque again
@@ -1783,7 +1783,18 @@ const mosaic = (ds: number, half: number): string =>
   `<feComposite in="h1" in2="h1" operator="over" x="0" y="0" ` +
   `width="${ix(ds)}" height="${ix(ds)}" result="h2"/>` +
   `<feTile in="h2" result="h3"/>` +
-  `<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"/>` +
+  /* The sample is taken off a blur of the cell's size, not off the picture:
+     the original averaged every pixel of the cell for the dot's colour AND
+     for its brightness, which sizes it. Sampled raw, a dot took whichever
+     two pixels sat at the cell's centre, so on detailed art a dark line or
+     a highlight decided the dot — black discs where the original drew muted
+     ones, dots missing where it drew small ones, and the even screen broke
+     up into blotches. A Gaussian with the variance of a uniform cell,
+     ds / sqrt(12) (0.2887 ds), is that average to within its weighting, and
+     against the original raster it halves the difference (3.9 -> 1.8,
+     9.1 -> 3.6, 14.8 -> 6.5 mean on patin10 at three settings). */
+  `<feGaussianBlur in="SourceGraphic" stdDeviation="${fxDiv(ds * 2887, 10_000, 2)}" result="hb"/>` +
+  `<feComposite in="hb" in2="h3" operator="in" result="h4"/>` +
   `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="3"/></feComponentTransfer>` +
   `<feMorphology in="h4o" operator="dilate" radius="${ix(half)}" result="h5"/>`;
 
@@ -1859,6 +1870,8 @@ export function planHalftone(ctx: PlanContext): { pitch: number[]; rects: Halfto
 const halftoneRegions: Layer = {
   key: "halftoneRegions",
   order: 2,
+  /* Paints its patches from its own copy of the picture under laneLook. */
+  readsLook: true,
   emit(ctx: LayerContext): Emission {
     const { sw, sh } = ctx;
     const plan = planHalftone(ctx);
@@ -1921,9 +1934,22 @@ const halftoneRegions: Layer = {
         rects[k]!.map((a) => `<rect ${a}/>`).join("") +
         `</clipPath>`;
 
+      /* The picture IN THE FRAME'S COLOURS, not bare SRC. Halftone redraws
+         its patches, ink and gaps alike, so whatever it samples is what those
+         patches show: from the untouched artwork every dot kept the
+         original's colours over a frame Channel Corruption had turned pink
+         and orange, and read as black and grey blots pasted on top.
+
+         The colour look (laneLook: channel split and colour slopes, four
+         primitives), not the treated picture #srcT. #srcT carries the
+         treatment chain, and Halftone reads its source once per ruling: on
+         0043 with Byte Bend, three more evaluations of Byte Bend took the
+         first paint from 1.7 s to 5.7 s. The patches keep the picture's
+         geometry, as they always did; the colours were what read as wrong.
+         The same trade the melt lanes make, for the same reason. */
       body +=
         `<g clip-path="url(#htC${k})"><g filter="url(#htF${k})"><g mask="url(#htM${k})">` +
-        `<use href="${SRC}"/></g></g></g>`;
+        `<use href="${SRC}"${ctx.laneLook}/></g></g></g>`;
       keepOut += rects[k]!.map((a) => `<rect ${a} fill="#000"/>`).join("");
     }
     body += `</g>`;
