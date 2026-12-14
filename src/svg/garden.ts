@@ -477,7 +477,10 @@ export const PALE = [160, 35, 35, 0];
  *  grown over the cell and softened, then saturated, optionally turned to
  *  the opposite hue, and lifted by a gamma. Static — nothing animates it. */
 export function tone(id: string, w: number, h: number, dx: number, dy: number, t: number[]): string {
-  const c = Math.max(4, td(w * 36, 800));
+  /* t[5], when given, is the cell in thousandths of the frame's width
+     (default 45, ~32 px on the working frame); a smaller cell keeps a
+     colour closer to the one at that very place. */
+  const c = Math.max(4, td(w * (t[5] ? td(t[5] * 8, 10) : 36), 800));
   const ox = td(dx * w, 800), oy = td(dy * w, 800);
   /* t[4], when given, scales the result (an amplitude below 1 darkens
      even a pure colour, which no gamma can); absent, the markup is the
