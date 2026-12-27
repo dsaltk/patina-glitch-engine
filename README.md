@@ -26,8 +26,8 @@ Each transfer pushes them further along their range, and new effects join
 only when the count enters a new band. Past the last band the effects climb
 to the far end of their ranges over 50 more transfers, then hold.
 
-Past that point an owner can opt in to **bloom**. Small flowers grow over the
-damage, one day at a time, each cut from the original artwork's own colours.
+Past that point an owner can opt in to **bloom**. Ivy grows over the
+damage, a little every day, its leaves in the original artwork's own colours.
 A sale sends the garden into a thirty-day winter.
 
 ## SVG filters only

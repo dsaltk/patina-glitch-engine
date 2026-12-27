@@ -152,14 +152,11 @@ export declare function bloomStage(f: Flower): "bud" | "cup" | "open";
  */
 /** The garden a token shows: the fourth version, ivy that creeps in from
  *  the frame's edges and covers the picture over the years, flowering now
- *  and then (ivy.ts). The third, the dandelion meadow (formGarden.ts,
- *  `formGardenMarkup`), and the second (garden.ts, `gardenMarkup`) are kept
- *  for comparison; the first below stays as `bloomMarkupLegacy` only
- *  because Bloom.sol still mirrors it — the contract draws none of the
- *  newer gardens yet. The ivy greys nothing, so `dusk` has nothing to do. */
+ *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by Bloom.sol). The third, the dandelion meadow (formGarden.ts,
+ *  `formGardenMarkup`), the second (garden.ts, `gardenMarkup`) and the first
+ *  (`bloomMarkupLegacy` below) are kept for comparison. The ivy greys nothing, so `dusk` has nothing to do. */
 export declare function bloomMarkup(b: BloomState, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;
-/** The first garden — what Bloom.sol draws today, and what its fixtures are
- *  written from (scripts/gen-fixtures-sol.mjs). */
+/** The first garden: flowers cut from the picture. Not what a token shows. */
 export declare function bloomMarkupLegacy(b: BloomState, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;
 /** The garden alone as a standalone SVG, for looking at it on its own
  *  (scripts/bloom-sheet.mjs). It needs the original too, since that is what

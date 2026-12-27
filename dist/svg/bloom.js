@@ -4,9 +4,9 @@
  * its values climb to the far end of Extreme over fifty more transfers and
  * hold there. Bloom
  * is the coda. Its owner may switch it on once (Patina.enableBloom), and from
- * then on small flowers grow over the ruined picture, one more every few days
- * the token is left alone. A transfer does not undo them; it puts the garden
- * to sleep for thirty days, after which it picks up exactly where it stopped.
+ * then on ivy grows over the ruined picture, further every day the token is
+ * left alone. A transfer does not undo it; it puts the garden to sleep for
+ * thirty days, after which it picks up exactly where it stopped.
  *
  * What this module sees is only the result of that bookkeeping: a whole
  * number of bloom days, and how many days it still has to sleep. The
@@ -14,20 +14,14 @@
  * nothing here reads time and the same (seed, days) always draws the same
  * garden.
  *
- * Mirrored in patina-contracts/src/Bloom.sol, byte for byte; the defs, the
- * palette and the type weights reach it through Tables.sol, generated from the
- * constants below. Integer arithmetic only, one fixed loop.
- *
- * It must stay SUBTLE. The artwork is maximal and this is the quiet touch on
- * top of it: a few buds on day 0, ~50 small flowers after a month (2% of
- * the frame), ~110 by day 90 (7%), and it takes over a thousand days before
- * the garden has climbed over half the frame. The curve lives in
- * `bloomDay` and `bloomPct`; scripts/bloom-sheet.mjs prints the coverage and
- * renders the arc, and is how those numbers were chosen.
+ * The garden itself is ivy.ts and ivyGarden.ts, mirrored byte for byte by
+ * patina-contracts/src/Bloom.sol and the three contracts under it. What is
+ * left below besides `bloomMarkup` is the first garden, small flowers cut from
+ * the picture: `bloomMarkupLegacy`, for comparison only, drawn by no token.
  */
 import { mulberry32, transferSeed, rr, index, roll } from "../core/rng.js";
 import { fx, ix, escAttr } from "./fmt.js";
-import { ivyMarkup } from "./ivy.js";
+import { ivyGarden } from "./ivyGarden.js";
 /* ── dusk: the garden standing out from a loud frame ──────────────────────
  *
  * Over an Extreme frame that is already all hot pink and cyan, petals cut
@@ -552,17 +546,14 @@ function toneFilter(k, w, h, sleep) {
  */
 /** The garden a token shows: the fourth version, ivy that creeps in from
  *  the frame's edges and covers the picture over the years, flowering now
- *  and then (ivy.ts). The third, the dandelion meadow (formGarden.ts,
- *  `formGardenMarkup`), and the second (garden.ts, `gardenMarkup`) are kept
- *  for comparison; the first below stays as `bloomMarkupLegacy` only
- *  because Bloom.sol still mirrors it — the contract draws none of the
- *  newer gardens yet. The ivy greys nothing, so `dusk` has nothing to do. */
+ *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by Bloom.sol). The third, the dandelion meadow (formGarden.ts,
+ *  `formGardenMarkup`), the second (garden.ts, `gardenMarkup`) and the first
+ *  (`bloomMarkupLegacy` below) are kept for comparison. The ivy greys nothing, so `dusk` has nothing to do. */
 export function bloomMarkup(b, w, h, image = "#srcImg", imageAttr = "", dusk = true) {
     void dusk;
-    return ivyMarkup(b, w, h, image, imageAttr);
+    return ivyGarden(b, w, h, image, imageAttr);
 }
-/** The first garden — what Bloom.sol draws today, and what its fixtures are
- *  written from (scripts/gen-fixtures-sol.mjs). */
+/** The first garden: flowers cut from the picture. Not what a token shows. */
 export function bloomMarkupLegacy(b, w, h, image = "#srcImg", imageAttr = "", dusk = true) {
     const flowers = planBloom(b.seed, b.days, w, h);
     const s = b.sleep === undefined ? 0 : b.sleep < 0 ? 0 : b.sleep > BLOOM_PAUSE_DAYS ? BLOOM_PAUSE_DAYS : Math.floor(b.sleep);

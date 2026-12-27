@@ -1,6 +1,5 @@
-/* The wind over the ivy garden. Not mirrored on chain: the ivy itself is
- * not yet (Bloom.sol still draws the first garden). Integer throughout all
- * the same, so it can be.
+/* The wind over the ivy garden. Mirrored on chain by IvyWind.sol, and the
+ * leaves' maps (`leafMaps`) by IvyLeaves.sol. Integer throughout.
  *
  * The ivy is still pictures, bent. Awake, the plant sits on one promoted
  * layer that is rasterised once, and an animated filter over it displaces
@@ -38,22 +37,22 @@ export const windCell = (x, y, vw, vh) => clamp(td(x * WIND_COLS, vw), WIND_COLS
  *
  * One signal, in thousandths, drives everything, so leaves and branches are
  * in the same air. It repeats after CYCLE hundredths of a second. */
-const CYCLE = 4000;
-const STEP = 25;
+export const CYCLE = 4000;
+export const STEP = 25;
 /** The stir that never stops: [turns a cycle, thousandths, start degree].
  *  Whole turns, so the loop closes; numbers that share nothing, so it does
  *  not beat like a clock. */
-const STIR = [[9, 300, 0], [14, 200, 70], [23, 80, 200]];
+export const STIR = [[9, 300, 0], [14, 200, 70], [23, 80, 200]];
 /** The breezes: [starts, peaks, dies] in hundredths of a second, and how
  *  strong in percent. Quick to rise and slow to let go. */
-const BREEZES = [[500, 760, 1350, 65], [1900, 2200, 2950, 100], [3200, 3380, 3800, 40]];
+export const BREEZES = [[500, 760, 1350, 65], [1900, 2200, 2950, 100], [3200, 3380, 3800, 40]];
 /** What a full breeze does, in thousandths: pushes everything downwind,
  *  and shakes it as it does, [turns a cycle, thousandths]. */
-const PUSH = 520;
-const SHAKE = [[19, 300], [31, 130]];
+export const PUSH = 520;
+export const SHAKE = [[19, 300], [31, 130]];
 /** How long the air takes to cross the frame, hundredths of a second: the
  *  right hand side answers this much later. */
-const LAG = 110;
+export const LAG = 110;
 /** Eases 0..1000 at both ends (3t^2 - 2t^3). */
 const ease = (t) => td(td(t * t, 1000) * (3000 - 2 * t), 1000);
 function breeze(t) {
@@ -89,23 +88,23 @@ function air(t) {
  * of the other swings somewhere between the two. So p is where the leaf
  * stands across the frame, give or take JITTER, and with a strength of its
  * own no two leaves do quite the same thing, while neighbours do nearly. */
-const JITTER = 32;
+export const JITTER = 32;
 /** The leaf's own strength, percent: least, and the spread above it. */
-const GIVE = 65;
-const GIVE_SPREAD = 71;
+export const GIVE = 65;
+export const GIVE_SPREAD = 71;
 /** Colours in the maps: LEVELS steps of strength, in directions DIR degrees
  *  apart; and the tip's reach, units of V, at the last step. */
-const LEVELS = 10;
-const DIR = 15;
-const FULL = 700;
+export const LEVELS = 10;
+export const DIR = 15;
+export const FULL = 700;
 /** How far the last step moves a tip when the air stands at 1000, in
  *  thousandths of the frame's width; and how far a map's full black or
  *  white would, which leaves room for the branches. */
-const LEAF_GO = 32;
-const RANGE = 42;
+export const LEAF_GO = 32;
+export const RANGE = 42;
 /** Which way a leaf goes is downwind, whichever way it points; one that
  *  points along the wind has little to catch it and goes this much, %. */
-const EDGE_ON = 45;
+export const EDGE_ON = 45;
 /** The two maps, built leaf by leaf in the order the leaves are painted. */
 export function leafMaps() {
     const used = new Map();
@@ -167,17 +166,17 @@ export function leafMaps() {
  *  so a leaf leans as one passes and keeps its shape. A second octave, two
  *  leaves long, stretched and squeezed them (26 Dec: "dont stretch the
  *  leafs"). */
-const WAVES = 3;
+export const WAVES = 3;
 /** The noise's strength in the maps, percent; it spans about half its range
  *  to begin with. Up and down moves LIFT percent of across. */
-const BOUGH = 34;
-const LIFT = 60;
+export const BOUGH = 34;
+export const LIFT = 60;
 /** The last blur, tenths of a pixel at 719 wide, in tenths. */
-const SOFT = 28;
+export const SOFT = 28;
 /** And all of it sways together, this far, thousandths of the width: with
  *  the noise alone two branches were as often against each other as not (27
  *  Dec: "dont make them move identically but make them move similar"). */
-const DRAG = 3;
+export const DRAG = 3;
 /** Frame pixels the ivy is drawn past the frame's edge: what the strongest
  *  gust can pull in. */
 export const windMargin = (w) => td(w * 20, 1000) + 1;
@@ -238,7 +237,9 @@ export function windFilter(id, w, h, seed) {
     const scale = (t) => 2 * RANGE * w * span(t);
     const scales = run("scale", (t) => fxDiv(scale(t), 1000000, 2));
     const shot = (side, name) => `<feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" k4="-.5"${box} result="w${name}">` +
-        run("k4", (t) => fxDiv(-500000 * scale(t) + side * 125000000000, 1000000 * scale(t), 4)) + `</feComposite>` +
+        /* Half less an eighth of a million over the scale, reduced: the
+           product must stay inside 2^53. */
+        run("k4", (t) => fxDiv(side * 1000000 - 4 * scale(t), 8 * scale(t), 4)) + `</feComposite>` +
         `<feDisplacementMap in="l" in2="w${name}" scale="0" xChannelSelector="R" yChannelSelector="G"${box} result="${name}">${scales}</feDisplacementMap>`;
     const sheet = (n, name) => `<feOffset in="SourceGraphic" dx="0" dy="${-n * drop}"${box}${name}/>`;
     const still = "0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1";

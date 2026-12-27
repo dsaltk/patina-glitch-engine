@@ -33,54 +33,57 @@
  * under them, with a breeze now and then: still pictures bent by a filter
  * (wind.ts). A sleeping garden is still.
  *
- * Integer arithmetic throughout; NOT YET MIRRORED in patina-contracts.
+ * Integer arithmetic throughout. What a token shows, and what patina-contracts
+ * mirrors, is this plant as ivyGarden.ts writes it; `ivyMarkup` below is the
+ * drawing that was tightened from, kept to compare against and for the
+ * prototypes.
  */
 import { fxDiv } from "./fmt.js";
 import { V, PAUSE, td, sin, lehmer, tone, PALE } from "./garden.js";
 import { undergrowth, plots, umbelMarkup, UMBEL_CHANCE, UMBEL_ZONE, MATURE } from "./ivyProto.js";
 import { leafMaps, sheetDrop, mapFilter, windCell, windFilter, windMargin, grassWindStyle } from "./wind.js";
-const cos = (d) => sin(d + 90);
+export const cos = (d) => sin(d + 90);
 /* ── the vines ─────────────────────────────────────────────────────────────
  *
  * PRIMARY vines start on the frame's edge; each carries BRANCHES branch
  * slots and each branch TWIGS of its own. Segments are SEG units (of V =
  * 8000 across the frame) long; a vine has at most MAX_SEG[level] of them. */
-const PRIMARY = 9;
-const BRANCHES = 3;
-const TWIGS = 2;
-const SEG = 110;
-const MAX_SEG = [96, 64, 40];
+export const PRIMARY = 9;
+export const BRANCHES = 3;
+export const TWIGS = 2;
+export const SEG = 110;
+export const MAX_SEG = [96, 64, 40];
 /** Segments per hundred days, at the slowest and the spread above it. */
-const RATE = 22;
-const RATE_SPREAD = 16;
+export const RATE = 22;
+export const RATE_SPREAD = 16;
 /** Curvature: change per segment and bound, degrees. */
-const CURV_STEP = 2;
-const CURV_MAX = 7;
+export const CURV_STEP = 2;
+export const CURV_MAX = 7;
 /** Within EDGE units of the frame's edge a vine turns back, up to TURN
  *  degrees a segment; in the lower CLIMB_ZONE% of the frame it turns toward
  *  straight up by 1/CLIMB of the difference, so the ivy rises off the
  *  ground and then wanders: pulled up everywhere, every vine ended piled
  *  along the top edge (13 Dec). */
-const EDGE = 380;
-const TURN = 22;
-const CLIMB = 16;
-const CLIMB_ZONE = 55;
+export const EDGE = 380;
+export const TURN = 22;
+export const CLIMB = 16;
+export const CLIMB_ZONE = 55;
 /** A primary is born in its first PRIMARY_DAYS, so the first sprigs show
  *  within a month; a branch BRANCH_DELAY..+BRANCH_SPREAD days after its
  *  parent's tip passes its node, so the cover keeps thickening for years
  *  (first tuning reached its full cover by day 800 and then stood still). */
-const PRIMARY_DAYS = 20;
-const BRANCH_DELAY = 40;
-const BRANCH_SPREAD = 420;
+export const PRIMARY_DAYS = 20;
+export const BRANCH_DELAY = 40;
+export const BRANCH_SPREAD = 420;
 /** The vine's width in units (~6 px on the working frame for a primary;
  *  it was ~3.2 until 14 Dec, thickened on request until 7 was too thick),
  *  narrowing by VINE_TAPER a level; its end curls through CURL segments
  *  starting CURL_LEN% of a segment long and CURL_SHRINK% shorter each,
  *  turning CURL_TURN degrees and CURL_TIGHTEN more each. */
-const VINE_W = 66;
+export const VINE_W = 66;
 /** How far outside the frame a primary starts, units of V (~25 px). */
-const ROOT_OUT = 280;
-const VINE_TAPER = 12;
+export const ROOT_OUT = 280;
+export const VINE_TAPER = 12;
 /** Curly leafless shoots off the stems, between the leaves (14 Dec: "add
  *  more curly stems without leafs in between"): at an odd node — the
  *  leaves sit on even ones — TENDRIL_CHANCE% of the time. Each is
@@ -88,12 +91,12 @@ const VINE_TAPER = 12;
  *  each shorter, bending gently and then curling harder and harder into a
  *  spiral; it uncoils to full length over TENDRIL_DAYS after the vine's
  *  tip passes. Width and ink in units of V. */
-const TENDRIL_CHANCE = 30;
-const TENDRIL_MIN = 10;
-const TENDRIL_SPREAD = 4;
-const TENDRIL_DAYS = 30;
-const TENDRIL_W = 20;
-const TENDRIL_INK = 6;
+export const TENDRIL_CHANCE = 30;
+export const TENDRIL_MIN = 10;
+export const TENDRIL_SPREAD = 4;
+export const TENDRIL_DAYS = 30;
+export const TENDRIL_W = 20;
+export const TENDRIL_INK = 6;
 /** Light and depth: the shadow's room round a cell, in units of V
  *  (~10 px), and how far the deepest leaves sank, in percent, toward
  *  DEPTH_TONE — only under `IvyProto.leaf` 0 now. Both the cast shadow and
@@ -108,42 +111,42 @@ const TENDRIL_INK = 6;
  *  screened inside each leaf; then that with depth as darker, richer
  *  colour) were set aside: "others lose the blacks and that's why they
  *  look flat". The near-black leaves are what give the mass its depth. */
-const SHADE_PAD = 140;
+export const SHADE_PAD = 140;
 const DEPTH_DARK = 38;
 const DEPTH_TONE = "#0d3a1f";
-const SHADOW_TONE = "#0f4424";
-const CURL = 12;
-const CURL_LEN = 120;
-const CURL_SHRINK = 9;
-const CURL_TURN = 16;
-const CURL_TIGHTEN = 6;
+export const SHADOW_TONE = "#0f4424";
+export const CURL = 12;
+export const CURL_LEN = 120;
+export const CURL_SHRINK = 9;
+export const CURL_TURN = 16;
+export const CURL_TIGHTEN = 6;
 /* ── leaves and flowers ──────────────────────────────────────────────────── */
 /** Leaf drawings, and the size of a full leaf in units of V (~24 px across
  *  the working frame's 719). Leaves are drawn at REF and scaled. */
-const LEAF_VARS = 6;
-const REF = 100;
-const LEAF = 430;
+export const LEAF_VARS = 6;
+export const REF = 100;
+export const LEAF = 430;
 /** A leaf's size in percent of LEAF, from its size draw (70-129). The
  *  lowest 18 draws give the small leaves, 38-72%; the rest run from 72 to
  *  130%. They were 70-129% evenly, and every leaf read as one size (15
  *  Dec: "more variety ... make some smaller ones"). Reshaped, not redrawn,
  *  so no leaf moves and none changes kind. */
-const leafSize = (sz) => (sz < 88 ? 38 + (sz - 70) * 2 : 72 + td((sz - 88) * 58, 41));
+export const leafSize = (sz) => (sz < 88 ? 38 + (sz - 70) * 2 : 72 + td((sz - 88) * 58, 41));
 /** Days a leaf takes to open after the tip passes its node. */
-const LEAF_DAYS = 24;
+export const LEAF_DAYS = 24;
 /** The ink of the whole drawing — the leaves' outline, rim and veins and
  *  the stems' outline: a very dark green. Near-black read as too heavy
  *  beside the greens (14 Dec: "very dark green instead of black"). */
-const INK = "#0f2618";
+export const INK = "#0f2618";
 /** The stems' ink, units of V: a line `STEM_INK` wide each side, and a
  *  second copy dropped by STEM_DROP, so the stems carry the leaves'
  *  thick-and-thin line. Until 14 Dec the stems' outline was a toned copy
  *  of the picture and on most pieces did not show: stems without a line
  *  next to leaves with one read as two different drawings. */
-const STEM_INK = 9;
-const STEM_DROP = [8, 11];
+export const STEM_INK = 9;
+export const STEM_DROP = [8, 11];
 /** The same line round a leaf's stalk, in the leaf's units at REF. */
-const STALK_INK = 160;
+export const STALK_INK = 160;
 const STALK_DROP = [140, 190];
 /** The speck of the original magnified into a leaf's colour, in frame
  *  pixels: small enough to be one colour. */
@@ -151,13 +154,13 @@ const SPECK = ".1";
 /** The rim drawn round every leaf, hundredths of a unit at REF. Both it
  *  and the outline are 55% of what they were (14 Dec: thinned three times,
  *  each time asked for a little less). */
-const RIM = 275;
+export const RIM = 275;
 /** The room round a leaf in the wind's maps, in the leaf's units at REF
  *  (both sides together): what its tip swings through. */
-const WIND_PAD = 56;
+export const WIND_PAD = 56;
 /** Outline weights by drawing, hundredths of a unit at REF: the drop
  *  that makes the line thick on one side and thin on the other. */
-const OUT_W = [165, 330, 220, 385, 275, 165];
+export const OUT_W = [165, 330, 220, 385, 275, 165];
 /* ── drawings ────────────────────────────────────────────────────────────── */
 const P = (x, y) => `${x} ${y}`;
 /** Point at angle a (degrees) and radius r from (cx, cy). */
@@ -345,13 +348,13 @@ function walk(g, x, y, hd, n, vw, vh) {
     return { pts, hd: hds };
 }
 /** Segments a vine has put on by `days`, and the same in hundredths. */
-const grown100 = (vn, days) => {
+export const grown100 = (vn, days) => {
     const s = days > vn.born ? (days - vn.born) * vn.rate : 0;
     return s > MAX_SEG[vn.level] * 100 ? MAX_SEG[vn.level] * 100 : s;
 };
-const grown = (vn, days) => td(grown100(vn, days), 100);
+export const grown = (vn, days) => td(grown100(vn, days), 100);
 /** The point `t` hundredths of the way from a to b. */
-const mix = (a, b, t) => a + td((b - a) * t, 100);
+export const mix = (a, b, t) => a + td((b - a) * t, 100);
 /** A vine as it stands after `s` hundredths of a segment: its path, its tip
  *  and the way the tip points.
  *
@@ -391,13 +394,13 @@ function stem(vn, s) {
     return { d, x: ax, y: ay, hd: h0 + td((((h1 - h0 + 540) % 360) - 180) * t, 100) };
 }
 /** The day a vine's tip reaches segment `k`. */
-const reach = (vn, k) => vn.born + td(k * 100 + vn.rate - 1, vn.rate);
+export const reach = (vn, k) => vn.born + td(k * 100 + vn.rate - 1, vn.rate);
 /** The vines' colour: yellowish green (13 Dec), not the picture's — but
  *  lit by it. The original's neighbourhood luminance, blurred, runs the
  *  green from a dark olive in its shadows to a bright yellow-green in its
  *  highlights, so the stems still darken and brighten with what they climb
  *  over. */
-function vineTone(id, w, h, lift = 0, kind = 0) {
+export function vineTone(id, w, h, lift = 0, kind = 0) {
     const b = td(Math.max(4, td(w * 36, 800)), 3), mg = windMargin(w);
     /* [weight of luminance, floor] per channel, thousandths and hundredths:
        the yellow-green; a fresh leaf green; a deep ivy green, floored so
@@ -414,10 +417,66 @@ function vineTone(id, w, h, lift = 0, kind = 0) {
  *  take one of the greens, as young ivy stems do (14 Dec: "keep this
  *  color but some of them can be more green"). Chosen from the vine's
  *  index, not a draw, so nothing else moves. */
-const GREENER = [200, 450, 650];
+export const GREENER = [200, 450, 650];
 const LEAVES = Array.from({ length: LEAF_VARS }, (_, v) => leaf(v));
 /** The drawings, for the leaf sheet script. */
 export const IVY_LEAVES = LEAVES;
+/** Every vine of a garden, walked to its full length whatever its age. */
+export function plantVines(seed, VH) {
+    /* The vines. Primaries first, each followed by its branches and theirs;
+       a branch's generator is its own, seeded by its place in the tree. */
+    const vines = [];
+    const g0 = lehmer(seed * 6143 + 71);
+    const grow = (gv, x, y, hd, born, level) => {
+        /* A branch grows at three quarters of a primary's pace, a twig at
+           half: the ivy spreads over years rather than arriving at once. */
+        const rate = td((RATE + gv(RATE_SPREAD + 1)) * (4 - level), 4);
+        const { pts, hd: hds } = walk(gv, x, y, hd, MAX_SEG[level], V, VH);
+        /* Which way its end curls: one more draw after the walk, so nothing
+           else in the vine moves. */
+        const vn = { pts, hd: hds, born, rate, level, curl: gv(2) === 0 ? -1 : 1 };
+        vines.push(vn);
+        return vn;
+    };
+    for (let p = 0; p < PRIMARY; p++) {
+        /* Where it comes in: the foot of the frame most often, then the sides,
+           then hanging from the top. */
+        const e = g0(20), along = g0(1000), turn = g0(81) - 40, born = g0(PRIMARY_DAYS);
+        let x, y, hd;
+        if (e < 9) {
+            x = td(V * along, 1000);
+            y = VH;
+            hd = 270 + turn;
+        }
+        else if (e < 14) {
+            x = 0;
+            y = td(VH * (300 + td(along * 7, 10)), 1000);
+            hd = 330 + turn;
+        }
+        else if (e < 19) {
+            x = V;
+            y = td(VH * (300 + td(along * 7, 10)), 1000);
+            hd = 210 + turn;
+        }
+        else {
+            x = td(V * along, 1000);
+            y = 0;
+            hd = 90 + turn;
+        }
+        const pv = grow(lehmer(seed * 6143 + 1009 * (p + 1)), x, y, (hd + 360) % 360, born, 0);
+        for (let q = 0; q < BRANCHES; q++) {
+            const gb = lehmer(seed * 6143 + 1009 * (p + 1) + 101 * (q + 1));
+            const k = 8 + gb(MAX_SEG[0] - 16), side = gb(2) === 0 ? -1 : 1, off = 40 + gb(31), dl = BRANCH_DELAY + gb(BRANCH_SPREAD);
+            const bv = grow(gb, pv.pts[2 * k], pv.pts[2 * k + 1], (pv.hd[k] + side * off + 360) % 360, reach(pv, k) + dl, 1);
+            for (let r = 0; r < TWIGS; r++) {
+                const gt = lehmer(seed * 6143 + 1009 * (p + 1) + 101 * (q + 1) + 13 * (r + 1));
+                const k2 = 5 + gt(MAX_SEG[1] - 10), side2 = gt(2) === 0 ? -1 : 1, off2 = 35 + gt(31), dl2 = BRANCH_DELAY + gt(BRANCH_SPREAD);
+                grow(gt, bv.pts[2 * k2], bv.pts[2 * k2 + 1], (bv.hd[k2] + side2 * off2 + 360) % 360, reach(bv, k2) + dl2, 2);
+            }
+        }
+    }
+    return vines;
+}
 export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
     const W = Math.round(w), H = Math.round(h);
     const sleep = b.sleep === undefined || b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
@@ -472,58 +531,7 @@ export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
                 `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>` +
                 `<mask id="igm${v}" maskUnits="userSpaceOnUse" ${BOX}><rect ${BOX} fill="url(#igr${v})"/></mask>`;
     }
-    /* The vines. Primaries first, each followed by its branches and theirs;
-       a branch's generator is its own, seeded by its place in the tree. */
-    const vines = [];
-    const g0 = lehmer(b.seed * 6143 + 71);
-    const grow = (gv, x, y, hd, born, level) => {
-        /* A branch grows at three quarters of a primary's pace, a twig at
-           half: the ivy spreads over years rather than arriving at once. */
-        const rate = td((RATE + gv(RATE_SPREAD + 1)) * (4 - level), 4);
-        const { pts, hd: hds } = walk(gv, x, y, hd, MAX_SEG[level], V, VH);
-        /* Which way its end curls: one more draw after the walk, so nothing
-           else in the vine moves. */
-        const vn = { pts, hd: hds, born, rate, level, curl: gv(2) === 0 ? -1 : 1 };
-        vines.push(vn);
-        return vn;
-    };
-    for (let p = 0; p < PRIMARY; p++) {
-        /* Where it comes in: the foot of the frame most often, then the sides,
-           then hanging from the top. */
-        const e = g0(20), along = g0(1000), turn = g0(81) - 40, born = g0(PRIMARY_DAYS);
-        let x, y, hd;
-        if (e < 9) {
-            x = td(V * along, 1000);
-            y = VH;
-            hd = 270 + turn;
-        }
-        else if (e < 14) {
-            x = 0;
-            y = td(VH * (300 + td(along * 7, 10)), 1000);
-            hd = 330 + turn;
-        }
-        else if (e < 19) {
-            x = V;
-            y = td(VH * (300 + td(along * 7, 10)), 1000);
-            hd = 210 + turn;
-        }
-        else {
-            x = td(V * along, 1000);
-            y = 0;
-            hd = 90 + turn;
-        }
-        const pv = grow(lehmer(b.seed * 6143 + 1009 * (p + 1)), x, y, (hd + 360) % 360, born, 0);
-        for (let q = 0; q < BRANCHES; q++) {
-            const gb = lehmer(b.seed * 6143 + 1009 * (p + 1) + 101 * (q + 1));
-            const k = 8 + gb(MAX_SEG[0] - 16), side = gb(2) === 0 ? -1 : 1, off = 40 + gb(31), dl = BRANCH_DELAY + gb(BRANCH_SPREAD);
-            const bv = grow(gb, pv.pts[2 * k], pv.pts[2 * k + 1], (pv.hd[k] + side * off + 360) % 360, reach(pv, k) + dl, 1);
-            for (let r = 0; r < TWIGS; r++) {
-                const gt = lehmer(b.seed * 6143 + 1009 * (p + 1) + 101 * (q + 1) + 13 * (r + 1));
-                const k2 = 5 + gt(MAX_SEG[1] - 10), side2 = gt(2) === 0 ? -1 : 1, off2 = 35 + gt(31), dl2 = BRANCH_DELAY + gt(BRANCH_SPREAD);
-                grow(gt, bv.pts[2 * k2], bv.pts[2 * k2 + 1], (bv.hd[k2] + side2 * off2 + 360) % 360, reach(bv, k2) + dl2, 2);
-            }
-        }
-    }
+    const vines = plantVines(b.seed, VH);
     /* What shows today. Each vine's leaves and flowers take their draws at
        every node, shown or not. */
     const inst = {};

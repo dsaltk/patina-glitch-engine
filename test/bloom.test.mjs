@@ -277,7 +277,7 @@ test("garden v2: colour is cut from the original only", () => {
 
 test("bloomMarkup draws the ivy", () => {
   const b = { seed: core.tokenSeed(7), days: 500 };
-  assert.equal(svg.bloomMarkup(b, W, H), svg.ivyMarkup(b, W, H));
+  assert.ok(svg.bloomMarkup(b, W, H) === svg.ivyGarden(b, W, H));
 });
 
 /* ── the fourth garden: ivy (ivy.ts) ── */
@@ -377,6 +377,63 @@ test("ivy: every number in the markup is a number", () => {
     assert.ok(!/NaN|undefined|Infinity/.test(svg.ivyMarkup({ seed: core.tokenSeed(id), days }, W, H)), `token ${id} day ${days}`);
 });
 
+/* ── the same ivy as a token writes it (ivyGarden.ts) ──
+ *
+ * scripts/ivy-diff.mjs compares the two as pictures; these hold what a
+ * picture cannot show. */
+
+const each = (m, re) => [...m.matchAll(re)];
+
+test("ivyGarden: the same leaves and stems as the drawing it was tightened from", () => {
+  for (const [id, days] of [[12, 30], [45, 200], [7, 900], [300, 2500]]) {
+    const b = { seed: core.tokenSeed(id), days }, a = svg.ivyMarkup(b, W, H), g = svg.ivyGarden(b, W, H);
+    const count = (m, re) => (m.match(re) ?? []).length;
+    assert.equal(count(g, /<use href="#ik\d"/g), count(a, /<use href="#iok\d"/g), `leaves of ${id}@${days}`);
+    const joined = (re) => each(g, re).map((x) => x[1]).join("");
+    /* Each stem is one of the old paths with a stroke of its own level. */
+    assert.equal(count(joined(/<path id="is\d\d"[^>]* d="([^"]*)"/g), /M/g), each(a, /<g fill="none" stroke="#fff"[^>]*>(.*?)<\/g>/g).reduce((n, x) => n + count(x[1], /stroke-width="(66|54|42)"/g), 0) );
+    assert.equal(count(joined(/<path id="ih\d_\d+" d="([^"]*)"/g), /M/g), count(g, /<use href="#ik\d"/g), "a stalk a leaf");
+  }
+});
+
+test("ivyGarden: every reference is defined once, and every number is a number", () => {
+  for (const days of [0, 1, 3, 9, 40, 700, 3000]) for (const [id, sleep] of [[1, 0], [45, 12], [223, 0]]) {
+    const m = svg.ivyGarden({ seed: core.tokenSeed(id), days, sleep }, W, H);
+    assert.ok(!/NaN|undefined|Infinity/.test(m), `token ${id} day ${days}`);
+    const ids = each(m, / id="([^"]+)"/g).map((x) => x[1]), have = new Set(ids);
+    assert.equal(have.size, ids.length, "an id is defined twice");
+    for (const [, r] of each(m, /(?:href="|url\()#([^")]+)/g)) assert.ok(r === "srcImg" || have.has(r), `${r} at ${id}@${days}`);
+    for (const [, c] of each(m, / class="([^"]+)"/g)) assert.ok(m.includes(`.${c}{`) || m.includes(`.${c} `), c);
+  }
+});
+
+test("ivyGarden: colour from the original only, in at most two of its pixels a leaf", () => {
+  const m = svg.ivyGarden({ seed: core.tokenSeed(9), days: 1000 }, W, H);
+  const drawn = m.replace(/<linearGradient id="j[^]*?<\/linearGradient>/g, "").replaceAll('"#808080"', "");
+  for (const [, c] of each(drawn, /(?:fill|stroke|stop-color)="(#[0-9a-f]+)"/gi)) assert.ok(/^#(fff|0f2618)$/.test(c), c);
+  for (const [, body] of each(m, /<g class="c\di">(.*?)<use href="#ir/g)) assert.equal(body.match(/href="#iz"/g).length, 2);
+  /* And each is a pixel of the frame. */
+  for (const [, x, y] of each(m, /<use href="#iz" x="-?(\d+)" y="-?(\d+)"/g)) assert.ok(x / 20 < W && y / 20 < H && x % 20 === 0 && y % 20 === 0);
+});
+
+test("ivyGarden: one still layer in the wind, every leaf in its maps; asleep, still and faded", () => {
+  const st = { seed: core.tokenSeed(3), days: 600 }, awake = svg.ivyGarden(st, W, H);
+  assert.equal((awake.match(/will-change/g) ?? []).length, 1);
+  const wind = awake.match(/<filter id="ivwd"[^]*?<\/filter>/)[0];
+  assert.equal((awake.match(/<animate /g) ?? []).length, (wind.match(/<animate /g) ?? []).length);
+  const pairs = each(awake.match(/<g id="iw"[^]*?<\/g><\/g>/)[0], /<use href="#(i\d+)"\/><use href="#(i\d+)"\/>/g).map((x) => x[1] + x[2]);
+  assert.equal(pairs.length, awake.match(/<use href="#ik\d"/g).length);
+  assert.ok(pairs.filter((p, i) => i && p === pairs[i - 1]).length * 20 < pairs.length);
+  const asleep = svg.ivyGarden({ ...st, sleep: 10 }, W, H);
+  assert.ok(!asleep.includes("<animate") && !asleep.includes("will-change") && !asleep.includes('id="iw"'));
+  assert.ok(asleep.startsWith('<g opacity="0.97"'));
+});
+
+test("ivyGarden: a mature garden stays small enough for a tokenURI", () => {
+  /* patina-contracts holds the read to 200M gas; this is what it was sized to. */
+  for (const id of [12, 18, 45, 262, 292]) assert.ok(svg.ivyGarden({ seed: core.tokenSeed(id), days: 9000 }, W, H).length < 1_150_000, `token ${id}`);
+});
+
 /* ── the third garden: grown out of the picture's form (formGarden.ts) ── */
 
 test("garden v3: same token, same garden; different tokens differ", () => {
@@ -437,7 +494,7 @@ test("garden v3: the wind steps on one clock, inside the masks only; asleep, not
 test("bloomLayer is the garden buildSVG draws, and the meadow greys nothing", () => {
   const b = { seed: core.tokenSeed(7), days: 500 };
   const { svg: layer, dusk } = svg.bloomLayer({ image: "data:image/png;base64,AA", width: W, height: H, bloom: b });
-  assert.ok(layer.includes(svg.ivyMarkup(b, W, H, "#srcImg", "")));
+  assert.ok(layer.includes(svg.ivyGarden(b, W, H, "#srcImg", "")));
   assert.ok(!layer.includes("mix-blend-mode:saturation"));
   assert.equal(dusk, svg.formDusk(500));
   /* The meadow leaves the glitch's colours alone: no dusk, at any age. */

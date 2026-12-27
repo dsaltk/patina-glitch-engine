@@ -75,21 +75,28 @@ it as you would Differential.
 
 ## Bloom
 
-`src/svg/bloom.ts` is the garden that grows over a token whose owner switched
-Bloom on (see `../CLAUDE.md`). Mirrored in `patina-contracts/src/Bloom.sol`
-and compared there **as bytes**, so any change to the markup, the curve or
-the drawings needs `node scripts/codegen-sol.mjs` (the constants and the
-drawings go into `Tables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the
-vectors go into `test/fixtures/bloom.hex`).
+The garden that grows over a token whose owner switched Bloom on (see
+`../CLAUDE.md`) is ivy. `src/svg/ivy.ts` is the plant and its reasons,
+`src/svg/ivyGarden.ts` writes it as a token draws it, `src/svg/wind.ts` moves
+it; `bloomMarkup` in `bloom.ts` is the door to them.
+
+`ivyGarden` is mirrored in `patina-contracts` (`IvyPlant`, `IvyStems`,
+`IvyLeaves`, `IvyWind`, `Bloom`) and compared there **as bytes**, so any change
+to the markup, the growth or the drawings needs the Solidity changed with it,
+then `node scripts/codegen-sol.mjs` (constants and drawings go into
+`IvyTables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the vectors go into
+`test/fixtures/bloom.hex`).
+
+`ivyMarkup` draws the same picture three times as large; it stays as the
+reference and as the home of the prototypes (`ivyProto.ts`), which no token
+draws. After changing either:
 
 ```bash
-node scripts/bloom-sheet.mjs --coverage                 # how much of the frame, by age
-node scripts/bloom-sheet.mjs --tokens 4,77 --days 30,365,1000,2000
+CHROME=<full chromium> JOBS=8 node scripts/ivy-diff.mjs   # pixel-diff the two
 ```
 
 The garden is planned on the artwork's native frame even when the editor
-works at another scale, so the tool shows the flowers the contract will
-draw.
+works at another scale, so the tool shows the ivy the contract will draw.
 
 ## Generated files — never edit
 

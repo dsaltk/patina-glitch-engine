@@ -3,6 +3,39 @@ export declare const WIND_COLS = 8;
 export declare const WIND_ROWS = 6;
 /** The cell of a point (x, y) of a frame vw x vh. */
 export declare const windCell: (x: number, y: number, vw: number, vh: number) => number;
+export declare const CYCLE = 4000;
+export declare const STEP = 25;
+/** The stir that never stops: [turns a cycle, thousandths, start degree].
+ *  Whole turns, so the loop closes; numbers that share nothing, so it does
+ *  not beat like a clock. */
+export declare const STIR: number[][];
+/** The breezes: [starts, peaks, dies] in hundredths of a second, and how
+ *  strong in percent. Quick to rise and slow to let go. */
+export declare const BREEZES: number[][];
+/** What a full breeze does, in thousandths: pushes everything downwind,
+ *  and shakes it as it does, [turns a cycle, thousandths]. */
+export declare const PUSH = 520;
+export declare const SHAKE: number[][];
+/** How long the air takes to cross the frame, hundredths of a second: the
+ *  right hand side answers this much later. */
+export declare const LAG = 110;
+export declare const JITTER = 32;
+/** The leaf's own strength, percent: least, and the spread above it. */
+export declare const GIVE = 65;
+export declare const GIVE_SPREAD = 71;
+/** Colours in the maps: LEVELS steps of strength, in directions DIR degrees
+ *  apart; and the tip's reach, units of V, at the last step. */
+export declare const LEVELS = 10;
+export declare const DIR = 15;
+export declare const FULL = 700;
+/** How far the last step moves a tip when the air stands at 1000, in
+ *  thousandths of the frame's width; and how far a map's full black or
+ *  white would, which leaves room for the branches. */
+export declare const LEAF_GO = 32;
+export declare const RANGE = 42;
+/** Which way a leaf goes is downwind, whichever way it points; one that
+ *  points along the wind has little to catch it and goes this much, %. */
+export declare const EDGE_ON = 45;
 export interface LeafMaps {
     defs: string;
     body: [string, string];
@@ -15,6 +48,21 @@ export declare function leafMaps(): {
     add(cell: number, v: number, tf: string, a: number, x: number, reach: number, base: number, tip: number, r1: number, r2: number): void;
     done(): LeafMaps;
 };
+/** Waves of the noise across the frame's width: each some six leaves long,
+ *  so a leaf leans as one passes and keeps its shape. A second octave, two
+ *  leaves long, stretched and squeezed them (26 Dec: "dont stretch the
+ *  leafs"). */
+export declare const WAVES = 3;
+/** The noise's strength in the maps, percent; it spans about half its range
+ *  to begin with. Up and down moves LIFT percent of across. */
+export declare const BOUGH = 34;
+export declare const LIFT = 60;
+/** The last blur, tenths of a pixel at 719 wide, in tenths. */
+export declare const SOFT = 28;
+/** And all of it sways together, this far, thousandths of the width: with
+ *  the noise alone two branches were as often against each other as not (27
+ *  Dec: "dont make them move identically but make them move similar"). */
+export declare const DRAG = 3;
 /** Frame pixels the ivy is drawn past the frame's edge: what the strongest
  *  gust can pull in. */
 export declare const windMargin: (w: number) => number;
