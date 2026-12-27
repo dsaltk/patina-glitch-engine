@@ -282,3 +282,37 @@ test("edits: an effect that is kept does not change, and choosing what is on cha
     assert.deepEqual(core.generateProgressive(seed, 80, e)[on[0]], before[on[0]]);
   }
 });
+
+test("edits: parameters are exactly what was set, survive packing, and go on decaying", () => {
+  const T = core.tables;
+  let later = 0;
+  for (let id = 1; id <= 120; id++) {
+    const seed = core.tokenSeed(id), t = [0, 7, 30, 51, 101][id % 5];
+    const level = core.severityFor(t);
+    const keys = core.EFFECT_KEYS.filter((k) => T.CHANCE[k][level]).slice(id % 9, id % 9 + 3);
+    const values = {};
+    core.EFFECTS.filter((d) => keys.includes(d.key)).forEach((d) => {
+      values[d.key] = Object.fromEntries(d.params.map((p, i) => [p.key,
+        p.type === "select" ? p.options[id % p.options.length] : (id + i) % 3 ? Math.ceil((p.min + p.max) / 2) : (id + i) % 2 ? p.max : Math.ceil(p.min)]));
+    });
+    const e = core.editToken(seed, t, keys, undefined, values);
+    const back = core.unpackEdit(core.packEdit(e), core.packMoved(e));
+    assert.deepEqual(back, e);
+    const now = core.generateProgressive(seed, t, back);
+    for (const k of keys) assert.deepEqual(now[k].params, values[k]);
+    const own = core.generateProgressive(seed, 200, { level: e.level, joined: e.joined });
+    const old = core.generateProgressive(seed, 200, back);
+    for (const d of core.EFFECTS.filter((x) => keys.includes(x.key))) for (const p of d.params) {
+      const v = old[d.key].params[p.key];
+      if (p.type === "select") { assert.equal(v, values[d.key][p.key]); continue; }
+      assert.ok(v >= p.min && v <= p.max);
+      if (v !== values[d.key][p.key]) later++;
+    }
+    assert.deepEqual(Object.keys(old).filter((k) => old[k].enabled), Object.keys(own).filter((k) => own[k].enabled));
+  }
+  assert.ok(later > 50, `only ${later} moved on`);
+  const seed = core.tokenSeed(1);
+  assert.equal(core.editRefusal(seed, 0, ["rgbShift"], undefined, { rgbShift: { redX: 51 } }), "out of range");
+  assert.equal(core.editRefusal(seed, 0, ["rgbShift"], undefined, { rgbShift: { redX: 1.5 } }), "out of range");
+  assert.equal(core.packMoved(core.editToken(seed, 60, ["rgbShift"], undefined, { rgbShift: core.generateProgressive(seed, 60, core.editToken(seed, 60, ["rgbShift"])).rgbShift.params })), "");
+});

@@ -17,9 +17,9 @@
  *     steps to the intense end of its Extreme range, arriving EXTREME_SPAN
  *     transfers in, and holds there.
  *
- *   - A holder with an edit right may choose the effects instead (Edit, below).
- *     Only WHICH effects are on: how strong each is stays the transfer count's,
- *     and the token goes on decaying from the frame it was given.
+ *   - A holder with an edit right may choose the effects instead, and set
+ *     their parameters (Edit, below). The token goes on decaying from the
+ *     frame it was given.
  *
  * Still a pure function of (seed, transfers), and of the last edit if there
  * was one: no history, no other stored state.
@@ -77,11 +77,15 @@ const lerp = (a, b, n, d, up = false) => {
     return b >= a ? a + step(b - a) : a - step(a - b);
 };
 const breaks = (k) => T.BREAKS_SHAPE.includes(k);
+/** A parameter's value as a number: a select by its place in its options. */
+const asNumber = (p, v) => p.type === "select" ? (p.options ?? []).indexOf(v) : v;
+const inRange = (p, n) => Number.isInteger(n) &&
+    (p.type === "select" ? n >= 0 && n < (p.options ?? []).length : n >= (p.min ?? n) && n <= (p.max ?? n));
 /** Why a choice of effects is refused, or null when it stands. The category
  *  decides both limits: how many (EDIT_CAP) and which, those the workbook ever
  *  gives that level, or what the token already carries. The pair rules
  *  (CONFLICTS and the rest) are the solver's taste, not a limit on a holder. */
-export function editRefusal(seed, transfers, keys, prev) {
+export function editRefusal(seed, transfers, keys, prev, values = {}) {
     const level = severityFor(transfers);
     const now = composition(seed, level, prev).joined;
     const want = new Set(keys);
@@ -94,12 +98,19 @@ export function editRefusal(seed, transfers, keys, prev) {
             return "unknown";
         if (now[k] === undefined && !T.CHANCE[k][level])
             return "not at this level";
+        for (const p of EFFECTS[EFFECT_KEYS.indexOf(k)].params) {
+            const v = values[k]?.[p.key];
+            if (v !== undefined && !inRange(p, asNumber(p, v)))
+                return "out of range";
+        }
     }
     return null;
 }
-/** The token's effects become `keys`. */
-export function editToken(seed, transfers, keys, prev) {
-    const why = editRefusal(seed, transfers, keys, prev);
+/** The token's effects become `keys`, their parameters `values`; one that is
+ *  not given stays where the transfer count has it. */
+export function editToken(seed, transfers, keys, prev, values = {}) {
+    var _a;
+    const why = editRefusal(seed, transfers, keys, prev, values);
     if (why)
         throw new Error(`edit refused: ${why}`);
     const level = severityFor(transfers);
@@ -108,7 +119,22 @@ export function editToken(seed, transfers, keys, prev) {
     for (const k of EFFECT_KEYS)
         if (keys.includes(k))
             joined[k] = now[k] ?? level;
-    return { level, joined };
+    /* Against the new set, not the old: which effects are on bends the curves. */
+    const own = generateProgressive(seed, transfers, { level, joined });
+    const moved = {};
+    for (const def of EFFECTS) {
+        if (joined[def.key] === undefined)
+            continue;
+        for (const p of def.params) {
+            const v = values[def.key]?.[p.key];
+            if (v === undefined)
+                continue;
+            const d = asNumber(p, v) - asNumber(p, own[def.key].params[p.key]);
+            if (d)
+                (moved[_a = def.key] ?? (moved[_a] = {}))[p.key] = d;
+        }
+    }
+    return Object.keys(moved).length ? { level, joined, moved } : { level, joined };
 }
 /** An edit as the contract stores it: bit i for effect i, then two bits of
  *  arrival level per effect from bit 32, then the level at bit 96. Never 0,
@@ -121,7 +147,23 @@ export function packEdit(e) {
     }
     return v;
 }
-export function unpackEdit(v) {
+/** `moved` as the contract stores it beside that word: one int16 for every
+ *  parameter of every effect the edit left on, in schema order, as hex; empty
+ *  when nothing was moved. */
+export function packMoved(e) {
+    if (!e.moved)
+        return "";
+    let out = "";
+    for (const def of EFFECTS) {
+        if (e.joined[def.key] === undefined)
+            continue;
+        for (const p of def.params)
+            out += ((e.moved[def.key]?.[p.key] ?? 0) & 0xffff).toString(16).padStart(4, "0");
+    }
+    return out;
+}
+export function unpackEdit(v, packed = "") {
+    var _a;
     if (v === 0n)
         return undefined;
     const joined = {};
@@ -129,7 +171,22 @@ export function unpackEdit(v) {
         if ((v >> BigInt(i)) & 1n)
             joined[k] = Number((v >> BigInt(32 + 2 * i)) & 3n);
     });
-    return { level: Number(v >> 96n), joined };
+    const level = Number(v >> 96n);
+    if (!packed)
+        return { level, joined };
+    const moved = {};
+    let at = 0;
+    for (const def of EFFECTS) {
+        if (joined[def.key] === undefined)
+            continue;
+        for (const p of def.params) {
+            const d = (parseInt(packed.slice(at, at + 4), 16) << 16) >> 16;
+            if (d)
+                (moved[_a = def.key] ?? (moved[_a] = {}))[p.key] = d;
+            at += 4;
+        }
+    }
+    return { level, joined, moved };
 }
 /* ── who is on ──────────────────────────────────────────────────────────── */
 /**
@@ -303,6 +360,15 @@ export function generateProgressive(seed, transfers, edit) {
         });
         if (from === EXTREME && OLD_AT_EXTREME.includes(def.key))
             e.params.look = 0;
+        /* What the holder moved, on top of all of it. */
+        const moved = edit?.moved?.[def.key];
+        if (moved)
+            def.params.forEach((p) => {
+                const n = asNumber(p, e.params[p.key]) + (moved[p.key] ?? 0);
+                e.params[p.key] = p.type === "select"
+                    ? p.options[Math.min(p.options.length - 1, Math.max(0, n))]
+                    : clampP(n, p);
+            });
     }
     return eff;
 }

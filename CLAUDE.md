@@ -77,8 +77,10 @@ it as you would Differential.
 
 A holder can choose which effects a token has (`editToken`, `packEdit` in
 `progress.ts`): at most `EDIT_CAP` for its category (`presets/tuning.mjs`), and
-only effects that category can have or the token already carries. Strengths stay
-the transfer count's. `gen-fixtures-sol.mjs` writes 1,290 vectors of it to
+only effects that category can have or the token already carries. With `values`
+it also sets their parameters, anywhere on their sliders (whole numbers);
+`Edit.moved` keeps how far each was moved from where the transfer count has it,
+so decay carries on from there. `gen-fixtures-sol.mjs` writes 1,380 vectors of it to
 `edits.hex`; regenerate them with the progressive ones.
 
 ## Bloom

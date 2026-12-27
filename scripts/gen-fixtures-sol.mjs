@@ -274,7 +274,11 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
  *   [19..22] the effects asked for, uint32 BE
  *   [23..35] what the token stores, uint104 BE (0: refused)
  *   [36..39] transfers at the read, uint32 BE
- *   [40..43] enabled uint32 BE     [44..] params, 106 x int16 BE
+ *   [40..43] enabled uint32 BE     [44..255] params, 106 x int16 BE
+ *   [256..467] the values asked for, int16 per parameter of each chosen effect,
+ *            padded; all of them always given
+ *   [468..679] how far each was moved, as the token stores it, padded
+ *   [680]    1 if values were given     [681] 1 if anything moved
  */
 {
   const T = core.tables;
@@ -284,7 +288,7 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
   const big = (v, n) => { for (let i = n - 1; i >= 0; i--) rec.push(Number((BigInt(v) >> BigInt(8 * i)) & 255n)); };
   const maskOf = (keys) => keys.reduce((m, k) => m | (1n << BigInt(core.EFFECT_KEYS.indexOf(k))), 0n);
   const at = [[0, 4], [5, 20], [21, 50], [51, 120]];
-  const hit = { refused: 0, second: 0, keptEarlier: 0, grewAfter: 0, stoppedAtCap: 0, crtJoins: 0 };
+  const hit = { refused: 0, second: 0, keptEarlier: 0, grewAfter: 0, stoppedAtCap: 0, crtJoins: 0, tuned: 0, select: 0, held: 0, outOfRange: 0 };
   let n = 0;
   for (let c = 0; c < 900; c++) {
     const id = 1 + (c % 400);
@@ -302,9 +306,27 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
       /* about half of what is on stays */
       for (const k of now) if (keys.length < size && under(2)) keys.push(k);
       while (keys.length < Math.min(size, pool.length)) { const k = pool[under(pool.length)]; if (!keys.includes(k)) keys.push(k); }
-      edit = core.editToken(seed, t, keys, prev);
+      /* Three in four turn the sliders: some to an end, some anywhere, some
+         left where they are. */
+      let values;
+      if (c % 4) {
+        const own = core.generateProgressive(seed, t, core.editToken(seed, t, keys, prev));
+        values = {};
+        for (const p of PARAMS) if (keys.includes(p.effect)) {
+          const how = under(4), pick = (lo, hi) => how === 0 ? null : how === 1 ? (under(2) ? hi : lo) : lo + under(hi - lo + 1);
+          const n = p.type === "select" ? pick(0, p.options.length - 1) : pick(Math.ceil(p.min), p.max);
+          (values[p.effect] ??= {})[p.key] = n === null ? own[p.effect].params[p.key] : p.type === "select" ? p.options[n] : n;
+        }
+        hit.tuned++;
+      }
+      edit = core.editToken(seed, t, keys, prev, values);
+      if (values) {
+        const got = core.generateProgressive(seed, t, edit);
+        for (const p of PARAMS) if (values[p.effect] && got[p.effect].params[p.key] !== values[p.effect][p.key]) throw new Error(`edit did not set ${p.effect}.${p.key}`);
+        if (Object.entries(edit.moved ?? {}).some(([k, m]) => Object.keys(m).some((q) => PARAMS.find((p) => p.effect === k && p.key === q).type === "select"))) hit.select++;
+      }
       if (Object.values(edit.joined).some((l) => l < level)) hit.keptEarlier++;
-      write(id, t, prev, keys, edit, seed, t + under(3) * under(60));
+      write(id, t, prev, keys, edit, seed, t + under(3) * under(60), values);
     }
     /* and one the rules refuse, every tenth */
     if (c % 10 === 0) {
@@ -313,15 +335,22 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
       if (!core.editRefusal(seed, t, bad)) throw new Error("meant to be refused");
       write(id, t, undefined, bad, undefined, seed, t);
       hit.refused++;
+      /* and a slider pushed past its end */
+      const k = core.composition(seed, level).sets[level][0], own = core.generateProgressive(seed, t);
+      const p = PARAMS.find((x) => x.effect === k && x.type !== "select");
+      const values = { [k]: { ...own[k].params, [p.key]: under(2) ? p.max + 1 : Math.ceil(p.min) - 1 } };
+      if (core.editRefusal(seed, t, [k], undefined, values) !== "out of range") throw new Error("meant to be out of range");
+      write(id, t, undefined, [k], undefined, seed, t, values);
+      hit.outOfRange++;
     }
   }
-  function write(id, t, prev, keys, edit, seed, read) {
+  function write(id, t, prev, keys, edit, seed, read, values) {
     n++;
     big(id, 2); big(t, 4); big(prev ? core.packEdit(prev) : 0, 13); big(maskOf(keys), 4); big(edit ? core.packEdit(edit) : 0, 13); big(read, 4);
     const eff = core.generateProgressive(seed, read, edit);
     const on = core.EFFECT_KEYS.filter((k) => eff[k].enabled);
     if (edit) {
-      if (JSON.stringify(core.unpackEdit(core.packEdit(edit))) !== JSON.stringify(edit)) throw new Error("packEdit does not round trip");
+      if (JSON.stringify(core.unpackEdit(core.packEdit(edit), core.packMoved(edit))) !== JSON.stringify(edit)) throw new Error("packEdit does not round trip");
       if (on.length > keys.length) hit.grewAfter++;
       else if (core.severityFor(read) > edit.level) hit.stoppedAtCap++;
       if (edit.joined.crtStatic === 3) hit.crtJoins++;
@@ -331,7 +360,17 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
       const v = eff[p.effect].params[p.key];
       const x = p.type === "select" ? (p.options ?? []).indexOf(v) : v;
       rec.push((x >> 8) & 0xff, x & 0xff);
+      if (edit?.moved?.[p.effect]?.[p.key] && read > t && (x === p.min || x === p.max)) hit.held++;
     }
+    const at = rec.length;
+    for (const p of PARAMS) if (values && keys.includes(p.effect)) {
+      const v = values[p.effect][p.key], x = p.type === "select" ? p.options.indexOf(v) : v;
+      rec.push((x >> 8) & 0xff, x & 0xff);
+    }
+    while (rec.length < at + 212) rec.push(0);
+    const m = edit ? core.packMoved(edit) : "";
+    for (let i = 0; i < 424; i += 2) rec.push(parseInt(m.slice(i, i + 2) || "0", 16));
+    rec.push(values ? 1 : 0, m ? 1 : 0);
   }
   const out = join(dirname(OUT), "edits.hex");
   await writeFile(out, "0x" + rec.map((b) => b.toString(16).padStart(2, "0")).join(""));
