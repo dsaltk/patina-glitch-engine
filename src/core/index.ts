@@ -21,7 +21,8 @@ export {
 export type { Level, LevelName } from "./severity.js";
 
 export { generateLevel, generateForToken, rerollForToken, initEffects } from "./generate.js";
-export { generateProgressive, composition, bandStart } from "./progress.js";
+export { generateProgressive, composition, bandStart, editToken, editRefusal, packEdit, unpackEdit } from "./progress.js";
+export type { Edit } from "./progress.js";
 export { generateChaos, chaosCoverage } from "./chaos.js";
 export type { Effects, EffectState, ParamValue } from "./generate.js";
 

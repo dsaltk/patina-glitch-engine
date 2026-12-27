@@ -17,7 +17,12 @@
  *     steps to the intense end of its Extreme range, arriving EXTREME_SPAN
  *     transfers in, and holds there.
  *
- * Still a pure function of (seed, transfers): no history, no stored state.
+ *   - A holder with an edit right may choose the effects instead (Edit, below).
+ *     Only WHICH effects are on: how strong each is stays the transfer count's,
+ *     and the token goes on decaying from the frame it was given.
+ *
+ * Still a pure function of (seed, transfers), and of the last edit if there
+ * was one: no history, no other stored state.
  * Every decision is integer arithmetic over the preset tables with bounded
  * loops, and patina-contracts mirrors it (src/Progress.sol), proven
  * vector-for-vector by test/Progressive.t.sol against gen-fixtures-sol.mjs's
@@ -84,6 +89,64 @@ const lerp = (a: number, b: number, n: number, d: number, up = false): number =>
 
 const breaks = (k: string): boolean => T.BREAKS_SHAPE.includes(k);
 
+/* ── edits ──────────────────────────────────────────────────────────────── */
+
+/** What an edit leaves on a token: the level it was made at, and every effect
+ *  it left on with the level that effect arrived at. An effect the edit kept
+ *  keeps its arrival, and with it its look; one it brought in arrives now.
+ *  That is a composition like the Slight roll is one (level 0, everything
+ *  arrived at 0), so growth and strength need no second set of rules. */
+export interface Edit { readonly level: Level; readonly joined: Readonly<Record<string, Level>> }
+
+/** Why a choice of effects is refused, or null when it stands. The category
+ *  decides both limits: how many (EDIT_CAP) and which, those the workbook ever
+ *  gives that level, or what the token already carries. The pair rules
+ *  (CONFLICTS and the rest) are the solver's taste, not a limit on a holder. */
+export function editRefusal(seed: number, transfers: number, keys: readonly string[], prev?: Edit): string | null {
+  const level = severityFor(transfers);
+  const now = composition(seed, level, prev).joined;
+  const want = new Set(keys);
+  if (!want.size) return "empty";
+  if (want.size > T.EDIT_CAP[level]!) return "too many";
+  for (const k of want) {
+    if (!EFFECT_KEYS.includes(k)) return "unknown";
+    if (now[k] === undefined && !T.CHANCE[k]![level]) return "not at this level";
+  }
+  return null;
+}
+
+/** The token's effects become `keys`. */
+export function editToken(seed: number, transfers: number, keys: readonly string[], prev?: Edit): Edit {
+  const why = editRefusal(seed, transfers, keys, prev);
+  if (why) throw new Error(`edit refused: ${why}`);
+  const level = severityFor(transfers);
+  const now = composition(seed, level, prev).joined;
+  const joined: Record<string, Level> = {};
+  for (const k of EFFECT_KEYS) if (keys.includes(k)) joined[k] = now[k] ?? level;
+  return { level, joined };
+}
+
+/** An edit as the contract stores it: bit i for effect i, then two bits of
+ *  arrival level per effect from bit 32, then the level at bit 96. Never 0,
+ *  because an edit leaves something on; 0 is a token nobody edited. */
+export function packEdit(e: Edit): bigint {
+  let v = BigInt(e.level) << 96n;
+  for (const [k, l] of Object.entries(e.joined)) {
+    const i = BigInt(EFFECT_KEYS.indexOf(k));
+    v |= (1n << i) | (BigInt(l) << (32n + 2n * i));
+  }
+  return v;
+}
+
+export function unpackEdit(v: bigint): Edit | undefined {
+  if (v === 0n) return undefined;
+  const joined: Record<string, Level> = {};
+  EFFECT_KEYS.forEach((k, i) => {
+    if ((v >> BigInt(i)) & 1n) joined[k] = Number((v >> BigInt(32 + 2 * i)) & 3n) as Level;
+  });
+  return { level: Number(v >> 96n) as Level, joined };
+}
+
 /* ── who is on ──────────────────────────────────────────────────────────── */
 
 /**
@@ -92,14 +155,21 @@ const breaks = (k: string): boolean => T.BREAKS_SHAPE.includes(k);
  * `sets[l]` is the frame for all of band l. Computed for every level up to
  * `upTo`; a level's set always contains the one before it.
  */
-export function composition(seed: number, upTo: Level = EXTREME): { sets: string[][]; joined: Record<string, Level> } {
-  const base = generateLevel(0, mulberry32(transferSeed(seed, 0)));
-  const on = EFFECT_KEYS.filter((k) => base[k]!.enabled);
+export function composition(seed: number, upTo: Level = EXTREME, edit?: Edit): { sets: string[][]; joined: Record<string, Level> } {
   const joined: Record<string, Level> = {};
-  for (const k of on) joined[k] = 0;
-  const sets: string[][] = [[...on]];
+  if (edit) {
+    Object.assign(joined, edit.joined);
+  } else {
+    const base = generateLevel(0, mulberry32(transferSeed(seed, 0)));
+    for (const k of EFFECT_KEYS) if (base[k]!.enabled) joined[k] = 0;
+  }
+  /* Up to the level it starts from, a frame is what had arrived by then. */
+  const start = edit?.level ?? 0;
+  const sets: string[][] = [];
+  for (let l = 0; l <= Math.min(start, upTo); l++) sets.push(EFFECT_KEYS.filter((k) => joined[k]! <= l));
+  const on = [...sets[sets.length - 1]!];
 
-  for (let L = 1; L <= upTo; L++) {
+  for (let L = start + 1; L <= upTo; L++) {
     const level = L as Level;
     const rng = mulberry32(transferSeed(seed, GROWTH_SALT + L));
     const lo = T.GROWTH_MIN[L] ?? 0;
@@ -137,8 +207,9 @@ export function composition(seed: number, upTo: Level = EXTREME): { sets: string
  * filter on the newcomer instead.
  */
 function candidates(on: readonly string[], level: Level): string[] {
-  const cap = T.CAP[level] ?? 0;
-  if (cap > 0 && on.length >= cap) return [];
+  /* EDIT_CAP, not CAP: the same but at Extreme, where only an edited token can
+     ever reach it. */
+  if (on.length >= T.EDIT_CAP[level]!) return [];
   if (on.some((k) => appliesAt(T.SOLO[k] ?? "", level))) return [];
 
   const gates = T.COMPANIONS.filter((c) => appliesAt(c.levels, level));
@@ -199,11 +270,11 @@ function character(seed: number, i: number): { raw: number[]; sign: number[] } {
  * bends the curve of what was already on from the start of the band before,
  * and nothing ever jumps at a boundary.
  */
-export function generateProgressive(seed: number, transfers: number): Effects {
+export function generateProgressive(seed: number, transfers: number, edit?: Edit): Effects {
   const t = Math.max(0, Math.floor(transfers));
   const band = severityFor(t);
   const top = (band < EXTREME ? band + 1 : EXTREME) as Level;
-  const { sets, joined } = composition(seed, top);
+  const { sets, joined } = composition(seed, top, edit);
   const eff = initEffects();
 
   for (let i = 0; i < EFFECTS.length; i++) {

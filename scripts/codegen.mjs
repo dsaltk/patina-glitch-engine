@@ -258,6 +258,16 @@ for (const g of tuning.GROWTH) {
     fail(`tuning.mjs GROWTH entry ${JSON.stringify(g)} must be integers [min, max] with 0 <= min <= max`);
   }
 }
+/* Growth reads EDIT_CAP, so it must never be tighter than the workbook's cap
+   or than what a token can grow to by itself: untouched tokens would change. */
+{
+  let grown = tuning.CAP[0];
+  tuning.EDIT_CAP.forEach((n, l) => {
+    if (l) grown += tuning.GROWTH[l][1];
+    if (tuning.CAP[l] ? n !== tuning.CAP[l] : n <= grown) fail(`tuning.mjs EDIT_CAP[${l}] = ${n} would change tokens nobody edited`);
+  });
+}
+if (!Number.isInteger(tuning.EDITS_PER_BURN) || tuning.EDITS_PER_BURN < 1) fail("tuning.mjs EDITS_PER_BURN must be a positive integer");
 if (!Number.isInteger(tuning.EXTREME_SPAN) || tuning.EXTREME_SPAN < 1) fail("tuning.mjs EXTREME_SPAN must be a positive integer");
 
 /* Solidity has no floats, so every value a preset can PRODUCE must be an
@@ -410,6 +420,12 @@ export const GROWTH_MAX: readonly number[] = ${j(tuning.GROWTH.map((g) => g[1]))
 
 /** Transfers into Extreme at which every value reaches its intense end. */
 export const EXTREME_SPAN = ${tuning.EXTREME_SPAN};
+
+/** Most effects a token may hold once edited, per level. */
+export const EDIT_CAP: readonly number[] = ${j(tuning.EDIT_CAP)};
+
+/** Edit rights one burned token gives. */
+export const EDITS_PER_BURN = ${tuning.EDITS_PER_BURN};
 
 /* ── precomputed orderings ────────────────────────────────────────────────
  * generateLevel sorts by PRIORITY in three places. PRIORITY is static, so the

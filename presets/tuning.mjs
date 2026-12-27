@@ -109,6 +109,17 @@ export const GROWTH = [[0, 0], [1, 2], [1, 2], [1, 2]];
  *  transfers, and Extreme read as frozen. */
 export const EXTREME_SPAN = 50;
 
+/** Edits (progress.ts `editToken`): how many effects a token may hold once
+ *  its holder chooses them, per level. CAP's own numbers, except at Extreme.
+ *  CAP leaves Extreme open because nothing grows past nine effects on its own
+ *  (3 + 2 + 2 + 2); a hand can switch on all 26, and that token costs 83M gas
+ *  to read bare, so with a grown garden no node would serve it. Growth keeps
+ *  to the same numbers, so an edited token cannot pass them later either. */
+export const EDIT_CAP = [3, 5, 10, 10];
+
+/** Edit rights one burned token gives the token it is burned for. */
+export const EDITS_PER_BURN = 3;
+
 /* No fixed-point scaling table here, because none is needed. dotScreen.dotSize
  * is the only param with fractional slider bounds (min 0.5, step 0.5), but its
  * preset ranges are [[1,2],[1,2],[2,2],[2,2]] — all integer, so a preset can

@@ -263,3 +263,80 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
   const missed = Object.entries(hit).filter(([, n]) => n === 0).map(([k]) => k);
   if (missed.length) console.warn(`  NOT reached: ${missed.join(", ")}`);
 }
+
+/* ── edits ────────────────────────────────────────────────────────────────
+ *
+ * editToken and the life that follows an edit, for test/Edits.t.sol. Every
+ * record is a chain of up to two edits and then a read:
+ *   [0..1]   id uint16 BE
+ *   [2..5]   transfers at the edit, uint32 BE
+ *   [6..18]  the edit before it, uint104 BE (0: none)
+ *   [19..22] the effects asked for, uint32 BE
+ *   [23..35] what the token stores, uint104 BE (0: refused)
+ *   [36..39] transfers at the read, uint32 BE
+ *   [40..43] enabled uint32 BE     [44..] params, 106 x int16 BE
+ */
+{
+  const T = core.tables;
+  const r = stream(0xed17);
+  const under = (n) => Math.floor((r.next() * n) / 4294967296);
+  const rec = [];
+  const big = (v, n) => { for (let i = n - 1; i >= 0; i--) rec.push(Number((BigInt(v) >> BigInt(8 * i)) & 255n)); };
+  const maskOf = (keys) => keys.reduce((m, k) => m | (1n << BigInt(core.EFFECT_KEYS.indexOf(k))), 0n);
+  const at = [[0, 4], [5, 20], [21, 50], [51, 120]];
+  const hit = { refused: 0, second: 0, keptEarlier: 0, grewAfter: 0, stoppedAtCap: 0, crtJoins: 0 };
+  let n = 0;
+  for (let c = 0; c < 900; c++) {
+    const id = 1 + (c % 400);
+    const seed = core.tokenSeed(id);
+    let level = under(4);
+    let t = 0, prev, edit;
+    for (let round = 0; round <= (c % 3 === 0 ? 1 : 0); round++) {
+      if (round) { level = Math.min(3, level + under(3)); prev = edit; hit.second++; }
+      t = Math.max(t, at[level][0] + under(at[level][1] - at[level][0] + 1));
+      const now = core.composition(seed, level, prev).sets[level];
+      const cap = T.EDIT_CAP[level];
+      const pool = core.EFFECT_KEYS.filter((k) => now.includes(k) || T.CHANCE[k][level]);
+      const size = c % 7 === 0 ? cap : 1 + under(cap);
+      const keys = [];
+      /* about half of what is on stays */
+      for (const k of now) if (keys.length < size && under(2)) keys.push(k);
+      while (keys.length < Math.min(size, pool.length)) { const k = pool[under(pool.length)]; if (!keys.includes(k)) keys.push(k); }
+      edit = core.editToken(seed, t, keys, prev);
+      if (Object.values(edit.joined).some((l) => l < level)) hit.keptEarlier++;
+      write(id, t, prev, keys, edit, seed, t + under(3) * under(60));
+    }
+    /* and one the rules refuse, every tenth */
+    if (c % 10 === 0) {
+      const off = core.EFFECT_KEYS.filter((k) => !T.CHANCE[k][level] && !core.composition(seed, level).sets[level].includes(k));
+      const bad = c % 20 === 0 || !off.length ? core.EFFECT_KEYS.slice(0, T.EDIT_CAP[level] + 1) : [off[under(off.length)]];
+      if (!core.editRefusal(seed, t, bad)) throw new Error("meant to be refused");
+      write(id, t, undefined, bad, undefined, seed, t);
+      hit.refused++;
+    }
+  }
+  function write(id, t, prev, keys, edit, seed, read) {
+    n++;
+    big(id, 2); big(t, 4); big(prev ? core.packEdit(prev) : 0, 13); big(maskOf(keys), 4); big(edit ? core.packEdit(edit) : 0, 13); big(read, 4);
+    const eff = core.generateProgressive(seed, read, edit);
+    const on = core.EFFECT_KEYS.filter((k) => eff[k].enabled);
+    if (edit) {
+      if (JSON.stringify(core.unpackEdit(core.packEdit(edit))) !== JSON.stringify(edit)) throw new Error("packEdit does not round trip");
+      if (on.length > keys.length) hit.grewAfter++;
+      else if (core.severityFor(read) > edit.level) hit.stoppedAtCap++;
+      if (edit.joined.crtStatic === 3) hit.crtJoins++;
+    }
+    big(maskOf(on), 4);
+    for (const p of PARAMS) {
+      const v = eff[p.effect].params[p.key];
+      const x = p.type === "select" ? (p.options ?? []).indexOf(v) : v;
+      rec.push((x >> 8) & 0xff, x & 0xff);
+    }
+  }
+  const out = join(dirname(OUT), "edits.hex");
+  await writeFile(out, "0x" + rec.map((b) => b.toString(16).padStart(2, "0")).join(""));
+  console.log(`wrote ${n} edit vectors to ${out} (${rec.length / n} bytes each)`);
+  console.log("  branches reached:", JSON.stringify(hit));
+  const missed = Object.entries(hit).filter(([, k]) => k === 0).map(([k]) => k);
+  if (missed.length) console.warn(`  NOT reached: ${missed.join(", ")}`);
+}

@@ -250,3 +250,35 @@ test("transferSeed does not collide across the collection's lifetime", () => {
   }
   assert.equal(seen.size, 400 * 61);
 });
+
+test("edits: the category's limits hold, and nothing can pass them later", () => {
+  const seed = core.tokenSeed(12);
+  const T = core.tables;
+  for (const [t, cap] of [[0, 3], [10, 5], [30, 10], [60, 10], [101, 10]]) {
+    const level = core.severityFor(t);
+    const pool = core.EFFECT_KEYS.filter((k) => T.CHANCE[k][level]);
+    assert.equal(core.editRefusal(seed, t, pool.slice(0, cap)), null);
+    assert.equal(core.editRefusal(seed, t, pool.slice(0, cap + 1)), "too many");
+    assert.equal(core.editRefusal(seed, t, []), "empty");
+    const e = core.editToken(seed, t, pool.slice(0, cap));
+    for (const later of [t, 21, 51, 200].filter((x) => x >= t)) {
+      const on = core.EFFECT_KEYS.filter((k) => core.generateProgressive(seed, later, e)[k].enabled);
+      assert.ok(on.length <= T.EDIT_CAP[core.severityFor(later)], `${on.length} on at ${later}`);
+      assert.ok(pool.slice(0, cap).every((k) => on.includes(k)), "what was chosen stays");
+    }
+  }
+  assert.equal(core.editRefusal(seed, 0, ["mapCollage"]), "not at this level");
+});
+
+test("edits: an effect that is kept does not change, and choosing what is on changes nothing", () => {
+  const T = core.tables;
+  for (let id = 1; id <= 60; id++) {
+    const seed = core.tokenSeed(id);
+    /* past the last band there are no dampers for a changed frame to move */
+    const before = core.generateProgressive(seed, 80);
+    const on = core.EFFECT_KEYS.filter((k) => before[k].enabled);
+    assert.deepEqual(core.generateProgressive(seed, 80, core.editToken(seed, 80, on)), before);
+    const e = core.editToken(seed, 80, [on[0], core.EFFECT_KEYS.find((k) => !on.includes(k))]);
+    assert.deepEqual(core.generateProgressive(seed, 80, e)[on[0]], before[on[0]]);
+  }
+});

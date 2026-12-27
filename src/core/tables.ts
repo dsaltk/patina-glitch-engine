@@ -340,6 +340,12 @@ export const GROWTH_MAX: readonly number[] = [0,2,2,2];
 /** Transfers into Extreme at which every value reaches its intense end. */
 export const EXTREME_SPAN = 50;
 
+/** Most effects a token may hold once edited, per level. */
+export const EDIT_CAP: readonly number[] = [3,5,10,10];
+
+/** Edit rights one burned token gives. */
+export const EDITS_PER_BURN = 3;
+
 /* ── precomputed orderings ────────────────────────────────────────────────
  * generateLevel sorts by PRIORITY in three places. PRIORITY is static, so the
  * results are resolved at codegen time and the Solidity port never sorts.

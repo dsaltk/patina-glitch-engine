@@ -288,6 +288,9 @@ ${lit("SEVERITY_BANDS", tuning.SEVERITY_BANDS)}
     /// unused: the Slight roll is the starting set).
 ${lit("GROWTH_MIN", T.GROWTH_MIN)}${lit("GROWTH_MAX", T.GROWTH_MAX)}    /// Transfers into Extreme at which every value reaches its intense end.
     uint256 internal constant EXTREME_SPAN = ${T.EXTREME_SPAN};
+    /// Most effects a token may hold once edited, per level.
+${lit("EDIT_CAP", T.EDIT_CAP)}    /// Edit rights one burned token gives.
+    uint256 internal constant EDITS_PER_BURN = ${T.EDITS_PER_BURN};
 
     /// Days a garden sleeps after a transfer (src/svg/bloom.ts).
     uint256 internal constant BLOOM_PAUSE_DAYS = ${B.BLOOM_PAUSE_DAYS};
