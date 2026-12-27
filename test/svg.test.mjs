@@ -302,11 +302,11 @@ test("halftone radius comes from the picture, not from a parameter", () => {
     "halftone paints the untreated colours over a recoloured frame");
   assert.match(looked, /<filter id="laneLook"/, "the lane look halftone points at is never defined");
   assert.doesNotMatch(looked, /htM\d\)"><use href="#srcT"/, "halftone re-runs the treatment chain per ruling");
-  /* The dot is the cell's AVERAGE: a blur of the cell's size before the
-     sample, as the original averaged every pixel of the cell. Sampled raw,
-     one pixel at the centre decided the dot. */
-  assert.match(f, /<feGaussianBlur in="SourceGraphic"[^>]*result="hb"\/><feComposite in="hb" in2="h3"/,
-    "the dot samples one pixel instead of the cell's average");
+  /* The dot is a colour of the picture behind it, untouched: neither an
+     average of the cell, which is a grey the picture does not have, nor inked. */
+  assert.match(f, /<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"\/>/,
+    "the dot is not the picture's own colour");
+  assert.match(f, /<feComposite in="h5" in2="hM" operator="in"\/>/, "something recolours the dot after it is sampled");
 
   /* And that brightness is the CELL's, not the pixel's: the mosaic has to tile
      and dilate before luminance is taken. Thresholding raw luminance makes the

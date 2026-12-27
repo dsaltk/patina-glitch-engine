@@ -1771,8 +1771,8 @@ const MOSAIC_ATTRS =
   'x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" ' +
   'color-interpolation-filters="sRGB"';
 
-/** One flat sample per cell: a dot per tile, the cell's average (a blur)
- *  kept only at the dots, each grown to fill its cell.
+/** One flat sample per cell: a dot per tile, the picture kept only at the
+ *  dots, each grown to fill its cell.
  *
  *  The source arrives with the spot ramp in its alpha (see the mask below), so
  *  the dots come in at 50-100% alpha; the transfer makes them opaque again
@@ -1783,18 +1783,13 @@ const mosaic = (ds: number, half: number): string =>
   `<feComposite in="h1" in2="h1" operator="over" x="0" y="0" ` +
   `width="${ix(ds)}" height="${ix(ds)}" result="h2"/>` +
   `<feTile in="h2" result="h3"/>` +
-  /* The sample is taken off a blur of the cell's size, not off the picture:
-     the original averaged every pixel of the cell for the dot's colour AND
-     for its brightness, which sizes it. Sampled raw, a dot took whichever
-     two pixels sat at the cell's centre, so on detailed art a dark line or
-     a highlight decided the dot — black discs where the original drew muted
-     ones, dots missing where it drew small ones, and the even screen broke
-     up into blotches. A Gaussian with the variance of a uniform cell,
-     ds / sqrt(12) (0.2887 ds), is that average to within its weighting, and
-     against the original raster it halves the difference (3.9 -> 1.8,
-     9.1 -> 3.6, 14.8 -> 6.5 mean on patin10 at three settings). */
-  `<feGaussianBlur in="SourceGraphic" stdDeviation="${fxDiv(ds * 2887, 10_000, 2)}" result="hb"/>` +
-  `<feComposite in="hb" in2="h3" operator="in" result="h4"/>` +
+  /* The picture's own pixels at the cell's centre, so a dot is a colour that
+     is really there behind it. For two weeks in December it was the cell's
+     average, off a blur, as the original raster had it: closer by the
+     numbers, but an average of an ink line and a flat is a muddy grey no part
+     of the picture has, and on a flat it vanished. Darkening it to bring it
+     back read as dirt over the picture. The owner asked for the colour behind. */
+  `<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"/>` +
   `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="3"/></feComponentTransfer>` +
   `<feMorphology in="h4o" operator="dilate" radius="${ix(half)}" result="h5"/>`;
 
@@ -1818,15 +1813,7 @@ const LUMA_ROWS =
 const HT_INK =
   `<feColorMatrix in="h5" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0" result="hB"/>` +
   `<feComposite in="SourceAlpha" in2="hB" operator="arithmetic" k1="0" k2="40" k3="-20" k4="-20" result="hM"/>` +
-  /* The ink: the cell's colour saturated x1.5 and taken to half its
-     value, one matrix (saturate 1.5 scaled by 0.5). Since the dot is the
-     cell's average in the frame's own colours, a dot of exactly that colour
-     sits on surroundings of the same colour and the screen all but
-     vanished; it also left Edge Glow, which traces the picture with the dots
-     in it (#srcF), nothing to rim. Darker and richer, a dot reads as ink of
-     the colour beneath it, as a print's would. */
-  `<feColorMatrix in="h5" type="matrix" values="0.697 -0.179 -0.018 0 0  -0.053 0.571 -0.018 0 0  -0.053 -0.179 0.732 0 0  0 0 0 1 0" result="h6"/>` +
-  `<feComposite in="h6" in2="hM" operator="in"/>`;
+  `<feComposite in="h5" in2="hM" operator="in"/>`;
 
 /** Distinct rulings. The original gave every patch its own pitch, which is what
  *  stops the screen reading as one uniform texture; each pitch needs its own
