@@ -73,6 +73,14 @@ progressive model (`patina-contracts/src/Progress.sol`), proven by
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
 it as you would Differential.
 
+## Edits
+
+A holder can choose which effects a token has (`editToken`, `packEdit` in
+`progress.ts`): at most `EDIT_CAP` for its category (`presets/tuning.mjs`), and
+only effects that category can have or the token already carries. Strengths stay
+the transfer count's. `gen-fixtures-sol.mjs` writes 1,290 vectors of it to
+`edits.hex`; regenerate them with the progressive ones.
+
 ## Bloom
 
 The garden that grows over a token whose owner switched Bloom on (see
