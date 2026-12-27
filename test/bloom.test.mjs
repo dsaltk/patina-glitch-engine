@@ -290,10 +290,10 @@ test("ivy: same token, same ivy; different tokens differ", () => {
 
 test("ivy: it only grows — every vine of day 300 is the start of the same vine later", () => {
   const seed = core.tokenSeed(12);
-  /* The stems, not their curled ends (which start with a curve): each
-     ends in a straight run to its tip, so what comes before that run must
-     be how the same stem begins later. */
-  const vines = (d) => [...svg.ivyMarkup({ seed, days: d }, W, H).matchAll(/<path d="(M[-\d ]+L[^"]*)" stroke-width="\d+"\/>/g)].map((x) => x[1].slice(0, x[1].lastIndexOf("L")));
+  /* The stems, not their curled ends (which start with a curve). A stem's
+     last curve is the beginning of the one that will stand there, so what
+     comes before it must be how the same stem begins later. */
+  const vines = (d) => [...svg.ivyMarkup({ seed, days: d }, W, H).matchAll(/<path d="(M[-\d ]+L[^"]*)" stroke-width="\d+"\/>/g)].map((x) => x[1].slice(0, x[1].lastIndexOf("Q")));
   const early = vines(300).filter((v) => v.includes("Q")), late = vines(1500);
   assert.ok(early.length > 0 && late.length > early.length);
   for (const v of early) assert.ok(late.some((l) => l.startsWith(v)), "a vine of day 300 is not continued on day 1500");
@@ -308,7 +308,10 @@ test("ivy: colour from the original only, no flowers, and the glitch is never gr
      very dark green and the depth that sinks the leaves beneath another;
      every colour is the original's — a toned copy of #srcImg, or a speck
      of it magnified into a leaf. */
-  for (const c of m.match(/(?:fill|stroke|stop-color)="(#[0-9a-f]+)"/gi) ?? []) assert.ok(/#(fff|000|0f2618|0d3a1f)"/i.test(c), c);
+  /* The wind's maps are directions, not colours: off the frame, and read
+     only by the filter. */
+  const drawn = m.replace(/<(linearGradient|pattern) id="ivw[^]*?<\/\1>/g, "").replaceAll('fill="#808080"', "");
+  for (const c of drawn.match(/(?:fill|stroke|stop-color)="(#[0-9a-f]+)"/gi) ?? []) assert.ok(/#(fff|000|0f2618|0d3a1f)"/i.test(c), c);
   assert.ok(m.includes('<use href="#srcImg"/>'));
   assert.ok(!m.includes("mix-blend-mode"));
   assert.ok(!/#i[pcq]\d/.test(m), "a flower is drawn");
@@ -317,11 +320,61 @@ test("ivy: colour from the original only, no flowers, and the glitch is never gr
   assert.equal((leaf.match(/<svg /g) ?? []).length, 2);
 });
 
-test("ivy: the leaves are still, and a sleeping ivy fades", () => {
+test("ivy: a stem lengthens a little every day, and never jumps", () => {
+  const seed = core.tokenSeed(12);
+  const tip = (d) => {
+    const m = svg.ivyMarkup({ seed, days: d }, W, H).match(/<path d="(M[-\d ]+L[^"]*)" stroke-width="66"\/>/)[1];
+    return m.split(/[ QLM]/).slice(-2).map(Number);
+  };
+  /* A primary puts on 22-38 hundredths of a 110-unit segment a day. */
+  for (let d = 60, a = tip(60); d < 90; d++) {
+    const b = tip(d + 1), step = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    assert.ok(step > 15 && step < 50, `day ${d}: ${step}`);
+    a = b;
+  }
+});
+
+test("ivy: the wind bends one still layer, and a sleeping ivy is still and fades", () => {
   const awake = svg.ivyMarkup({ seed: core.tokenSeed(3), days: 600 }, W, H);
-  assert.ok(!awake.includes("<animate"));
+  /* One promoted layer: a promoted tile per group of leaves ran an Extreme
+     token past the browser's tile memory and blocks of ivy went missing. */
+  assert.equal((awake.match(/will-change/g) ?? []).length, 1);
+  /* The wind reads the ivy's raster and nothing else, and is the still
+     picture where nothing animates. */
+  const wind = awake.match(/<filter id="ivwd"[^]*?<\/filter>/)[0];
+  assert.equal((awake.match(/<animate /g) ?? []).length, (wind.match(/<animate /g) ?? []).length);
+  for (const d of wind.match(/<feDisplacementMap [^>]*>/g)) assert.match(d, / scale="0"/);
+  /* One air drives all of it: every animation is as long, starts together
+     and has as many steps, and the loop closes on the value it began with. */
+  const runs = [...wind.matchAll(/<animate attributeName="\w+" values="([^"]*)" dur="([^"]*)" begin="([^"]*)"/g)];
+  assert.ok(runs.length > 0);
+  for (const [, values, dur, begin] of runs) {
+    const v = values.split(";");
+    assert.equal(`${v.length} ${dur} ${begin}`, `${runs[0][1].split(";").length} ${runs[0][2]} ${runs[0][3]}`);
+    assert.equal(v[0], v.at(-1));
+  }
   const asleep = svg.ivyMarkup({ seed: core.tokenSeed(3), days: 600, sleep: 10 }, W, H);
+  assert.ok(!asleep.includes("<animate") && !asleep.includes("will-change"));
   assert.ok(asleep.startsWith('<g opacity="'));
+});
+
+test("ivy: every leaf is in both of the wind's maps, no two neighbours quite alike", () => {
+  const m = svg.ivyMarkup({ seed: core.tokenSeed(45), days: 200 }, W, H);
+  const leaves = m.match(/<use href="#iok\d"/g).length;
+  const maps = [0, 1].map((i) => [...m.match(new RegExp(`<pattern id="ivwp${i}"[^]*?</pattern>`))[0].matchAll(/<use href="#ivb\d" transform="[^"]*" fill="([^"]*)"/g)].map((x) => x[1]));
+  assert.equal(maps[0].length, leaves);
+  assert.equal(maps[1].length, leaves);
+  for (const [, ref] of m.matchAll(/url\(#(ivw[^)]*)\)/g)) assert.ok(m.includes(`id="${ref}"`), ref);
+  /* A leaf's swing is its pair of colours. */
+  const pairs = maps[0].map((a, i) => a + maps[1][i]);
+  let same = 0;
+  for (let i = 1; i < pairs.length; i++) if (pairs[i] === pairs[i - 1]) same++;
+  assert.ok(same * 20 < pairs.length, `${same} of ${pairs.length} move as the leaf before them`);
+});
+
+test("ivy: every number in the markup is a number", () => {
+  for (const days of [0, 1, 3, 40, 700, 3000]) for (const id of [1, 45, 223])
+    assert.ok(!/NaN|undefined|Infinity/.test(svg.ivyMarkup({ seed: core.tokenSeed(id), days }, W, H)), `token ${id} day ${days}`);
 });
 
 /* ── the third garden: grown out of the picture's form (formGarden.ts) ── */

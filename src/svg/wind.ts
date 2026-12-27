@@ -2,56 +2,267 @@
  * not yet (Bloom.sol still draws the first garden). Integer throughout all
  * the same, so it can be.
  *
- * The wind moves GROUPS, never single leaves. A CSS rotation per leaf
- * (~2,400 of them) gives every leaf its own compositor layer and still
- * repaints the whole garden each frame: an Extreme token fell from 80
- * frames a second to 5. So the leaves of each cell of a coarse grid go
- * together — the two sides of a vine as two groups moving against each
- * other, so a cell flutters instead of sliding as a block — and each group
- * is promoted once and only transformed after that, which the compositor
- * does without repainting anything.
+ * The ivy is still pictures, bent. Awake, the plant sits on one promoted
+ * layer that is rasterised once, and an animated filter over it displaces
+ * that raster: the stems by a smooth noise, and the leaves by the same noise
+ * and, each about the end of its own stalk, by a map of the leaves painted
+ * beside them. It never stands quite still, and now and then a breeze goes
+ * over (27 Dec: "I want to see soft breeze sometimes ... they always have to
+ * move slightly"). Until then one travelling noise bent leaves and stems
+ * alike, and no leaf moved on its own.
+ *
+ * It was ~90 tiles of leaves, each a promoted layer on a CSS animation
+ * (14-15 Dec). Neighbouring tiles slid across each other as blocks; the
+ * stems stood still, so a breeze over 5 px pulled leaves off their stalks;
+ * and the tiles were 16-19 Mpx of layers at 2x on top of an Extreme
+ * glitch's own ~310, past the browser's tile memory, so whole blocks of
+ * leaves and stems went missing and came back (26 Dec: "smoother
+ * animation"). An animation per leaf is worse still: 5 frames a second.
+ *
+ * This is the second animated filter allowed past "never animate a filter"
+ * (../CLAUDE.md), on the same terms as Liquid Flow's: its only input is a
+ * still, promoted layer, and nothing of the glitch is upstream of it. It is
+ * some eighteen full-frame passes and four frames of layer (11 Mpx at 2x):
+ * alone, 120 fps on an M1 Pro at 2x with token 12's 900 days of ivy, and an
+ * Extreme token runs as fast with it as without.
  */
 import { fxDiv } from "./fmt.js";
-import { V, td } from "./garden.js";
+import { V, sin, td } from "./garden.js";
 
-/** The grid the leaves are grouped on. */
+/** The grid the leaves are grouped on (ivy.ts, the patterns). */
 export const WIND_COLS = 8;
 export const WIND_ROWS = 6;
-/** Tenths of a second between columns and between rows: a gust crosses
- *  the garden left to right in WIND_COLS * WIND_LAG, and climbs it a little
- *  as it goes, so neighbours move together and the far side follows. */
-const WIND_LAG = 3;
-const WIND_ROW_LAG = 1;
-/** The two sides' motions, in the garden's units (V across the frame):
- *  [dx, dy, tenths of a degree], at a quarter of the cycle; the opposite at
- *  three quarters. Period in tenths of a second. */
-const LEAF_MOVES = [[34, -10, 18], [-26, 8, -22]];
-const LEAF_PERIOD = 48;
 
 const clamp = (j: number, n: number) => (j < 0 ? 0 : j > n - 1 ? n - 1 : j);
 /** The cell of a point (x, y) of a frame vw x vh. */
 export const windCell = (x: number, y: number, vw: number, vh: number) =>
   clamp(td(x * WIND_COLS, vw), WIND_COLS) * WIND_ROWS + clamp(td(y * WIND_ROWS, vh), WIND_ROWS);
 
-/** The classes of a leaf group: its cell's delay and its side's motion. */
-export const leafWindClass = (cell: number, side: number) => `ivw ivwd${cell} ivwa${side}`;
+/* ── when it blows ─────────────────────────────────────────────────────────
+ *
+ * One signal, in thousandths, drives everything, so leaves and branches are
+ * in the same air. It repeats after CYCLE hundredths of a second. */
+const CYCLE = 4000;
+const STEP = 25;
+/** The stir that never stops: [turns a cycle, thousandths, start degree].
+ *  Whole turns, so the loop closes; numbers that share nothing, so it does
+ *  not beat like a clock. */
+const STIR = [[9, 300, 0], [14, 200, 70], [23, 80, 200]];
+/** The breezes: [starts, peaks, dies] in hundredths of a second, and how
+ *  strong in percent. Quick to rise and slow to let go. */
+const BREEZES = [[500, 760, 1350, 65], [1900, 2200, 2950, 100], [3200, 3380, 3800, 40]];
+/** What a full breeze does, in thousandths: pushes everything downwind,
+ *  and shakes it as it does, [turns a cycle, thousandths]. */
+const PUSH = 520;
+const SHAKE = [[19, 300], [31, 130]];
+/** How long the air takes to cross the frame, hundredths of a second: the
+ *  right hand side answers this much later. */
+const LAG = 110;
 
-const deg = (t: number) => `${fxDiv(t, 10, 1)}deg`;
-
-/** Every keyframe starts and ends at rest and every delay is positive, so
- *  until the gust reaches it a group is exactly the still picture: the wind
- *  arrives rather than cutting in. */
-export function leafWindStyle(w: number): string {
-  let css = `.ivw{will-change:transform;transform-box:fill-box;transform-origin:center;animation:${fxDiv(LEAF_PERIOD, 10, 1)}s ease-in-out infinite}`;
-  for (let a = 0; a < LEAF_MOVES.length; a++) {
-    const [dx, dy, r] = LEAF_MOVES[a]!;
-    const px = (u: number) => fxDiv(w * u, V, 2);
-    css += `@keyframes ivw${a}{25%{transform:translate(${px(dx!)}px,${px(dy!)}px) rotate(${deg(r!)})}75%{transform:translate(${px(-dx!)}px,${px(-dy!)}px) rotate(${deg(-r!)})}}` +
-      `.ivwa${a}{animation-name:ivw${a}}`;
+/** Eases 0..1000 at both ends (3t^2 - 2t^3). */
+const ease = (t: number) => td(td(t * t, 1000) * (3000 - 2 * t), 1000);
+function breeze(t: number): number {
+  let g = 0;
+  for (const [a, b, c, k] of BREEZES) {
+    if (t <= a! || t >= c!) continue;
+    g += td((t < b! ? ease(td((t - a!) * 1000, b! - a!)) : ease(td((c! - t) * 1000, c! - b!))) * k!, 100);
   }
-  for (let c = 0; c < WIND_COLS; c++) for (let r = 0; r < WIND_ROWS; r++)
-    css += `.ivwd${c * WIND_ROWS + r}{animation-delay:${fxDiv(c * WIND_LAG + r * WIND_ROW_LAG, 10, 1)}s}`;
-  return css;
+  return g;
+}
+const wave = (turns: number, t: number, from: number) => sin(td(turns * 360 * t, CYCLE) + from);
+/** The air at `t`: the stir, and the breeze with its shaking. */
+function air(t: number): number {
+  t = (t % CYCLE + CYCLE) % CYCLE;
+  const g = breeze(t);
+  let all = td(g * PUSH, 1000);
+  for (const [n, k, from] of STIR) all += td(wave(n!, t, from!) * k!, 1000);
+  for (const [n, k] of SHAKE) all += td(td(wave(n!, t, 0) * k!, 1000) * g, 1000);
+  return all;
+}
+
+/* ── the leaves ────────────────────────────────────────────────────────────
+ *
+ * Every leaf turns on the end of its own stalk, on its own beat, and still costs
+ * nothing of its own: where it goes is PAINTED. Beside the ivy, on the same
+ * still raster, lie two maps of it in which each leaf is a gradient — no
+ * movement at its base, the most at its tip, square to its axis — and the
+ * filter displaces the ivy by them. A map cannot be played at a leaf's own
+ * time, but two can be mixed: the first follows the air as it is now and the
+ * second as it was LAG ago, and a leaf that takes cos(p) of one and sin(p)
+ * of the other swings somewhere between the two. So p is where the leaf
+ * stands across the frame, give or take JITTER, and with a strength of its
+ * own no two leaves do quite the same thing, while neighbours do nearly. */
+const JITTER = 32;
+/** The leaf's own strength, percent: least, and the spread above it. */
+const GIVE = 65;
+const GIVE_SPREAD = 71;
+/** Colours in the maps: LEVELS steps of strength, in directions DIR degrees
+ *  apart; and the tip's reach, units of V, at the last step. */
+const LEVELS = 10;
+const DIR = 15;
+const FULL = 700;
+/** How far the last step moves a tip when the air stands at 1000, in
+ *  thousandths of the frame's width; and how far a map's full black or
+ *  white would, which leaves room for the branches. */
+const LEAF_GO = 32;
+const RANGE = 42;
+/** Which way a leaf goes is downwind, whichever way it points; one that
+ *  points along the wind has little to catch it and goes this much, %. */
+const EDGE_ON = 45;
+
+export interface LeafMaps { defs: string; body: [string, string] }
+/** The two maps, built leaf by leaf in the order the leaves are painted. */
+export function leafMaps() {
+  const used = new Map<string, string>();
+  const cells = new Map<number, [string, string]>();
+  /* The colour of a tip that goes `lv` steps in direction `dir`. The filter
+     samples from where the map says, so what is meant to go right is
+     painted as left. */
+  const grad = (lv: number, dir: number, base: number, tip: number, v: number): string => {
+    if (lv === 0) return "#808080";
+    const id = `ivw${v}_${dir}_${lv + LEVELS}`;
+    if (!used.has(id)) {
+      const ch = (n: number) => 128 - td(127 * LEAF_GO * lv * n, RANGE * LEVELS * 1000);
+      used.set(id, `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${base}" y1="0" x2="${tip}" y2="0"><stop stop-color="#808080"/><stop offset="1" stop-color="rgb(${ch(sin(dir * DIR + 90))},${ch(sin(dir * DIR))},128)"/></linearGradient>`);
+    }
+    return `url(#${id})`;
+  };
+  return {
+    /** A leaf: its cell, drawing, transform, heading, where it stands
+     *  across the frame, its tip's reach (units of V), where on its axis
+     *  the blade begins and ends, and two draws. */
+    add(cell: number, v: number, tf: string, a: number, x: number, reach: number, base: number, tip: number, r1: number, r2: number) {
+      /* Square to the leaf, on the side the wind blows to. */
+      let d = (a + 90) % 360;
+      if (sin(d + 90) < 0) d = (d + 180) % 360;
+      const face = EDGE_ON + td((100 - EDGE_ON) * sin(d + 90), 1000);
+      const go = td(td(reach * (GIVE + r1 % GIVE_SPREAD), 100) * face, 100);
+      const p = 10 + td(70 * x, V) + r2 % (2 * JITTER + 1) - JITTER;
+      const dir = td(d + td(DIR, 2), DIR) % (360 / DIR);
+      const lv = (k: number) => {
+        const n = go * k * LEVELS, m = FULL * 1000;
+        const q = n < 0 ? -td(-2 * n + m, 2 * m) : td(2 * n + m, 2 * m);
+        return q > LEVELS ? LEVELS : q < -LEVELS ? -LEVELS : q;
+      };
+      const c = cells.get(cell) ?? ["", ""];
+      [lv(sin(p + 90)), lv(sin(p))].forEach((l, i) => {
+        const f = grad(l, dir, base, tip, v);
+        c[i] += `<use href="#ivb${v}" transform="${tf}" fill="${f}" stroke="${f}"/>`;
+      });
+      cells.set(cell, c);
+    },
+    done(): LeafMaps {
+      const body: [string, string] = ["", ""];
+      for (const c of cells.values()) { body[0] += c[0]; body[1] += c[1]; }
+      return { defs: [...used.values()].join(""), body };
+    },
+  };
+}
+
+/* ── the branches ──────────────────────────────────────────────────────────
+ *
+ * Laid into the same two maps, a smooth noise in each: so the plant bends as
+ * one, leaves with their stems, each stretch of branch swinging its own way
+ * and its neighbour a little after. */
+/** Waves of the noise across the frame's width: each some six leaves long,
+ *  so a leaf leans as one passes and keeps its shape. A second octave, two
+ *  leaves long, stretched and squeezed them (26 Dec: "dont stretch the
+ *  leafs"). */
+const WAVES = 3;
+/** The noise's strength in the maps, percent; it spans about half its range
+ *  to begin with. Up and down moves LIFT percent of across. */
+const BOUGH = 34;
+const LIFT = 60;
+/** The last blur, tenths of a pixel at 719 wide, in tenths. */
+const SOFT = 28;
+/** And all of it sways together, this far, thousandths of the width: with
+ *  the noise alone two branches were as often against each other as not (27
+ *  Dec: "dont make them move identically but make them move similar"). */
+const DRAG = 3;
+
+/** Frame pixels the ivy is drawn past the frame's edge: what the strongest
+ *  gust can pull in. */
+export const windMargin = (w: number): number => td(w * 20, 1000) + 1;
+/** The sheets of the raster lie this far apart, one beneath the other: the
+ *  stems, on the frame itself; the leaves; and the leaves' two maps. Leaves
+ *  and stems are apart because a leaf swinging across a stem drew the stem
+ *  along with it and kinked it. */
+export const sheetDrop = (w: number, h: number): number => h + 2 * windMargin(w) + 8;
+
+/** The branches' noise: four fields of one turbulence, two for the air as it
+ *  is (across, up and down) and two for the air as it was. */
+const boughs = (w: number, seed: number, box: string) =>
+  `<feTurbulence type="fractalNoise" baseFrequency="${fxDiv(WAVES, w, 5)}" numOctaves="1" seed="${seed % 997}"${box}/>`;
+
+/** What finishes a map (0: the air as it is, 1: as it was), once, in its
+ *  raster: the leaves' edges softened, because where one leaf's map met the
+ *  next cut sharp the leaf beneath broke there in a gust; and the branches'
+ *  noise laid over, so a leaf goes where its stem goes. */
+export function mapFilter(id: string, w: number, h: number, seed: number, late: 0 | 1): string {
+  const mg = windMargin(w), g = fxDiv(BOUGH, 100, 2), gl = fxDiv(BOUGH * LIFT, 10000, 3);
+  const mx = fxDiv(100 - BOUGH, 200, 3), my = fxDiv(10000 - BOUGH * LIFT, 20000, 3);
+  return `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-mg}" y="${-mg}" width="${w + 2 * mg}" height="${h + 2 * mg}" color-interpolation-filters="sRGB">` +
+    `<feGaussianBlur stdDeviation="${fxDiv(w * 16, 7190, 2)}" edgeMode="duplicate" result="l"/>` + boughs(w, seed, "") +
+    /* Opaque, or the noise's colour arrives premultiplied. */
+    `<feColorMatrix type="matrix" values="${late ? `0 0 ${g} 0 ${mx} ${gl} 0 0` : `${g} 0 0 0 ${mx} 0 ${gl} 0`} 0 ${my} 0 0 0 0 .5 0 0 0 0 1"/>` +
+    `<feComposite in2="l" operator="arithmetic" k2="1" k3="1" k4="-.502"/></filter>`;
+}
+
+/** The wind. The leaves' maps are brought up over the frame, each turned up
+ *  or down by the air of its moment, and added; the leaves are displaced by
+ *  the sum, and the stems by the branches' noise alone, mixed the same way.
+ *  Everything is displaced once: three displacements in a row did the same,
+ *  and as each samples the nearest device pixel the edges came out ragged. */
+export function windFilter(id: string, w: number, h: number, seed: number): string {
+  const mg = windMargin(w), drop = sheetDrop(w, h);
+  const box = ` x="${-mg}" y="${-mg}" width="${w + 2 * mg}" height="${h + 2 * mg}"`;
+  const run = (at: string, f: (t: number) => string) => {
+    let v = f(0);
+    for (let t = STEP; t <= CYCLE; t += STEP) v += `;${f(t)}`;
+    return `<animate attributeName="${at}" values="${v}" dur="${fxDiv(CYCLE, 100, 1)}s" begin="0.05s" repeatCount="indefinite"/>`;
+  };
+  /* The scale follows the breeze, and the maps are turned up against it, so
+     the small stir has all 256 steps of a colour to move in, not 60. */
+  const span = (t: number) => 620 + breeze(t % CYCLE);
+  const turn = (late: number) => run("values", (t) => {
+    const a = air(t - late), m = span(t), k = fxDiv(a, m, 3);
+    const mid = fxDiv(m - a, 2 * m, 3), midX = fxDiv(RANGE * (m - a) - DRAG * a, 2 * RANGE * m, 3);
+    return `${k} 0 0 0 ${midX} 0 ${k} 0 0 ${mid} 0 0 0 0 0 0 0 0 0 1`;
+  });
+  /* The same sum, straight from the noise. */
+  const bend = run("values", (t) => {
+    const a = air(t), b = air(t - LAG), m = span(t), n = a + b;
+    const x = (f: number) => fxDiv(f * BOUGH, 100 * m, 3), y = (f: number) => fxDiv(f * BOUGH * LIFT, 10000 * m, 3);
+    const mx = fxDiv(100 * RANGE * m - RANGE * n * BOUGH - 100 * DRAG * n, 200 * RANGE * m, 3);
+    return `${x(a)} 0 ${x(b)} 0 ${mx} ${y(b)} ${y(a)} 0 0 ${fxDiv(10000 * m - n * BOUGH * LIFT, 20000 * m, 3)} 0 0 0 0 0 0 0 0 0 1`;
+  });
+  /* Chromium displaces by whole device pixels, so every edge came out
+     stepped and the steps crawled as a leaf turned. Leaves and stems are
+     each displaced twice, half a device pixel (at 2x) apart, and averaged: steps half the
+     size, at a level between — and then everything is blurred by a hair. */
+  const scale = (t: number) => 2 * RANGE * w * span(t);
+  const scales = run("scale", (t) => fxDiv(scale(t), 1000000, 2));
+  const shot = (side: number, name: string) =>
+    `<feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" k4="-.5"${box} result="w${name}">` +
+    run("k4", (t) => fxDiv(-500000 * scale(t) + side * 125000000000, 1000000 * scale(t), 4)) + `</feComposite>` +
+    `<feDisplacementMap in="l" in2="w${name}" scale="0" xChannelSelector="R" yChannelSelector="G"${box} result="${name}">${scales}</feDisplacementMap>`;
+  const sheet = (n: number, name: string) => `<feOffset in="SourceGraphic" dx="0" dy="${-n * drop}"${box}${name}/>`;
+  const still = "0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1";
+  /* sRGB, so the middle grey is no movement. Where nothing animates the
+     scale is 0 and it is the still picture. */
+  return `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-mg}" y="${-mg}" width="${w + 2 * mg}" height="${h + 2 * mg + 3 * drop}" color-interpolation-filters="sRGB">` +
+    boughs(w, seed, box) + `<feColorMatrix type="matrix" values="${still}"${box} result="n">${bend}</feColorMatrix>` +
+    `<feComposite in2="n" operator="arithmetic" k2="1"${box} result="n2">${run("k4", (t) => fxDiv(250000, scale(t), 4))}</feComposite>` +
+    `<feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"${box} result="s1">${scales}</feDisplacementMap>` +
+    `<feDisplacementMap in="SourceGraphic" in2="n2" scale="0" xChannelSelector="R" yChannelSelector="G"${box}>${scales}</feDisplacementMap>` +
+    `<feComposite in2="s1" operator="arithmetic" k2=".5" k3=".5"${box} result="s"/>` +
+    sheet(1, ` result="l"`) +
+    sheet(2, "") + `<feColorMatrix type="matrix" values="${still}"${box} result="a">${turn(0)}</feColorMatrix>` +
+    sheet(3, "") + `<feColorMatrix type="matrix" values="${still}"${box} result="b">${turn(LAG)}</feColorMatrix>` +
+    shot(-1, "p") + shot(1, "q") +
+    `<feComposite in2="p" operator="arithmetic" k2=".5" k3=".5"${box}/>` +
+    `<feComposite in2="s" operator="over"${box}/>` +
+    `<feGaussianBlur stdDeviation="${fxDiv(w * SOFT, 71900, 2)}"${box}/></filter>`;
 }
 
 /** The grass: two layers, the tones alternating between them (see

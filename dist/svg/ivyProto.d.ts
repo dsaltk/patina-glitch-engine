@@ -7,6 +7,10 @@ export interface IvyProto {
     /** Three refinements of the drawing, to compare (14 Dec, "too cartoony"):
      *  1 fine line, 2 light and depth, 3 tinted line. 0 or absent: as is. */
     readonly look?: number;
+    /** Light and depth's leaves: absent (or 1), clean — no green depth
+     *  wash and a short crisp shadow, chosen 15 Dec over leaves that "look
+     *  muddy and dirty"; 0, as they were before, to compare. */
+    readonly leaf?: number;
 }
 export interface VineLike {
     readonly pts: number[];
