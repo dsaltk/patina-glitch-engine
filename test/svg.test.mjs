@@ -376,6 +376,25 @@ test("halftone keeps colour in the gaps", () => {
   assert.ok(!opaque, "halftone paints an opaque backdrop, erasing the colour beneath");
 });
 
+test("ascii's letters and the noise's specks keep their size on any frame", () => {
+  /* The website draws at 719x949 and the contract at 360x475. Counted in frame
+     units both came out twice as large against the picture on chain. */
+  const eff = core.initEffects();
+  eff.dotScreen.enabled = eff.noiseMask.enabled = true;
+  const at = (width, height) => {
+    const out = svg.buildSVG({ image: PNG_2x2, width, height, effects: eff });
+    const scale = +out.match(/<pattern id="asP0"[^>]*patternTransform="scale\(([\d.]+)\)"/)[1];
+    return {
+      letter: scale * +out.match(/<pattern id="asP0"[^>]* width="(\d+)"/)[1] / width,
+      twinklers: out.match(/<text [^>]*opacity="0"/g).length,
+      speck: 1 / (width * +out.match(/<feTurbulence type="fractalNoise" baseFrequency="([\d.]+)" numOctaves="2" seed="1" stitchTiles/)[1]),
+    };
+  };
+  const site = at(719, 949), chain = at(360, 475);
+  assert.equal(chain.twinklers, site.twinklers);
+  for (const k of ["letter", "speck"]) assert.ok(Math.abs(chain[k] / site[k] - 1) < 0.003, `${k}: ${chain[k]} on chain, ${site[k]} on the site`);
+});
+
 test("ascii flickers glyphs at independent times", () => {
   /* Animating a whole tier's opacity made every glyph blink in unison, which
      read as the layer strobing rather than letters twinkling. */

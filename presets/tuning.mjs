@@ -1,6 +1,6 @@
-/* Preset tuning that the workbook does not cover.
+/* Preset tuning that the CSVs do not cover.
  *
- * glitch-preset-ranges.xlsx exports five CSVs — enable chance, param ranges,
+ * There are five CSVs — enable chance, param ranges,
  * dropdown options, the conflict matrix, and render order. Everything below
  * lived only in patina-glitch-tool's page.tsx and had no authored source at all.
  * It does now: this file is the source of truth, and codegen.mjs reads it

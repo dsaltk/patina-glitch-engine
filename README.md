@@ -69,7 +69,7 @@ parameter values and the same number of draws.
 ```
 src/core/    severity, PRNG, preset solver, gradual decay   integer-only
 src/svg/     effects → an <svg> string, one module per layer
-presets/     tuning tables, exported from glitch-preset-ranges.xlsx
+presets/     tuning tables (CSV), edited by hand
 scripts/     codegen, preview and comparison tools
 ```
 

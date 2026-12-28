@@ -14,7 +14,6 @@ export declare function planNoiseMask(ctx: PlanContext): {
     intercept: string;
     aIntH: number;
     color: string;
-    lift: number;
 };
 export declare const BSOD = "#0000aa";
 /** The prompt line, and how long one blink of its cursor takes, in seconds. */

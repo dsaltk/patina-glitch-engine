@@ -78,8 +78,16 @@ side (2, 12, 35, 60, 101 transfers) on a dark piece and a light one, and then on
 whole tokens: on 28 Dec Noise Mask passed alone and greyed out every
 composition it was in. Three that had regressed: Scan Lines got so dense they
 vanished (Spacing stays at 6 and up), Byte Bend dropped its wrapped palette past
-Hard to save time (`bbWrap` keeps it for one primitive), and Edge Glow, Liquid
-Glow and Noise Mask were near full strength from the first band.
+Hard to save time (`bbWrap` keeps it for one primitive), and Edge Glow and Liquid
+Glow were near full strength from the first band. Noise Mask was retuned with
+them and put back the same day: the owner wants it exactly as the website has it.
+
+**The contract's frame is half the website's** (360x475 against 719x949), and a
+length written in frame units is therefore twice as large against the picture on
+chain. ASCII's letters and Noise Mask's grain are laid out on a 719-wide frame
+and scaled onto the real one; most other effects still count frame units and
+were judged at 360 on the bench. When one is said to be too coarse against the
+website, look here first.
 
 ## Edits
 

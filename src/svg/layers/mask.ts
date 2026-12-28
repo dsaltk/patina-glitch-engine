@@ -66,7 +66,7 @@ export const NOISE_COLORS: Readonly<Record<string, NoiseColor | null>> = {
   acid: { ink: [600, 1000, 0], ground: "#0a3c00", lift: [2600, 420] },
 };
 
-export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: string; intercept: string; aIntH: number; color: string; lift: number } {
+export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: number; freqT: number; darkOp: number; slope: string; intercept: string; aIntH: number; color: string } {
   const targetDark = ctx.s("noiseMask", "target", "bright") === "dark";
   const amount = ctx.n("noiseMask", "amount", 70) / 100;
   /* Thousandths, and floored, because this reaches the output: the float form
@@ -74,28 +74,31 @@ export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: 
      integer port does on odd grain values. The contract also had it as
      `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
      here at grain 60 — so the two were emitting visibly different grain. */
-  const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
-  /* The wash, in hundredths: 0.45 + amount * 0.35 (0.6 + 0.4 until 28 Dec, when
-     it hid the shadows evenly at every level and left the grain nothing to
-     read against), so the picture shows
+  /* Per unit of a 719-wide frame, the artwork's own and the website's, then
+     carried to this one: the contract's frame is half as wide, and the same
+     frequency there drew every speck twice as large against the picture. */
+  const freqT = Math.floor(((350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100)) * 719) / Math.round(ctx.sw));
+  /* The wash, in hundredths: 0.6 + amount * 0.4, so the picture shows
      through it and the grain reads over it. It was briefly opaque here
      ("Noise Mask replaces the region") while the contract kept this formula;
      compared side by side (8 Dec) the translucent one was chosen, so the
      engine came back to the contract. Integer, floored like the contract's
-     `45 + amount * 35 / 100`. */
-  const darkOp = 45 + Math.floor((Math.round(ctx.n("noiseMask", "amount", 70)) * 35) / 100);
+     `60 + amount * 40 / 100`.
+
+     On 28 Dec this effect was retuned to grow visibly with decay (a lighter
+     wash, fewer but brighter specks) and put back the same day: the owner
+     found it ugly and asked for the website's. Do not retune it again. */
+  const darkOp = 60 + Math.floor((Math.round(ctx.n("noiseMask", "amount", 70)) * 40) / 100);
   const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 70);
 
   /* Speckle coverage tracks amount: a lower centre lets more noise through.
-   * 30 a step, not the 42 it had: past Amount 70 the specks closed up into a
-   * flat grey, and what has to grow is how bright they are (`lift`).
    *
    * Hundredths, and the division is taken on the POSITIVE numerator before
    * negating. The float form emitted two decimals here while the contract
    * emitted one off a truncating negative divide — "-4.62" against "-4.6" —
    * which is exactly the negative-division trap the notes warn about. */
   const amt = ctx.n("noiseMask", "amount", 70);
-  const aIntH = -Math.floor((8400 - 30 * amt) / 10);
+  const aIntH = -Math.floor((8400 - 42 * amt) / 10);
   const c = ctx.s("noiseMask", "color", "mono");
   let color = NOISE_COLORS[c] !== undefined ? c : "mono";
   /* Acid Green is a BRIGHT-target colour only (8 Dec, by request): over the
@@ -104,11 +107,7 @@ export function planNoiseMask(ctx: PlanContext): { targetDark: boolean; amount: 
      never roll acid, so this only reaches what the tool lets you pick; the
      contract mirrors it anyway so the two can never disagree. */
   if (targetDark && color === "acid") color = "mono";
-  /* How far a speck stands above the picture under it, in thousandths. It was
-     a flat 130, which over a black shadow is a dark grey on near black: the
-     grain was there and could not be seen. It climbs with Amount now. */
-  const lift = 130 + Math.floor((Math.round(amt) * 8 * Math.max(0, Math.round(amt) - 10)) / 100);
-  return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH, color, lift };
+  return { targetDark, amount, freqT, darkOp, slope, intercept, aIntH, color };
 }
 
 const noiseMask: Layer = {
@@ -126,7 +125,7 @@ const noiseMask: Layer = {
   order: 17,
   emit(ctx: LayerContext): Emission {
     const { sw, sh, srcFull } = ctx;
-    const { freqT, darkOp, slope, intercept, aIntH, color, lift } = planNoiseMask(ctx);
+    const { freqT, darkOp, slope, intercept, aIntH, color } = planNoiseMask(ctx);
     const tint = NOISE_COLORS[color];
     /* Mono boosts the picture's own colours. A colour boosts the picture's
        LUMA by the same slope 2 / +0.13 and then multiplies it by the ink, so
@@ -139,13 +138,13 @@ const noiseMask: Layer = {
     const boost = tint
       ? `<feColorMatrix in="SourceGraphic" type="matrix" values="` +
         [0, 1, 2].map(() => [2126, 7152, 722].map((w) => fx((w * tint.lift[0]) / 1e7, 4)).join(" ") +
-          ` 0 ${fxDiv(tint.lift[1] + lift - 130, 1000, 3)}`).join("  ") +
+          ` 0 ${fxDiv(tint.lift[1], 1000, 3)}`).join("  ") +
         `  0 0 0 1 0"/>` +
         `<feColorMatrix type="matrix" values="` +
         tint.ink.map((k, i) => [0, 1, 2].map((j) => (j === i ? fx(k / 1000, 3) : "0")).join(" ") + " 0 0").join("  ") +
         `  0 0 0 1 0" result="boosted"/>`
       : `<feComponentTransfer in="SourceGraphic" result="boosted">` +
-        ["R", "G", "B"].map((ch) => `<feFunc${ch} type="linear" slope="2" intercept="${fxDiv(lift, 1000, 3)}"/>`).join("") +
+        ["R", "G", "B"].map((ch) => `<feFunc${ch} type="linear" slope="2" intercept="0.13"/>`).join("") +
         `</feComponentTransfer>`;
 
     const defs =

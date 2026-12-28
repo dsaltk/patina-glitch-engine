@@ -763,10 +763,13 @@ export function planEdgeGlow(ctx) {
        each other and the lit area stays bounded while the strokes visibly
        widen. */
     const icept = -(230 - Math.floor(strength * 5 / 4) + thickness * 12);
-    /* From faint at the bottom of the slider to solid at the top. It ran 600 to
-       1000, so a Slight outline was already two thirds as bright as a Peak one
-       and the decay could not be seen. */
-    const floodA = 200 + strength * 8;
+    /* From faint at the bottom of the slider to half solid at the top. It ran
+       600 to 1000, so a Slight outline was already two thirds as bright as a
+       Peak one and the decay could not be seen; then 200 to 1000 with twice this
+       halo at twice its gain, which flooded a Peak piece with one colour. The
+       owner asked for half of that (28 Dec): these three numbers add half the
+       light at every stage, measured on four artworks. */
+    const floodA = 200 + strength * 3;
     /* Thickness had no visible effect because it only ever set the glow blur,
        and the merge at the end put the SHARP line back on top at full opacity —
        so the line's width never changed and all thickness could do was add a
@@ -782,7 +785,7 @@ export function planEdgeGlow(ctx) {
     const grow = thickness * 0.30 * ctx.scale;
     const blur = thickness * 0.30 * ctx.scale;
     /* Hundredths of a pixel. */
-    const haloH = Math.floor((thickness * strength * Math.round(100 * ctx.scale)) / 50);
+    const haloH = Math.floor((thickness * strength * Math.round(100 * ctx.scale)) / 100);
     return { tint, icept, floodA, grow, blur, haloH };
 }
 const edgeGlow = {
@@ -814,7 +817,7 @@ const edgeGlow = {
                 /* And the light the line throws, wider and brighter as Strength
                    climbs: what tells a Peak outline from a Slight one at a glance. */
                 `<feGaussianBlur in="egL" stdDeviation="${fxDiv(haloH, 100, 2)}" result="egHb"/>` +
-                `<feComponentTransfer in="egHb" result="egH"><feFuncA type="linear" slope="${fxDiv(100 + 3 * strength, 100, 2)}"/></feComponentTransfer>` +
+                `<feComponentTransfer in="egHb" result="egH"><feFuncA type="linear" slope="${fxDiv(100 + strength, 100, 2)}"/></feComponentTransfer>` +
                 `<feMerge><feMergeNode in="egH"/><feMergeNode in="egB"/></feMerge></filter>`,
             overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fxDiv(ctx.additive, 1000, 3)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
         };

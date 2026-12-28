@@ -6,7 +6,7 @@ export declare const RAMP = "$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]
  *  fades across a boundary instead of stepping. */
 export declare function bandTableValues(lo: number, hi: number): number[];
 /** The ASCII field's geometry. Glyphs are RAMP indices; positions are text
- *  baselines in display units; twinkle timings are hundredths of a second. */
+ *  baselines in FRAME units; twinkle timings are hundredths of a second. */
 export interface AsciiPlan {
     readonly cellW: number;
     readonly cellH: number;
