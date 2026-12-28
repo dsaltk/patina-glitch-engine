@@ -5,6 +5,8 @@ export interface GardenState {
 }
 /** Virtual frame width. */
 export declare const V = 8000;
+/** Days the older gardens sleep after a transfer; the ivy a token wears does
+ *  not (BLOOM_LOSS_DAYS in bloom.ts). */
 export declare const PAUSE = 30;
 export declare function sin(d: number): number;
 /** Division truncating toward zero, as Solidity's `/` does. */

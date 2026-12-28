@@ -5,12 +5,12 @@
  * hold there. Bloom
  * is the coda. Its owner may switch it on once (Patina.enableBloom), and from
  * then on ivy grows over the ruined picture, further every day the token is
- * left alone. A transfer does not undo it; it puts the garden to sleep for
- * thirty days, after which it picks up exactly where it stopped.
+ * left alone. A transfer cuts it back by thirty days' growth, and it grows on
+ * from there the same day.
  *
  * What this module sees is only the result of that bookkeeping: a whole
- * number of bloom days, and how many days it still has to sleep. The
- * contract owns the clock (block.timestamp, banked seconds, the pause), so
+ * number of bloom days. The contract owns the clock (block.timestamp, and
+ * what a transfer takes off), so
  * nothing here reads time and the same (seed, days) always draws the same
  * garden.
  *
@@ -23,17 +23,15 @@
 import { mulberry32, transferSeed, rr, index, roll } from "../core/rng.js";
 import { fx, ix, escAttr } from "./fmt.js";
 import { ivyGarden } from "./ivyGarden.js";
+import { PAUSE } from "./garden.js";
 
 export interface BloomState {
   /** The token seed (tokenSeed(id)), NOT the transfer seed: the garden
    *  belongs to the piece and must survive the transfers that move the
    *  glitch beneath it. */
   readonly seed: number;
-  /** Whole days the garden has been growing, pauses excluded. */
+  /** Whole days of growth the garden has, what transfers took already off it. */
   readonly days: number;
-  /** Days left asleep after a transfer: BLOOM_PAUSE_DAYS the moment it
-   *  changes hands, counting down to 0 (or absent), awake. See `sleepLook`. */
-  readonly sleep?: number;
 }
 
 /* ── dusk: the garden standing out from a loud frame ──────────────────────
@@ -112,9 +110,12 @@ export const BLOOM_REACH = 24;
  *  at three, a garden's first month was mostly half-open buds. */
 export const BLOOM_OPEN_DAYS = 14;
 
-/** Days a transfer puts the garden to sleep for. Owned by the contract;
- *  exported so the apps can say it without restating it. */
-export const BLOOM_PAUSE_DAYS = 30;
+/** Days of growth a transfer takes off a garden, down to none. Counted from
+ *  what stands, so a grown one falls from three years however long it has been
+ *  grown. Until 28 Dec 2026 a transfer froze the garden for thirty days
+ *  instead and took nothing. Applied by the contract; exported so the apps can
+ *  say it without restating it. */
+export const BLOOM_LOSS_DAYS = 30;
 /** Days of growing after which the garden is as it stays: three years. */
 export { GROWN_DAYS as BLOOM_GROWN_DAYS } from "./ivy.js";
 
@@ -452,7 +453,7 @@ export function planBloom(seed: number, days: number, w: number, h: number): Flo
 
 /* ── sleep ────────────────────────────────────────────────────────────────
  *
- * A transfer does not switch the garden off, it sends it into winter. On the
+ * The first garden's only: a transfer sent it into winter. On the
  * day it changes hands every flower folds in to 70% of itself, the colour
  * drains towards a cold dusk, and nothing moves. Then it wakes a little each
  * day of the thirty: colour and openness come back linearly with the days
@@ -626,9 +627,9 @@ export function bloomMarkup(b: BloomState, w: number, h: number, image = "#srcIm
 }
 
 /** The first garden: flowers cut from the picture. Not what a token shows. */
-export function bloomMarkupLegacy(b: BloomState, w: number, h: number, image = "#srcImg", imageAttr = "", dusk = true): string {
+export function bloomMarkupLegacy(b: BloomState & { readonly sleep?: number }, w: number, h: number, image = "#srcImg", imageAttr = "", dusk = true): string {
   const flowers = planBloom(b.seed, b.days, w, h);
-  const s = b.sleep === undefined ? 0 : b.sleep < 0 ? 0 : b.sleep > BLOOM_PAUSE_DAYS ? BLOOM_PAUSE_DAYS : Math.floor(b.sleep);
+  const s = b.sleep === undefined ? 0 : b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
   const wind = s === 0;
   /* Flowers go in by tone AND by whether they are still opening. Painting
      in slot order alone put a younger cup over an older open flower beside

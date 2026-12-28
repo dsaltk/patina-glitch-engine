@@ -3,11 +3,8 @@ export interface BloomState {
      *  belongs to the piece and must survive the transfers that move the
      *  glitch beneath it. */
     readonly seed: number;
-    /** Whole days the garden has been growing, pauses excluded. */
+    /** Whole days of growth the garden has, what transfers took already off it. */
     readonly days: number;
-    /** Days left asleep after a transfer: BLOOM_PAUSE_DAYS the moment it
-     *  changes hands, counting down to 0 (or absent), awake. See `sleepLook`. */
-    readonly sleep?: number;
 }
 export declare const BLOOM_SETTLE_DAYS = 60;
 /** Percent of the frame's saturation drained, and of its light, once settled. */
@@ -50,9 +47,12 @@ export declare const BLOOM_REACH = 24;
 /** Days a new flower takes to open from a bud to its full size. Two weeks:
  *  at three, a garden's first month was mostly half-open buds. */
 export declare const BLOOM_OPEN_DAYS = 14;
-/** Days a transfer puts the garden to sleep for. Owned by the contract;
- *  exported so the apps can say it without restating it. */
-export declare const BLOOM_PAUSE_DAYS = 30;
+/** Days of growth a transfer takes off a garden, down to none. Counted from
+ *  what stands, so a grown one falls from three years however long it has been
+ *  grown. Until 28 Dec 2026 a transfer froze the garden for thirty days
+ *  instead and took nothing. Applied by the contract; exported so the apps can
+ *  say it without restating it. */
+export declare const BLOOM_LOSS_DAYS = 30;
 /** Days of growing after which the garden is as it stays: three years. */
 export { GROWN_DAYS as BLOOM_GROWN_DAYS } from "./ivy.js";
 /** Seed salt: the garden's stream must not be the glitch stream at any
@@ -159,7 +159,9 @@ export declare function bloomStage(f: Flower): "bud" | "cup" | "open";
  *  (`bloomMarkupLegacy` below) are kept for comparison. The ivy greys nothing, so `dusk` has nothing to do. */
 export declare function bloomMarkup(b: BloomState, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;
 /** The first garden: flowers cut from the picture. Not what a token shows. */
-export declare function bloomMarkupLegacy(b: BloomState, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;
+export declare function bloomMarkupLegacy(b: BloomState & {
+    readonly sleep?: number;
+}, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;
 /** The garden alone as a standalone SVG, for looking at it on its own
  *  (scripts/bloom-sheet.mjs). It needs the original too, since that is what
  *  the petals are cut from.

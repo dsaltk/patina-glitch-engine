@@ -31,7 +31,7 @@
  *
  * The plant is always stirring, each leaf on its stalk and the branches
  * under them, with a breeze now and then: still pictures bent by a filter
- * (wind.ts). A sleeping garden is still.
+ * (wind.ts).
  *
  * Integer arithmetic throughout. What a token shows, and what patina-contracts
  * mirrors, is this plant as ivyGarden.ts writes it; `ivyMarkup` below is the
@@ -39,13 +39,13 @@
  * prototypes.
  */
 import { fxDiv } from "./fmt.js";
-import { V, PAUSE, td, sin, lehmer, tone, PALE } from "./garden.js";
+import { V, td, sin, lehmer, tone, PALE } from "./garden.js";
 import { type IvyProto, type Umbel, undergrowth, plots, umbelMarkup, UMBEL_CHANCE, UMBEL_ZONE, MATURE } from "./ivyProto.js";
 import { leafMaps, sheetDrop, mapFilter, windCell, windFilter, windMargin, grassWindStyle } from "./wind.js";
 
 /** `proto` switches on the Moments prototypes (ivyProto.ts); absent, the
  *  ivy is exactly what it was. */
-export interface IvyState { readonly seed: number; readonly days: number; readonly sleep?: number; readonly proto?: IvyProto }
+export interface IvyState { readonly seed: number; readonly days: number; readonly proto?: IvyProto }
 
 export const cos = (d: number): number => sin(d + 90);
 
@@ -491,13 +491,10 @@ export function plantVines(seed: number, VH: number): Vine[] {
 
 export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", imageAttr = ""): string {
   const W = Math.round(w), H = Math.round(h);
-  const sleep = b.sleep === undefined || b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
   const days = b.days < 0 ? 0 : b.days > GROWN_DAYS ? GROWN_DAYS : Math.floor(b.days);
   const VH = td(H * V, W);
   const S = fxDiv(W, V, 5);
   const pr: IvyProto = b.proto ?? {};
-  /* A sleeping garden is still; an awake one moves in the wind. */
-  const live = sleep === 0;
   const umbels: Umbel[] = [];
   /* The look (IvyProto.look): how heavy the ink is, in percent; whether
      the leaves carry an outline at all; whether they cast a soft shadow.
@@ -554,7 +551,7 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
   let ink = "";
   const leavesP = new Map<number, string>();
   const cellBox = new Map<number, number[]>();
-  const maps = live ? leafMaps() : null;
+  const maps = leafMaps();
   for (let i = 0; i < vines.length; i++) {
     const vn = vines[i]!, gl = lehmer(b.seed * 3301 + i * 577 + 5);
     const sg = grown(vn, days), s100 = grown100(vn, days);
@@ -664,7 +661,7 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
       };
       /* Grouped by cell and by side of the vine (see the patterns). */
       const cell = windCell(x, y, V, VH) * 2 + ((k >> 1) % 2);
-      if (maps) maps.add(cell, v, tf, a, x, td((Lv.tip - Lv.base) * sc, REF), Lv.base, Lv.tip, w1, w2);
+      maps.add(cell, v, tf, a, x, td((Lv.tip - Lv.base) * sc, REF), Lv.base, Lv.tip, w1, w2);
       /* What the leaf can cover: its tip's reach, plus its outline. */
       const reachL = td((Lv.tip + 24) * full, REF) + 8 + (shade ? SHADE_PAD : 0);
       const bb = cellBox.get(cell);
@@ -711,7 +708,7 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
     defs += p.defs; ground += p.paint;
   }
   if (pr.undergrowth) {
-    const g = undergrowth(b.seed, days, W, H, image, imageAttr, live);
+    const g = undergrowth(b.seed, days, W, H, image, imageAttr, true);
     defs += g.defs; ground += g.paint;
   }
   /* The stems' ink, flat, under their colour: the line round a stem and
@@ -759,14 +756,14 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
       foliage += `<rect ${box} fill="url(#ivp${cell})"/>`;
     }
   }
-  if (live && pr.undergrowth) defs += `<style>${grassWindStyle(W)}</style>`;
+  if (pr.undergrowth) defs += `<style>${grassWindStyle(W)}</style>`;
   if (um) { defs += um.defs; foliage += um.paint; }
-  /* Awake, the whole plant is one promoted layer, rasterised once, and the
+  /* The whole plant is one promoted layer, rasterised once, and the
      wind bends that picture. The layer is four sheets, one beneath the
      other: the stems, on the frame; and off it the leaves, and the map
      of how each leaf turns (wind.ts). */
-  if (live && (paint || foliage)) {
-    const m = maps!.done(), drop = sheetDrop(W, H);
+  if (paint || foliage) {
+    const m = maps.done(), drop = sheetDrop(W, H);
     defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb", W, H, b.seed) + m.defs;
     for (let v = 0; v < LEAF_VARS; v++)
       defs += `<path id="ivb${v}" d="${LEAVES[v]!.blade}" stroke-width="${WIND_PAD}" stroke-linejoin="round"/>`;
@@ -798,5 +795,5 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
     defs += sh("ivsh", true, crisp ? ".5" : ".7", crisp) + (look === 3 ? sh("ivso", false, ".55", false) : "");
   }
   defs += masks + vineTone("ivS", W, H) + (inst["V1"] ? vineTone("ivS1", W, H, 0, 1) : "") + (inst["V2"] ? vineTone("ivS2", W, H, 0, 2) : "");
-  return `<g${sleep > 0 ? ` opacity="${fxDiv(300 - sleep, 300)}"` : ""}><defs>${defs}</defs>${paint}</g>`;
+  return `<g><defs>${defs}</defs>${paint}</g>`;
 }

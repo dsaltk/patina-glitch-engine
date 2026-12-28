@@ -42,6 +42,8 @@ export interface GardenState {
 
 /** Virtual frame width. */
 export const V = 8000;
+/** Days the older gardens sleep after a transfer; the ivy a token wears does
+ *  not (BLOOM_LOSS_DAYS in bloom.ts). */
 export const PAUSE = 30;
 
 /* sin of 0..90 degrees, thousandths. A literal, not Math.sin, so both sides

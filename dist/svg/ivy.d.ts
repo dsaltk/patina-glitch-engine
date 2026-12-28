@@ -4,7 +4,6 @@ import { type IvyProto } from "./ivyProto.js";
 export interface IvyState {
     readonly seed: number;
     readonly days: number;
-    readonly sleep?: number;
     readonly proto?: IvyProto;
 }
 export declare const cos: (d: number) => number;

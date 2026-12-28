@@ -31,7 +31,7 @@
  * Integers throughout, bounded loops, truncating division.
  */
 import { fxDiv } from "./fmt.js";
-import { V, PAUSE, td, sin, lehmer } from "./garden.js";
+import { V, td, sin, lehmer } from "./garden.js";
 import { cos, plantVines, reach, grown100, mix, leafSize, vineTone, IVY_LEAVES, GROWN_DAYS, TWO_TONE, MAX_SEG, SEG, ROOT_OUT, VINE_W, VINE_TAPER, CURL, CURL_LEN, CURL_SHRINK, CURL_TURN, CURL_TIGHTEN, TENDRIL_CHANCE, TENDRIL_MIN, TENDRIL_SPREAD, TENDRIL_DAYS, TENDRIL_W, TENDRIL_INK, LEAF_VARS, REF, LEAF, LEAF_DAYS, GREENER, INK, SHADOW_TONE, SHADE_PAD, STEM_INK, STEM_DROP, STALK_INK, RIM, OUT_W, WIND_PAD, } from "./ivy.js";
 import { windCell, windFilter, mapFilter, windMargin, sheetDrop, LEVELS, BEATS, DIR, leafSway, swayColour, } from "./wind.js";
 /** The light-and-depth look's ink weight, percent. */
@@ -327,9 +327,9 @@ function stemsPart(seed, days, vines, leaves, f) {
     return { defs: paths + masks + tones, paint: `<g mask="url(#ivmI)"><rect ${wide} fill="${INK}"/></g>${paint}` };
 }
 /** The leaves, cell by cell in the order the cells are first met, each cell
- *  a pattern in one rect (why: ivy.ts), and awake, the wind's map of them.
+ *  a pattern in one rect (why: ivy.ts), and the wind's map of them.
  * IvyLeaves.sol. */
-function leavesPart(leaves, live, f) {
+function leavesPart(leaves, f) {
     if (!leaves.length)
         return { defs: "", paint: "" };
     const { W, H, VH, S, mg, wide } = f;
@@ -363,27 +363,22 @@ function leavesPart(leaves, live, f) {
             if (p.y + r > y1)
                 y1 = p.y + r;
             body += leafEl(p, W, H, VH);
-            if (live) {
-                const L = LEAF_ART[p.v], { dir, lv, beat } = leafSway(p.a, p.x, td((L.tip - L.base) * p.sc, REF), p.w1, p.w2);
-                list += `<use href="#i${inks.use(p.v, dir, lv, beat)}" ${place(p)}/>`;
-            }
+            const L = LEAF_ART[p.v], { dir, lv, beat } = leafSway(p.a, p.x, td((L.tip - L.base) * p.sc, REF), p.w1, p.w2);
+            list += `<use href="#i${inks.use(p.v, dir, lv, beat)}" ${place(p)}/>`;
         }
         const X = fl(x0), Y = fl(y0), box = `x="${X}" y="${Y}" width="${-fl(-x1) - X}" height="${-fl(-y1) - Y}"`;
         defs += `<pattern id="ivp${cell}" patternUnits="userSpaceOnUse" ${box}><g filter="url(#ivsh)"><g transform="translate(${-X} ${-Y})scale(${S})">${body}</g></g></pattern>`;
         paint += `<rect ${box} fill="url(#ivp${cell})"/>`;
     }
-    if (live) {
-        defs += MAP_DEFS + inks.defs();
-        defs += `<pattern id="ivwp" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg})scale(${S})">${list}</g></pattern>`;
-    }
+    defs += MAP_DEFS + inks.defs();
+    defs += `<pattern id="ivwp" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg})scale(${S})">${list}</g></pattern>`;
     return { defs, paint };
 }
 /** The garden a token wears: ivy, `days` old. Bloom.sol, which joins the
  *  parts and writes what is here. */
 export function ivyGarden(b, w, h, image = "#srcImg", imageAttr = "") {
     const W = Math.round(w), H = Math.round(h), VH = td(H * V, W), mg = windMargin(W);
-    const sleep = b.sleep === undefined || b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
-    const days = b.days < 0 ? 0 : b.days > GROWN_DAYS ? GROWN_DAYS : Math.floor(b.days), live = sleep === 0;
+    const days = b.days < 0 ? 0 : b.days > GROWN_DAYS ? GROWN_DAYS : Math.floor(b.days);
     const f = {
         W, H, VH, S: fxDiv(W, V, 5), mg, pic: `<use href="${image}"${imageAttr}/>`,
         wide: `x="${-mg}" y="${-mg}" width="${W + 2 * mg}" height="${H + 2 * mg}"`,
@@ -393,16 +388,13 @@ export function ivyGarden(b, w, h, image = "#srcImg", imageAttr = "") {
         return "";
     const leaves = [];
     vines.forEach((vn, i) => leavesOf(b.seed, vn, i, td(grown100(vn, days), 100), days, VH, leaves));
-    const A = stemsPart(b.seed, days, vines, leaves, f), B = leavesPart(leaves, live, f);
-    let defs = A.defs + B.defs, paint = A.paint + B.paint;
-    if (live) {
-        const dy = sheetDrop(W, H);
-        defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb", W, H, b.seed);
-        /* The three sheets, one beneath the other (wind.ts). */
-        const map = `<g transform="translate(0 ${2 * dy})"><g filter="url(#ivwb)"><rect ${f.wide} fill="#808080"/>` +
-            (B.paint ? `<rect ${f.wide} fill="url(#ivwp)"/>` : "") + `</g></g>`;
-        paint = `<g filter="url(#ivwd)"><g style="will-change:transform">${A.paint}<g transform="translate(0 ${dy})">${B.paint}</g>${map}</g></g>`;
-    }
-    return `<g${sleep > 0 ? ` opacity="${fxDiv(300 - sleep, 300)}"` : ""}><defs>${defs}</defs>${paint}</g>`;
+    const A = stemsPart(b.seed, days, vines, leaves, f), B = leavesPart(leaves, f);
+    const dy = sheetDrop(W, H);
+    const defs = A.defs + B.defs + windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb", W, H, b.seed);
+    /* The three sheets, one beneath the other (wind.ts). */
+    const map = `<g transform="translate(0 ${2 * dy})"><g filter="url(#ivwb)"><rect ${f.wide} fill="#808080"/>` +
+        (B.paint ? `<rect ${f.wide} fill="url(#ivwp)"/>` : "") + `</g></g>`;
+    const paint = `<g filter="url(#ivwd)"><g style="will-change:transform">${A.paint}<g transform="translate(0 ${dy})">${B.paint}</g>${map}</g></g>`;
+    return `<g><defs>${defs}</defs>${paint}</g>`;
 }
 //# sourceMappingURL=ivyGarden.js.map

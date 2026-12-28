@@ -28,7 +28,7 @@ to the far end of their ranges over 50 more transfers, then hold.
 
 Past that point an owner can opt in to **bloom**. Ivy grows over the
 damage, a little every day, its leaves in the original artwork's own colours.
-A sale sends the garden into a thirty-day winter.
+A sale cuts it back by thirty days' growth, and it grows on from there.
 
 ## SVG filters only
 

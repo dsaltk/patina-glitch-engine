@@ -111,7 +111,7 @@ test("a sleeping garden folds in and wakes day by day", () => {
   assert.ok(Math.max(...scales(0)) > Math.max(...last), "awake it opens fully");
   /* Out-of-range sleep clamps to the pause rather than folding past it. */
   assert.equal(svg.bloomMarkupLegacy({ seed, days: 900, sleep: 99 }, W, H),
-    svg.bloomMarkupLegacy({ seed, days: 900, sleep: svg.BLOOM_PAUSE_DAYS }, W, H));
+    svg.bloomMarkupLegacy({ seed, days: 900, sleep: 30 }, W, H));
 });
 
 test("the petals are cut from the original, not painted", () => {
@@ -334,7 +334,7 @@ test("ivy: a stem lengthens a little every day, and never jumps", () => {
   }
 });
 
-test("ivy: the wind bends one still layer, and a sleeping ivy is still and fades", () => {
+test("ivy: the wind bends one still layer", () => {
   const awake = svg.ivyMarkup({ seed: core.tokenSeed(3), days: 600 }, W, H);
   /* One promoted layer: a promoted tile per group of leaves ran an Extreme
      token past the browser's tile memory and blocks of ivy went missing. */
@@ -353,9 +353,6 @@ test("ivy: the wind bends one still layer, and a sleeping ivy is still and fades
     assert.equal(`${v.length} ${dur} ${begin}`, `${runs[0][1].split(";").length} ${runs[0][2]} ${runs[0][3]}`);
     assert.equal(v[0], v.at(-1));
   }
-  const asleep = svg.ivyMarkup({ seed: core.tokenSeed(3), days: 600, sleep: 10 }, W, H);
-  assert.ok(!asleep.includes("<animate") && !asleep.includes("will-change"));
-  assert.ok(asleep.startsWith('<g opacity="'));
 });
 
 test("ivy: every leaf is in the wind's map, no two neighbours quite alike", () => {
@@ -395,8 +392,8 @@ test("ivyGarden: the same leaves and stems as the drawing it was tightened from"
 });
 
 test("ivyGarden: every reference is defined once, and every number is a number", () => {
-  for (const days of [0, 1, 3, 9, 40, 700, 3000]) for (const [id, sleep] of [[1, 0], [45, 12], [223, 0]]) {
-    const m = svg.ivyGarden({ seed: core.tokenSeed(id), days, sleep }, W, H);
+  for (const days of [0, 1, 3, 9, 40, 700, 3000]) for (const id of [1, 45, 223]) {
+    const m = svg.ivyGarden({ seed: core.tokenSeed(id), days }, W, H);
     assert.ok(!/NaN|undefined|Infinity/.test(m), `token ${id} day ${days}`);
     const ids = each(m, / id="([^"]+)"/g).map((x) => x[1]), have = new Set(ids);
     assert.equal(have.size, ids.length, "an id is defined twice");
@@ -419,7 +416,7 @@ test("ivyGarden: colour from the original only, in at most two of its pixels a l
   for (const [, x, y] of each(m, /<use href="#iz" x="-?(\d+)" y="-?(\d+)"/g)) assert.ok(x / 20 < W && y / 20 < H && x % 20 === 0 && y % 20 === 0);
 });
 
-test("ivyGarden: one still layer in the wind, every leaf in its map; asleep, still and faded", () => {
+test("ivyGarden: one still layer in the wind, every leaf in its map", () => {
   const st = { seed: core.tokenSeed(3), days: 600 }, awake = svg.ivyGarden(st, W, H);
   assert.equal((awake.match(/will-change/g) ?? []).length, 1);
   const wind = awake.match(/<filter id="ivwd"[^]*?<\/filter>/)[0];
@@ -427,15 +424,12 @@ test("ivyGarden: one still layer in the wind, every leaf in its map; asleep, sti
   const swings = each(awake.match(/<pattern id="ivwp"[^]*?<\/pattern>/)[0], /<use href="#(i\d+)" transform=/g).map((x) => x[1]);
   assert.equal(swings.length, awake.match(/<use href="#ik\d"/g).length);
   assert.ok(swings.filter((p, i) => i && p === swings[i - 1]).length * 20 < swings.length);
-  const asleep = svg.ivyGarden({ ...st, sleep: 10 }, W, H);
-  assert.ok(!asleep.includes("<animate") && !asleep.includes("will-change") && !asleep.includes('id="ivwp"'));
-  assert.ok(asleep.startsWith('<g opacity="0.97"'));
 });
 
 test("ivy: the garden is grown at three years and stays as it stands", () => {
   assert.equal(svg.BLOOM_GROWN_DAYS, 3 * 365);
-  for (const draw of [svg.ivyGarden, svg.ivyMarkup]) for (const sleep of [0, 9]) {
-    const at = (days) => draw({ seed: core.tokenSeed(12), days, sleep }, W, H);
+  for (const draw of [svg.ivyGarden, svg.ivyMarkup]) {
+    const at = (days) => draw({ seed: core.tokenSeed(12), days }, W, H);
     assert.notEqual(at(1094), at(1095));
     assert.equal(at(1096), at(1095));
     assert.equal(at(50000), at(1095));

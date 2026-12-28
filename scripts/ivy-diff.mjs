@@ -3,7 +3,7 @@
  *
  *   CHROME=<path> node scripts/ivy-diff.mjs            # prints, writes preview/ivy-diff-*.png
  *
- * Each case is one still: a token, an age, asleep or awake, and a moment of
+ * Each case is one still: a token, an age, and a moment of
  * the wind (the SVG clock is paused and set, so both sides hold the same one).
  * Prints the mean difference (of 255), the share of pixels off by more than
  * 24, and how long each took to first paint. Cases run side by side.
@@ -20,8 +20,8 @@ const { ivyMarkup, ivyGarden } = await import(join(ROOT, "dist/svg/index.js"));
 const { tokenSeed } = await import(join(ROOT, "dist/core/index.js"));
 const W = 360, H = 475, JOBS = Number(process.env.JOBS ?? 4);
 
-/* [token, days, sleep, seconds] */
-const CASES = [[1, 30, 0, 0], [12, 300, 0, 7.6], [12, 1500, 12, 0], [18, 1500, 0, 0], [18, 1500, 0, 22], [77, 900, 0, 13.5], [200, 3000, 0, 33.8], [333, 100, 5, 0]];
+/* [token, days, seconds] */
+const CASES = [[1, 30, 0], [12, 300, 7.6], [12, 1500, 0], [18, 1500, 0], [18, 1500, 22], [77, 900, 13.5], [200, 3000, 33.8], [333, 100, 0]];
 
 const doc = (img, g) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><image id="srcImg" href="${img}" width="${W}" height="${H}" style="image-rendering:pixelated" preserveAspectRatio="none"/></defs><use href="#srcImg"/>${g}</svg>`;
 
@@ -37,9 +37,9 @@ async function shot(svg, at) {
   await page.close();
   return { png, ms: Date.now() - t0, nodes };
 }
-async function run([id, days, sleep, at]) {
+async function run([id, days, at]) {
   const png = await sharp(join(ART, `patin${id}.png`)).flatten({ background: "#0a0a0f" }).resize(W, H).png({ palette: true, colours: 16, dither: 0 }).toBuffer();
-  const img = "data:image/png;base64," + png.toString("base64"), st = { seed: tokenSeed(id), days, sleep };
+  const img = "data:image/png;base64," + png.toString("base64"), st = { seed: tokenSeed(id), days };
   const a = await shot(doc(img, ivyMarkup(st, W, H)), at), b = await shot(doc(img, ivyGarden(st, W, H)), at);
   const [ra, rb] = await Promise.all([a, b].map((s) => sharp(s.png).removeAlpha().raw().toBuffer()));
   let sum = 0, off = 0;
@@ -52,8 +52,8 @@ async function run([id, days, sleep, at]) {
   }
   const strip = await sharp({ create: { width: W * 6, height: H * 2, channels: 3, background: "#000" } })
     .composite([{ input: a.png, left: 0, top: 0 }, { input: b.png, left: W * 2, top: 0 }, { input: await sharp(d, { raw: { width: W * 2, height: H * 2, channels: 3 } }).png().toBuffer(), left: W * 4, top: 0 }]).png().toBuffer();
-  await sharp(strip).toFile(join(ROOT, `preview/ivy-diff-${id}-${days}-${sleep}-${at}.png`));
-  console.log(`token ${id} day ${days} sleep ${sleep} at ${at}s: mean ${(sum / ra.length).toFixed(3)}, off ${(300 * off / ra.length).toFixed(3)}%, ${a.ms} -> ${b.ms} ms, nodes ${a.nodes} -> ${b.nodes}`);
+  await sharp(strip).toFile(join(ROOT, `preview/ivy-diff-${id}-${days}-${at}.png`));
+  console.log(`token ${id} day ${days} at ${at}s: mean ${(sum / ra.length).toFixed(3)}, off ${(300 * off / ra.length).toFixed(3)}%, ${a.ms} -> ${b.ms} ms, nodes ${a.nodes} -> ${b.nodes}`);
 }
 const queue = [...CASES];
 await Promise.all(Array.from({ length: JOBS }, async () => { while (queue.length) await run(queue.shift()); }));

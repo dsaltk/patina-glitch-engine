@@ -35,8 +35,8 @@ const tuning = await import(pathToFileURL(join(ROOT, "presets/tuning.mjs")).href
    this. */
 const L = await import(pathToFileURL(join(ROOT, "dist/svg/layers/index.js")).href);
 
-/* The garden's own constants go to IvyTables.sol, below; the pause is the
-   one number the token's clock shares with it. */
+/* The garden's own constants go to IvyTables.sol, below; what a
+   transfer takes off and where it is grown are what the token's clock shares. */
 const B = await import(pathToFileURL(join(ROOT, "dist/svg/bloom.js")).href);
 
 const KEYS = S.EFFECT_KEYS;
@@ -292,8 +292,8 @@ ${lit("GROWTH_MIN", T.GROWTH_MIN)}${lit("GROWTH_MAX", T.GROWTH_MAX)}    /// Tran
 ${lit("EDIT_CAP", T.EDIT_CAP)}    /// Edit rights one burned token gives.
     uint256 internal constant EDITS_PER_BURN = ${T.EDITS_PER_BURN};
 
-    /// Days a garden sleeps after a transfer (src/svg/bloom.ts).
-    uint256 internal constant BLOOM_PAUSE_DAYS = ${B.BLOOM_PAUSE_DAYS};
+    /// Days of growth a transfer takes off a garden (src/svg/bloom.ts).
+    uint256 internal constant BLOOM_LOSS_DAYS = ${B.BLOOM_LOSS_DAYS};
     /// Days of growing after which the garden is as it stays.
     uint256 internal constant BLOOM_GROWN_DAYS = ${B.BLOOM_GROWN_DAYS};
 
@@ -341,7 +341,7 @@ await writeFile(join(OUT_DIR, "Tables.sol"), sol);
 const I = await import(pathToFileURL(join(ROOT, "dist/svg/ivy.js")).href);
 const G = await import(pathToFileURL(join(ROOT, "dist/svg/ivyGarden.js")).href);
 const D = await import(pathToFileURL(join(ROOT, "dist/svg/wind.js")).href);
-const { sin, V, PAUSE } = await import(pathToFileURL(join(ROOT, "dist/svg/garden.js")).href);
+const { sin, V } = await import(pathToFileURL(join(ROOT, "dist/svg/garden.js")).href);
 
 const ints = (from, names) => names.map((n) => {
   if (!Number.isInteger(from[n])) throw new Error(`${n} is not an integer`);
@@ -366,7 +366,6 @@ pragma solidity ^0.8.24;
 /// and wind.ts, which say what each is and why. Blobs are big-endian int16.
 library IvyTables {
     int256 internal constant V = ${V};
-    int256 internal constant PAUSE = ${PAUSE};
 ${ints(I, ["PRIMARY", "BRANCHES", "TWIGS", "SEG", "RATE", "RATE_SPREAD", "CURV_STEP", "CURV_MAX", "EDGE", "TURN", "CLIMB", "CLIMB_ZONE",
   "PRIMARY_DAYS", "BRANCH_DELAY", "BRANCH_SPREAD", "ROOT_OUT", "VINE_W", "VINE_TAPER", "CURL", "CURL_LEN", "CURL_SHRINK", "CURL_TURN", "CURL_TIGHTEN",
   "TENDRIL_CHANCE", "TENDRIL_MIN", "TENDRIL_SPREAD", "TENDRIL_DAYS", "TENDRIL_W", "TENDRIL_INK",

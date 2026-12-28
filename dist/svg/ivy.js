@@ -31,7 +31,7 @@
  *
  * The plant is always stirring, each leaf on its stalk and the branches
  * under them, with a breeze now and then: still pictures bent by a filter
- * (wind.ts). A sleeping garden is still.
+ * (wind.ts).
  *
  * Integer arithmetic throughout. What a token shows, and what patina-contracts
  * mirrors, is this plant as ivyGarden.ts writes it; `ivyMarkup` below is the
@@ -39,7 +39,7 @@
  * prototypes.
  */
 import { fxDiv } from "./fmt.js";
-import { V, PAUSE, td, sin, lehmer, tone, PALE } from "./garden.js";
+import { V, td, sin, lehmer, tone, PALE } from "./garden.js";
 import { undergrowth, plots, umbelMarkup, UMBEL_CHANCE, UMBEL_ZONE, MATURE } from "./ivyProto.js";
 import { leafMaps, sheetDrop, mapFilter, windCell, windFilter, windMargin, grassWindStyle } from "./wind.js";
 export const cos = (d) => sin(d + 90);
@@ -490,13 +490,10 @@ export function plantVines(seed, VH) {
 }
 export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
     const W = Math.round(w), H = Math.round(h);
-    const sleep = b.sleep === undefined || b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
     const days = b.days < 0 ? 0 : b.days > GROWN_DAYS ? GROWN_DAYS : Math.floor(b.days);
     const VH = td(H * V, W);
     const S = fxDiv(W, V, 5);
     const pr = b.proto ?? {};
-    /* A sleeping garden is still; an awake one moves in the wind. */
-    const live = sleep === 0;
     const umbels = [];
     /* The look (IvyProto.look): how heavy the ink is, in percent; whether
        the leaves carry an outline at all; whether they cast a soft shadow.
@@ -550,7 +547,7 @@ export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
     let ink = "";
     const leavesP = new Map();
     const cellBox = new Map();
-    const maps = live ? leafMaps() : null;
+    const maps = leafMaps();
     for (let i = 0; i < vines.length; i++) {
         const vn = vines[i], gl = lehmer(b.seed * 3301 + i * 577 + 5);
         const sg = grown(vn, days), s100 = grown100(vn, days);
@@ -664,8 +661,7 @@ export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
             };
             /* Grouped by cell and by side of the vine (see the patterns). */
             const cell = windCell(x, y, V, VH) * 2 + ((k >> 1) % 2);
-            if (maps)
-                maps.add(cell, v, tf, a, x, td((Lv.tip - Lv.base) * sc, REF), Lv.base, Lv.tip, w1, w2);
+            maps.add(cell, v, tf, a, x, td((Lv.tip - Lv.base) * sc, REF), Lv.base, Lv.tip, w1, w2);
             /* What the leaf can cover: its tip's reach, plus its outline. */
             const reachL = td((Lv.tip + 24) * full, REF) + 8 + (shade ? SHADE_PAD : 0);
             const bb = cellBox.get(cell);
@@ -715,7 +711,7 @@ export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
         ground += p.paint;
     }
     if (pr.undergrowth) {
-        const g = undergrowth(b.seed, days, W, H, image, imageAttr, live);
+        const g = undergrowth(b.seed, days, W, H, image, imageAttr, true);
         defs += g.defs;
         ground += g.paint;
     }
@@ -766,17 +762,17 @@ export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
             foliage += `<rect ${box} fill="url(#ivp${cell})"/>`;
         }
     }
-    if (live && pr.undergrowth)
+    if (pr.undergrowth)
         defs += `<style>${grassWindStyle(W)}</style>`;
     if (um) {
         defs += um.defs;
         foliage += um.paint;
     }
-    /* Awake, the whole plant is one promoted layer, rasterised once, and the
+    /* The whole plant is one promoted layer, rasterised once, and the
        wind bends that picture. The layer is four sheets, one beneath the
        other: the stems, on the frame; and off it the leaves, and the map
        of how each leaf turns (wind.ts). */
-    if (live && (paint || foliage)) {
+    if (paint || foliage) {
         const m = maps.done(), drop = sheetDrop(W, H);
         defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb", W, H, b.seed) + m.defs;
         for (let v = 0; v < LEAF_VARS; v++)
@@ -811,6 +807,6 @@ export function ivyMarkup(b, w, h, image = "#srcImg", imageAttr = "") {
         defs += sh("ivsh", true, crisp ? ".5" : ".7", crisp) + (look === 3 ? sh("ivso", false, ".55", false) : "");
     }
     defs += masks + vineTone("ivS", W, H) + (inst["V1"] ? vineTone("ivS1", W, H, 0, 1) : "") + (inst["V2"] ? vineTone("ivS2", W, H, 0, 2) : "");
-    return `<g${sleep > 0 ? ` opacity="${fxDiv(300 - sleep, 300)}"` : ""}><defs>${defs}</defs>${paint}</g>`;
+    return `<g><defs>${defs}</defs>${paint}</g>`;
 }
 //# sourceMappingURL=ivy.js.map
