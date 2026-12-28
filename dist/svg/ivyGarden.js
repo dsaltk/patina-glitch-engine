@@ -16,9 +16,13 @@
  *  leaves    one matrix each, of integers: a leaf's space is a hundred of the
  *            drawings' units, so a coefficient is the leaf's size in units of
  *            V times a cosine.
- *  maps      one list of leaves for both, each leaf carrying its two colours;
- *            a custom property picks which one a map shows. Custom properties
- *            inherit into <use>, selectors from outside do not reach there.
+ *  map       one more drawing of each leaf, in the colour of its movement.
+ *
+ * And as few ELEMENTS as it takes, which is what opening it costs: a browser
+ * builds a <use> out as a copy of everything it points at, and its time grows
+ * faster than the count (28 Dec, in Chrome: 4.2 s for a grown garden of
+ * ~100,000 elements). So what a leaf uses is a path, not a group of a <use> of
+ * a path, even where that writes a blade's outline out five times.
  *
  * `ivyMarkup` stays as the reference this is compared against
  * (scripts/ivy-diff.mjs) and as the home of the prototypes. The plant itself,
@@ -28,8 +32,8 @@
  */
 import { fxDiv } from "./fmt.js";
 import { V, PAUSE, td, sin, lehmer } from "./garden.js";
-import { cos, plantVines, reach, grown100, mix, leafSize, vineTone, IVY_LEAVES, MAX_SEG, SEG, ROOT_OUT, VINE_W, VINE_TAPER, CURL, CURL_LEN, CURL_SHRINK, CURL_TURN, CURL_TIGHTEN, TENDRIL_CHANCE, TENDRIL_MIN, TENDRIL_SPREAD, TENDRIL_DAYS, TENDRIL_W, TENDRIL_INK, LEAF_VARS, REF, LEAF, LEAF_DAYS, GREENER, INK, SHADOW_TONE, SHADE_PAD, STEM_INK, STEM_DROP, STALK_INK, RIM, OUT_W, WIND_PAD, } from "./ivy.js";
-import { windCell, windFilter, mapFilter, windMargin, sheetDrop, JITTER, GIVE, GIVE_SPREAD, LEVELS, DIR, FULL, LEAF_GO, RANGE, EDGE_ON, } from "./wind.js";
+import { cos, plantVines, reach, grown100, mix, leafSize, vineTone, IVY_LEAVES, GROWN_DAYS, TWO_TONE, MAX_SEG, SEG, ROOT_OUT, VINE_W, VINE_TAPER, CURL, CURL_LEN, CURL_SHRINK, CURL_TURN, CURL_TIGHTEN, TENDRIL_CHANCE, TENDRIL_MIN, TENDRIL_SPREAD, TENDRIL_DAYS, TENDRIL_W, TENDRIL_INK, LEAF_VARS, REF, LEAF, LEAF_DAYS, GREENER, INK, SHADOW_TONE, SHADE_PAD, STEM_INK, STEM_DROP, STALK_INK, RIM, OUT_W, WIND_PAD, } from "./ivy.js";
+import { windCell, windFilter, mapFilter, windMargin, sheetDrop, LEVELS, BEATS, DIR, leafSway, swayColour, } from "./wind.js";
 /** The light-and-depth look's ink weight, percent. */
 export const INK_K = 65;
 /** Image pixels are magnified this much inside a leaf's space, so the whole
@@ -92,26 +96,25 @@ export const LEAF_DEFS = (() => {
     let d = `<style>`;
     for (let v = 0; v < LEAF_VARS; v++)
         d += `.c${v}i{clip-path:url(#ic${v})}.m${v}i{mask:url(#im${v})}`;
-    d += `.iw use:first-child{display:var(--a)}.iw use:last-child{display:var(--b)}</style>`;
+    d += `</style>`;
     for (let v = 0; v < LEAF_VARS; v++) {
         const L = LEAF_ART[v], ow = td(OUT_W[v] * INK_K, 100);
-        d += `<path id="ib${v}" d="${L.blade}"/>` +
-            `<g id="ik${v}" transform="scale(.0001)translate(${td(ow * 200, 300)} ${td(ow * 9, 10)})" fill="${INK}" stroke="${INK}" stroke-width="${2 * ow}" stroke-linejoin="round"><use href="#ib${v}"/></g>` +
-            `<g id="ir${v}" ${S} fill="none" stroke="${INK}" stroke-width="${td(RIM * INK_K, 100)}" stroke-linejoin="round"><use href="#ib${v}"/><path d="${L.veins}" fill="${INK}" fill-opacity=".72" stroke="none"/></g>` +
-            `<clipPath id="ic${v}"><use href="#ib${v}" ${S}/></clipPath>` +
+        d += `<path id="ik${v}" transform="scale(.0001)translate(${td(ow * 200, 300)} ${td(ow * 9, 10)})" d="${L.blade}" fill="${INK}" stroke="${INK}" stroke-width="${2 * ow}" stroke-linejoin="round"/>` +
+            `<g id="ir${v}" ${S} fill="none" stroke="${INK}" stroke-width="${td(RIM * INK_K, 100)}" stroke-linejoin="round"><path d="${L.blade}"/><path d="${L.veins}" fill="${INK}" fill-opacity=".72" stroke="none"/></g>` +
+            `<clipPath id="ic${v}"><path d="${L.blade}" ${S}/></clipPath>` +
             `<linearGradient id="ig${v}" gradientUnits="userSpaceOnUse" x1="${h(L.base)}" y1="0" x2="${h(L.tip)}" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>` +
             `<mask id="im${v}" maskUnits="userSpaceOnUse" ${BOX}><rect ${BOX} fill="url(#ig${v})"/></mask>`;
     }
     return d;
 })();
-/** What the wind's maps need of each drawing: the axis a leaf's colour runs
+/** What the wind's map needs of each drawing: the axis a leaf's colour runs
  *  along, and the blade with room to swing. */
 export const MAP_DEFS = (() => {
     let d = "";
     for (let v = 0; v < LEAF_VARS; v++) {
         const L = LEAF_ART[v];
         d += `<linearGradient id="ia${v}" gradientUnits="userSpaceOnUse" x1="${L.base * 100}" y1="0" x2="${L.tip * 100}" y2="0"/>` +
-            `<g id="ie${v}" transform="scale(.0001)" stroke-width="${WIND_PAD * 100}" stroke-linejoin="round"><use href="#ib${v}"/></g>`;
+            `<path id="ie${v}" transform="scale(.0001)" d="${L.blade}" stroke-width="${WIND_PAD * 100}" stroke-linejoin="round"/>`;
     }
     return d;
 })();
@@ -227,12 +230,12 @@ function stalkPath(p) {
     const X = (x, y) => td(p.sc * (x * c - p.flip * y * s), 100000), Y = (x, y) => td(p.sc * (x * s + p.flip * y * c), 100000);
     return `M${nums(p.x, p.y)}q${nums(X(cx, cy), Y(cx, cy), X(ex, 0), Y(ex, 0))}`;
 }
-/** Where it stands, as the attribute every list of leaves opens with. */
-function put(p) {
+/** Where it stands, as an attribute. */
+function place(p) {
     const c = td(p.sc * cos(p.a), 1000), s = td(p.sc * sin(p.a), 1000);
-    return `<g transform="matrix(${nums(c, s, -p.flip * s, p.flip * c, p.x, p.y)})">`;
+    return `transform="matrix(${nums(c, s, -p.flip * s, p.flip * c, p.x, p.y)})"`;
 }
-/** The leaf: outline, two colours of the picture, rim. */
+/** The leaf: outline, one or two colours of the picture, rim. */
 function leafEl(p, W, H, VH) {
     const L = LEAF_ART[p.v];
     /* The picture's pixel under a point of its axis, full grown. */
@@ -244,52 +247,28 @@ function leafEl(p, W, H, VH) {
         const u = td(x * W + SPECK_X, V), v = td(y * W + SPECK_Y, V);
         return `<use href="#iz" x="${-ZOOM * (u < W ? u : W - 1)}" y="${-ZOOM * (v < H ? v : H - 1)}"/>`;
     };
-    return put(p) + `<use href="#ik${p.v}"/><g class="c${p.v}i">${at(L.base + td(L.half - L.base, 3))}<g class="m${p.v}i">${at(td(L.tip * 85, 100))}</g></g><use href="#ir${p.v}"/></g>`;
+    return `<g ${place(p)}><use href="#ik${p.v}"/><g class="c${p.v}i">${at(L.base + td(L.half - L.base, 3))}${p.full < TWO_TONE ? "" : `<g class="m${p.v}i">${at(td(L.tip * 85, 100))}</g>`}</g><use href="#ir${p.v}"/></g>`;
 }
-/** How a leaf's tip goes in the wind (see `leafMaps` in wind.ts): the
- *  direction, and the steps it takes with the air of each moment. */
-function sway(p) {
-    const L = LEAF_ART[p.v];
-    let d = (p.a + 90) % 360;
-    if (sin(d + 90) < 0)
-        d = (d + 180) % 360;
-    const face = EDGE_ON + td((100 - EDGE_ON) * sin(d + 90), 1000);
-    const go = td(td(td((L.tip - L.base) * p.sc, REF) * (GIVE + p.w1 % GIVE_SPREAD), 100) * face, 100);
-    const q = 10 + td(70 * p.x, V) + p.w2 % (2 * JITTER + 1) - JITTER;
-    const step = (k) => {
-        const n = go * k * LEVELS, m = FULL * 1000;
-        const l = n < 0 ? -td(-2 * n + m, 2 * m) : td(2 * n + m, 2 * m);
-        return l > LEVELS ? LEVELS : l < -LEVELS ? -LEVELS : l;
-    };
-    return { dir: td(d + td(DIR, 2), DIR) % (360 / DIR), lv: [step(sin(q + 90)), step(sin(q))] };
-}
-/** The colours the maps' leaves take, numbered as they are first used. A
- *  step back in one direction is a step forward in the opposite one. */
+/** The colours the map's leaves take, numbered as they are first used. */
 function swayInks() {
     const ids = new Map();
     let defs = "";
     return {
         defs: () => defs,
-        use(v, dir, lv) {
-            const turns = 360 / DIR;
-            if (lv < 0) {
-                lv = -lv;
-                dir = (dir + turns / 2) % turns;
-            }
+        use(v, dir, lv, beat) {
             if (lv === 0)
                 dir = 0;
-            const key = (v * turns + dir) * (LEVELS + 1) + lv;
+            const key = ((v * (360 / DIR) + dir) * (LEVELS + 1) + lv) * BEATS + beat;
             let id = ids.get(key);
             if (id === undefined) {
                 id = ids.size;
                 ids.set(key, id);
-                const ch = (n) => 128 - td(127 * LEAF_GO * lv * n, RANGE * LEVELS * 1000);
                 const f = lv === 0 ? "#808080" : `url(#j${id})`;
                 if (lv)
-                    defs += `<linearGradient id="j${id}" href="#ia${v}"><stop stop-color="#808080"/><stop offset="1" stop-color="rgb(${ch(cos(dir * DIR))},${ch(sin(dir * DIR))},128)"/></linearGradient>`;
+                    defs += `<linearGradient id="j${id}" href="#ia${v}"><stop stop-color="#808080"/><stop offset="1" stop-color="${swayColour(dir, lv, beat)}"/></linearGradient>`;
                 defs += `<use id="i${id}" href="#ie${v}" fill="${f}" stroke="${f}"/>`;
             }
-            return `<use href="#i${id}"/>`;
+            return id;
         },
     };
 }
@@ -348,15 +327,15 @@ function stemsPart(seed, days, vines, leaves, f) {
     return { defs: paths + masks + tones, paint: `<g mask="url(#ivmI)"><rect ${wide} fill="${INK}"/></g>${paint}` };
 }
 /** The leaves, cell by cell in the order the cells are first met, each cell
- *  a pattern in one rect (why: ivy.ts), and awake, the wind's two maps of
- *  them. IvyLeaves.sol. */
+ *  a pattern in one rect (why: ivy.ts), and awake, the wind's map of them.
+ * IvyLeaves.sol. */
 function leavesPart(leaves, live, f) {
     if (!leaves.length)
         return { defs: "", paint: "" };
     const { W, H, VH, S, mg, wide } = f;
     let paint = "", list = "";
     let defs = LEAF_DEFS +
-        `<g id="iz" transform="translate(-10 -10)scale(${ZOOM})">${f.pic}</g>` +
+        `<use id="iz" transform="translate(-10 -10)scale(${ZOOM})"${f.pic.slice(4)}` +
         `<filter id="ivsh" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">` +
         `<feGaussianBlur in="SourceAlpha" stdDeviation="${fxDiv(W * 12, 7190, 2)}"/><feOffset dx="${fxDiv(W * 8, 7190, 2)}" dy="${fxDiv(W * 14, 7190, 2)}" result="s"/>` +
         `<feFlood flood-color="${SHADOW_TONE}" flood-opacity=".5"/><feComposite in2="s" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
@@ -385,8 +364,8 @@ function leavesPart(leaves, live, f) {
                 y1 = p.y + r;
             body += leafEl(p, W, H, VH);
             if (live) {
-                const { dir, lv } = sway(p);
-                list += put(p) + inks.use(p.v, dir, lv[0]) + inks.use(p.v, dir, lv[1]) + `</g>`;
+                const L = LEAF_ART[p.v], { dir, lv, beat } = leafSway(p.a, p.x, td((L.tip - L.base) * p.sc, REF), p.w1, p.w2);
+                list += `<use href="#i${inks.use(p.v, dir, lv, beat)}" ${place(p)}/>`;
             }
         }
         const X = fl(x0), Y = fl(y0), box = `x="${X}" y="${Y}" width="${-fl(-x1) - X}" height="${-fl(-y1) - Y}"`;
@@ -394,9 +373,8 @@ function leavesPart(leaves, live, f) {
         paint += `<rect ${box} fill="url(#ivp${cell})"/>`;
     }
     if (live) {
-        defs += MAP_DEFS + inks.defs() + `<g id="iw" class="iw">${list}</g>`;
-        for (let i = 0; i < 2; i++)
-            defs += `<pattern id="ivwp${i}" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg})scale(${S})" style="${i ? "--a:none;--b:inline" : "--a:inline;--b:none"}"><use href="#iw"/></g></pattern>`;
+        defs += MAP_DEFS + inks.defs();
+        defs += `<pattern id="ivwp" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg})scale(${S})">${list}</g></pattern>`;
     }
     return { defs, paint };
 }
@@ -405,7 +383,7 @@ function leavesPart(leaves, live, f) {
 export function ivyGarden(b, w, h, image = "#srcImg", imageAttr = "") {
     const W = Math.round(w), H = Math.round(h), VH = td(H * V, W), mg = windMargin(W);
     const sleep = b.sleep === undefined || b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
-    const days = b.days < 0 ? 0 : Math.floor(b.days), live = sleep === 0;
+    const days = b.days < 0 ? 0 : b.days > GROWN_DAYS ? GROWN_DAYS : Math.floor(b.days), live = sleep === 0;
     const f = {
         W, H, VH, S: fxDiv(W, V, 5), mg, pic: `<use href="${image}"${imageAttr}/>`,
         wide: `x="${-mg}" y="${-mg}" width="${W + 2 * mg}" height="${H + 2 * mg}"`,
@@ -419,11 +397,11 @@ export function ivyGarden(b, w, h, image = "#srcImg", imageAttr = "") {
     let defs = A.defs + B.defs, paint = A.paint + B.paint;
     if (live) {
         const dy = sheetDrop(W, H);
-        defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb0", W, H, b.seed, 0) + mapFilter("ivwb1", W, H, b.seed, 1);
-        /* The four sheets, one beneath the other (wind.ts). */
-        const map = (i) => `<g transform="translate(0 ${(i + 2) * dy})"><g filter="url(#ivwb${i})"><rect ${f.wide} fill="#808080"/>` +
-            (B.paint ? `<rect ${f.wide} fill="url(#ivwp${i})"/>` : "") + `</g></g>`;
-        paint = `<g filter="url(#ivwd)"><g style="will-change:transform">${A.paint}<g transform="translate(0 ${dy})">${B.paint}</g>${map(0)}${map(1)}</g></g>`;
+        defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb", W, H, b.seed);
+        /* The three sheets, one beneath the other (wind.ts). */
+        const map = `<g transform="translate(0 ${2 * dy})"><g filter="url(#ivwb)"><rect ${f.wide} fill="#808080"/>` +
+            (B.paint ? `<rect ${f.wide} fill="url(#ivwp)"/>` : "") + `</g></g>`;
+        paint = `<g filter="url(#ivwd)"><g style="will-change:transform">${A.paint}<g transform="translate(0 ${dy})">${B.paint}</g>${map}</g></g>`;
     }
     return `<g${sleep > 0 ? ` opacity="${fxDiv(300 - sleep, 300)}"` : ""}><defs>${defs}</defs>${paint}</g>`;
 }

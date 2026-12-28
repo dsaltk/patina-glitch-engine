@@ -290,8 +290,8 @@ function compose(opts) {
        Deterministic from the enabled set, so the contract computes the same
        tier without a second pass. */
     const srcTLite = chainParts.length >= 2;
-    /* A kaleidoscope's reflection is the picture turned through 180° and covers
-       the whole frame, so the picture beneath it is never seen: not in the base
+    /* A kaleidoscope draws all four quarters of the frame itself, so it covers
+       the whole of it, so the picture beneath it is never seen: not in the base
        stack, and not in #srcT, where the reflection is laid over it too. Each
        was a whole evaluation of the treatment chain that nothing displayed —
        PTN-0028 at 80 stalled 5.2 s on every redraw with it, 1.4 s without, and

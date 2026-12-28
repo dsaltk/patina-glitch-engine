@@ -21,7 +21,7 @@
  * This is the second animated filter allowed past "never animate a filter"
  * (../CLAUDE.md), on the same terms as Liquid Flow's: its only input is a
  * still, promoted layer, and nothing of the glitch is upstream of it. It is
- * some eighteen full-frame passes and four frames of layer (11 Mpx at 2x):
+ * some fourteen full-frame passes and three frames of layer (8 Mpx at 2x):
  * alone, 120 fps on an M1 Pro at 2x with token 12's 900 days of ivy, and an
  * Extreme token runs as fast with it as without.
  */
@@ -80,21 +80,28 @@ function air(t) {
  *
  * Every leaf turns on the end of its own stalk, on its own beat, and still costs
  * nothing of its own: where it goes is PAINTED. Beside the ivy, on the same
- * still raster, lie two maps of it in which each leaf is a gradient — no
+ * still raster, lies a map of it in which each leaf is a gradient — no
  * movement at its base, the most at its tip, square to its axis — and the
- * filter displaces the ivy by them. A map cannot be played at a leaf's own
- * time, but two can be mixed: the first follows the air as it is now and the
- * second as it was LAG ago, and a leaf that takes cos(p) of one and sin(p)
- * of the other swings somewhere between the two. So p is where the leaf
- * stands across the frame, give or take JITTER, and with a strength of its
- * own no two leaves do quite the same thing, while neighbours do nearly. */
+ * filter displaces the ivy by it. A map cannot be played at a leaf's own
+ * time, but its channels can be mixed: across, red follows the air as it is
+ * now and blue as it was LAG ago, and a leaf that has cos(p) of one and
+ * sin(p) of the other swings somewhere between the two. So p is where the
+ * leaf stands across the frame, give or take JITTER, and with a strength of
+ * its own no two leaves do quite the same thing, while neighbours do nearly.
+ * Green is up and down, for all leaves with the air as it is.
+ *
+ * It was two maps, one per moment, until 28 Dec: every leaf drawn four times
+ * more only to say how it moves. A grown garden then took 4 s to open. */
 export const JITTER = 32;
 /** The leaf's own strength, percent: least, and the spread above it. */
 export const GIVE = 65;
 export const GIVE_SPREAD = 71;
-/** Colours in the maps: LEVELS steps of strength, in directions DIR degrees
- *  apart; and the tip's reach, units of V, at the last step. */
-export const LEVELS = 10;
+/** Colours in the map: LEVELS steps of strength, BEATS of p, each BEAT
+ *  degrees, in directions DIR degrees apart; and the tip's reach, units of V,
+ *  at the last step of strength. */
+export const LEVELS = 5;
+export const BEATS = 5;
+export const BEAT = 27;
 export const DIR = 15;
 export const FULL = 700;
 /** How far the last step moves a tip when the air stands at 1000, in
@@ -105,61 +112,53 @@ export const RANGE = 42;
 /** Which way a leaf goes is downwind, whichever way it points; one that
  *  points along the wind has little to catch it and goes this much, %. */
 export const EDGE_ON = 45;
-/** The two maps, built leaf by leaf in the order the leaves are painted. */
+/** How a leaf goes: the direction, the step of strength and the beat, from
+ *  its heading, where it stands across the frame, its tip's reach (units of
+ *  V) and two draws. */
+export function leafSway(a, x, reach, r1, r2) {
+    /* Square to the leaf, on the side the wind blows to. */
+    let d = (a + 90) % 360;
+    if (sin(d + 90) < 0)
+        d = (d + 180) % 360;
+    const face = EDGE_ON + td((100 - EDGE_ON) * sin(d + 90), 1000);
+    const go = td(td(reach * (GIVE + r1 % GIVE_SPREAD), 100) * face, 100);
+    const lv = clamp(td(2 * go * LEVELS + FULL, 2 * FULL), LEVELS + 1);
+    /* p runs from 10 - JITTER at the left edge to 80 + JITTER at the right. */
+    const beat = clamp(td(td(70 * x, V) + r2 % (2 * JITTER + 1), BEAT), BEATS);
+    return { dir: td(d + td(DIR, 2), DIR) % (360 / DIR), lv, beat: lv === 0 ? 0 : beat };
+}
+/** The colour of its tip. The filter samples from where the map says, so what
+ *  is meant to go right is painted as left. */
+export function swayColour(dir, lv, beat) {
+    const p = 10 - JITTER + BEAT * beat + td(BEAT, 2), go = 127 * LEAF_GO * lv, full = RANGE * LEVELS;
+    const cx = sin(dir * DIR + 90), k = full * 1000000;
+    return `rgb(${128 - td(go * cx * sin(p + 90), k)},${128 - td(go * sin(dir * DIR), full * 1000)},${128 - td(go * cx * sin(p), k)})`;
+}
+/** The map, built leaf by leaf in the order the leaves are painted (ivy.ts;
+ *  a token's is in ivyGarden.ts). */
 export function leafMaps() {
     const used = new Map();
     const cells = new Map();
-    /* The colour of a tip that goes `lv` steps in direction `dir`. The filter
-       samples from where the map says, so what is meant to go right is
-       painted as left. */
-    const grad = (lv, dir, base, tip, v) => {
-        if (lv === 0)
-            return "#808080";
-        const id = `ivw${v}_${dir}_${lv + LEVELS}`;
-        if (!used.has(id)) {
-            const ch = (n) => 128 - td(127 * LEAF_GO * lv * n, RANGE * LEVELS * 1000);
-            used.set(id, `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${base}" y1="0" x2="${tip}" y2="0"><stop stop-color="#808080"/><stop offset="1" stop-color="rgb(${ch(sin(dir * DIR + 90))},${ch(sin(dir * DIR))},128)"/></linearGradient>`);
-        }
-        return `url(#${id})`;
-    };
     return {
-        /** A leaf: its cell, drawing, transform, heading, where it stands
-         *  across the frame, its tip's reach (units of V), where on its axis
-         *  the blade begins and ends, and two draws. */
+        /** A leaf: its cell, drawing, transform, and what `leafSway` takes; base
+         *  and tip are where on its axis the blade begins and ends. */
         add(cell, v, tf, a, x, reach, base, tip, r1, r2) {
-            /* Square to the leaf, on the side the wind blows to. */
-            let d = (a + 90) % 360;
-            if (sin(d + 90) < 0)
-                d = (d + 180) % 360;
-            const face = EDGE_ON + td((100 - EDGE_ON) * sin(d + 90), 1000);
-            const go = td(td(reach * (GIVE + r1 % GIVE_SPREAD), 100) * face, 100);
-            const p = 10 + td(70 * x, V) + r2 % (2 * JITTER + 1) - JITTER;
-            const dir = td(d + td(DIR, 2), DIR) % (360 / DIR);
-            const lv = (k) => {
-                const n = go * k * LEVELS, m = FULL * 1000;
-                const q = n < 0 ? -td(-2 * n + m, 2 * m) : td(2 * n + m, 2 * m);
-                return q > LEVELS ? LEVELS : q < -LEVELS ? -LEVELS : q;
-            };
-            const c = cells.get(cell) ?? ["", ""];
-            [lv(sin(p + 90)), lv(sin(p))].forEach((l, i) => {
-                const f = grad(l, dir, base, tip, v);
-                c[i] += `<use href="#ivb${v}" transform="${tf}" fill="${f}" stroke="${f}"/>`;
-            });
-            cells.set(cell, c);
-        },
-        done() {
-            const body = ["", ""];
-            for (const c of cells.values()) {
-                body[0] += c[0];
-                body[1] += c[1];
+            const { dir, lv, beat } = leafSway(a, x, reach, r1, r2);
+            let f = "#808080";
+            if (lv) {
+                const id = `ivw${v}_${dir}_${lv}_${beat}`;
+                f = `url(#${id})`;
+                if (!used.has(id))
+                    used.set(id, `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${base}" y1="0" x2="${tip}" y2="0"><stop stop-color="#808080"/><stop offset="1" stop-color="${swayColour(dir, lv, beat)}"/></linearGradient>`);
             }
-            return { defs: [...used.values()].join(""), body };
+            cells.set(cell, (cells.get(cell) ?? "") + `<use href="#ivb${v}" transform="${tf}" fill="${f}" stroke="${f}"/>`);
         },
+        done() { return { defs: [...used.values()].join(""), body: [...cells.values()].join("") }; },
     };
 }
 /* ── the branches ──────────────────────────────────────────────────────────
  *
- * Laid into the same two maps, a smooth noise in each: so the plant bends as
+ * Laid into the same map, a smooth noise in each channel: so the plant bends as
  * one, leaves with their stems, each stretch of branch swinging its own way
  * and its neighbour a little after. */
 /** Waves of the noise across the frame's width: each some six leaves long,
@@ -181,29 +180,29 @@ export const DRAG = 3;
  *  gust can pull in. */
 export const windMargin = (w) => td(w * 20, 1000) + 1;
 /** The sheets of the raster lie this far apart, one beneath the other: the
- *  stems, on the frame itself; the leaves; and the leaves' two maps. Leaves
+ *  stems, on the frame itself; the leaves; and the leaves' map. Leaves
  *  and stems are apart because a leaf swinging across a stem drew the stem
  *  along with it and kinked it. */
 export const sheetDrop = (w, h) => h + 2 * windMargin(w) + 8;
-/** The branches' noise: four fields of one turbulence, two for the air as it
- *  is (across, up and down) and two for the air as it was. */
+/** The branches' noise: three fields of one turbulence, across for the air as
+ *  it is and as it was, and up and down for the air as it is. */
 const boughs = (w, seed, box) => `<feTurbulence type="fractalNoise" baseFrequency="${fxDiv(WAVES, w, 5)}" numOctaves="1" seed="${seed % 997}"${box}/>`;
-/** What finishes a map (0: the air as it is, 1: as it was), once, in its
- *  raster: the leaves' edges softened, because where one leaf's map met the
- *  next cut sharp the leaf beneath broke there in a gust; and the branches'
- *  noise laid over, so a leaf goes where its stem goes. */
-export function mapFilter(id, w, h, seed, late) {
+/** What finishes the map, once, in its raster: the leaves' edges softened,
+ *  because where one leaf's map met the next cut sharp the leaf beneath broke
+ *  there in a gust; and the branches' noise laid over, so a leaf goes where
+ *  its stem goes. */
+export function mapFilter(id, w, h, seed) {
     const mg = windMargin(w), g = fxDiv(BOUGH, 100, 2), gl = fxDiv(BOUGH * LIFT, 10000, 3);
     const mx = fxDiv(100 - BOUGH, 200, 3), my = fxDiv(10000 - BOUGH * LIFT, 20000, 3);
     return `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-mg}" y="${-mg}" width="${w + 2 * mg}" height="${h + 2 * mg}" color-interpolation-filters="sRGB">` +
         `<feGaussianBlur stdDeviation="${fxDiv(w * 16, 7190, 2)}" edgeMode="duplicate" result="l"/>` + boughs(w, seed, "") +
         /* Opaque, or the noise's colour arrives premultiplied. */
-        `<feColorMatrix type="matrix" values="${late ? `0 0 ${g} 0 ${mx} ${gl} 0 0` : `${g} 0 0 0 ${mx} 0 ${gl} 0`} 0 ${my} 0 0 0 0 .5 0 0 0 0 1"/>` +
+        `<feColorMatrix type="matrix" values="${g} 0 0 0 ${mx} 0 ${gl} 0 0 ${my} 0 0 ${g} 0 ${mx} 0 0 0 0 1"/>` +
         `<feComposite in2="l" operator="arithmetic" k2="1" k3="1" k4="-.502"/></filter>`;
 }
-/** The wind. The leaves' maps are brought up over the frame, each turned up
- *  or down by the air of its moment, and added; the leaves are displaced by
- *  the sum, and the stems by the branches' noise alone, mixed the same way.
+/** The wind. The leaves' map is brought up over the frame, its channels turned
+ *  up or down by the air of their moment and added; the leaves are displaced
+ *  by the sum, and the stems by the branches' noise alone, mixed the same way.
  *  Everything is displaced once: three displacements in a row did the same,
  *  and as each samples the nearest device pixel the edges came out ragged. */
 export function windFilter(id, w, h, seed) {
@@ -215,20 +214,15 @@ export function windFilter(id, w, h, seed) {
             v += `;${f(t)}`;
         return `<animate attributeName="${at}" values="${v}" dur="${fxDiv(CYCLE, 100, 1)}s" begin="0.05s" repeatCount="indefinite"/>`;
     };
-    /* The scale follows the breeze, and the maps are turned up against it, so
+    /* The scale follows the breeze, and the map is turned up against it, so
        the small stir has all 256 steps of a colour to move in, not 60. */
     const span = (t) => 620 + breeze(t % CYCLE);
-    const turn = (late) => run("values", (t) => {
-        const a = air(t - late), m = span(t), k = fxDiv(a, m, 3);
-        const mid = fxDiv(m - a, 2 * m, 3), midX = fxDiv(RANGE * (m - a) - DRAG * a, 2 * RANGE * m, 3);
-        return `${k} 0 0 0 ${midX} 0 ${k} 0 0 ${mid} 0 0 0 0 0 0 0 0 0 1`;
-    });
     /* The same sum, straight from the noise. */
     const bend = run("values", (t) => {
         const a = air(t), b = air(t - LAG), m = span(t), n = a + b;
-        const x = (f) => fxDiv(f * BOUGH, 100 * m, 3), y = (f) => fxDiv(f * BOUGH * LIFT, 10000 * m, 3);
+        const x = (f) => fxDiv(f * BOUGH, 100 * m, 3);
         const mx = fxDiv(100 * RANGE * m - RANGE * n * BOUGH - 100 * DRAG * n, 200 * RANGE * m, 3);
-        return `${x(a)} 0 ${x(b)} 0 ${mx} ${y(b)} ${y(a)} 0 0 ${fxDiv(10000 * m - n * BOUGH * LIFT, 20000 * m, 3)} 0 0 0 0 0 0 0 0 0 1`;
+        return `${x(a)} 0 ${x(b)} 0 ${mx} 0 ${fxDiv(a * BOUGH * LIFT, 10000 * m, 3)} 0 0 ${fxDiv(10000 * m - a * BOUGH * LIFT, 20000 * m, 3)} 0 0 0 0 0 0 0 0 0 1`;
     });
     /* Chromium displaces by whole device pixels, so every edge came out
        stepped and the steps crawled as a leaf turned. Leaves and stems are
@@ -236,24 +230,26 @@ export function windFilter(id, w, h, seed) {
        size, at a level between — and then everything is blurred by a hair. */
     const scale = (t) => 2 * RANGE * w * span(t);
     const scales = run("scale", (t) => fxDiv(scale(t), 1000000, 2));
-    const shot = (side, name) => `<feComposite in="a" in2="b" operator="arithmetic" k2="1" k3="1" k4="-.5"${box} result="w${name}">` +
-        /* Half less an eighth of a million over the scale, reduced: the
-           product must stay inside 2^53. */
-        run("k4", (t) => fxDiv(side * 1000000 - 4 * scale(t), 8 * scale(t), 4)) + `</feComposite>` +
-        `<feDisplacementMap in="l" in2="w${name}" scale="0" xChannelSelector="R" yChannelSelector="G"${box} result="${name}">${scales}</feDisplacementMap>`;
-    const sheet = (n, name) => `<feOffset in="SourceGraphic" dx="0" dy="${-n * drop}"${box}${name}/>`;
+    const sheet = (n, name) => `<feOffset in="SourceGraphic" dx="0" dy="${-n * drop}"${box} result="${name}"/>`;
     const still = "0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1";
+    /* One matrix mixes the two moments and moves the sample its quarter pixel,
+       an eighth of a million over the scale: k is the scale over w, halved. */
+    const shot = (side, name) => `<feColorMatrix in="m" type="matrix" values="${still}"${box} result="w${name}">` +
+        run("values", (t) => {
+            const a = air(t), b = air(t - LAG), m = span(t), k = RANGE * w * m;
+            const mx = fxDiv(w * (RANGE * (m - a - b) - DRAG * (a + b)) + side * 125000, 2 * k, 4);
+            return `${fxDiv(a, m, 3)} 0 ${fxDiv(b, m, 3)} 0 ${mx} 0 ${fxDiv(a, m, 3)} 0 0 ${fxDiv(RANGE * w * (m - a) + side * 125000, 2 * k, 4)} 0 0 0 0 0 0 0 0 0 1`;
+        }) + `</feColorMatrix>` +
+        `<feDisplacementMap in="l" in2="w${name}" scale="0" xChannelSelector="R" yChannelSelector="G"${box} result="${name}">${scales}</feDisplacementMap>`;
     /* sRGB, so the middle grey is no movement. Where nothing animates the
        scale is 0 and it is the still picture. */
-    return `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-mg}" y="${-mg}" width="${w + 2 * mg}" height="${h + 2 * mg + 3 * drop}" color-interpolation-filters="sRGB">` +
+    return `<filter id="${id}" filterUnits="userSpaceOnUse" x="${-mg}" y="${-mg}" width="${w + 2 * mg}" height="${h + 2 * mg + 2 * drop}" color-interpolation-filters="sRGB">` +
         boughs(w, seed, box) + `<feColorMatrix type="matrix" values="${still}"${box} result="n">${bend}</feColorMatrix>` +
         `<feComposite in2="n" operator="arithmetic" k2="1"${box} result="n2">${run("k4", (t) => fxDiv(250000, scale(t), 4))}</feComposite>` +
         `<feDisplacementMap in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"${box} result="s1">${scales}</feDisplacementMap>` +
         `<feDisplacementMap in="SourceGraphic" in2="n2" scale="0" xChannelSelector="R" yChannelSelector="G"${box}>${scales}</feDisplacementMap>` +
         `<feComposite in2="s1" operator="arithmetic" k2=".5" k3=".5"${box} result="s"/>` +
-        sheet(1, ` result="l"`) +
-        sheet(2, "") + `<feColorMatrix type="matrix" values="${still}"${box} result="a">${turn(0)}</feColorMatrix>` +
-        sheet(3, "") + `<feColorMatrix type="matrix" values="${still}"${box} result="b">${turn(LAG)}</feColorMatrix>` +
+        sheet(1, "l") + sheet(2, "m") +
         shot(-1, "p") + shot(1, "q") +
         `<feComposite in2="p" operator="arithmetic" k2=".5" k3=".5"${box}/>` +
         `<feComposite in2="s" operator="over"${box}/>` +

@@ -358,18 +358,16 @@ test("ivy: the wind bends one still layer, and a sleeping ivy is still and fades
   assert.ok(asleep.startsWith('<g opacity="'));
 });
 
-test("ivy: every leaf is in both of the wind's maps, no two neighbours quite alike", () => {
+test("ivy: every leaf is in the wind's map, no two neighbours quite alike", () => {
   const m = svg.ivyMarkup({ seed: core.tokenSeed(45), days: 200 }, W, H);
   const leaves = m.match(/<use href="#iok\d"/g).length;
-  const maps = [0, 1].map((i) => [...m.match(new RegExp(`<pattern id="ivwp${i}"[^]*?</pattern>`))[0].matchAll(/<use href="#ivb\d" transform="[^"]*" fill="([^"]*)"/g)].map((x) => x[1]));
-  assert.equal(maps[0].length, leaves);
-  assert.equal(maps[1].length, leaves);
+  const swings = [...m.match(/<pattern id="ivwp"[^]*?<\/pattern>/)[0].matchAll(/<use href="#ivb\d" transform="[^"]*" fill="([^"]*)"/g)].map((x) => x[1]);
+  assert.equal(swings.length, leaves);
   for (const [, ref] of m.matchAll(/url\(#(ivw[^)]*)\)/g)) assert.ok(m.includes(`id="${ref}"`), ref);
-  /* A leaf's swing is its pair of colours. */
-  const pairs = maps[0].map((a, i) => a + maps[1][i]);
+  /* A leaf's swing is its colour. */
   let same = 0;
-  for (let i = 1; i < pairs.length; i++) if (pairs[i] === pairs[i - 1]) same++;
-  assert.ok(same * 20 < pairs.length, `${same} of ${pairs.length} move as the leaf before them`);
+  for (let i = 1; i < swings.length; i++) if (swings[i] === swings[i - 1]) same++;
+  assert.ok(same * 20 < swings.length, `${same} of ${swings.length} move as the leaf before them`);
 });
 
 test("ivy: every number in the markup is a number", () => {
@@ -411,22 +409,37 @@ test("ivyGarden: colour from the original only, in at most two of its pixels a l
   const m = svg.ivyGarden({ seed: core.tokenSeed(9), days: 1000 }, W, H);
   const drawn = m.replace(/<linearGradient id="j[^]*?<\/linearGradient>/g, "").replaceAll('"#808080"', "");
   for (const [, c] of each(drawn, /(?:fill|stroke|stop-color)="(#[0-9a-f]+)"/gi)) assert.ok(/^#(fff|0f2618)$/.test(c), c);
-  for (const [, body] of each(m, /<g class="c\di">(.*?)<use href="#ir/g)) assert.equal(body.match(/href="#iz"/g).length, 2);
+  const counts = [0, 0];
+  for (const [, body] of each(m, /<g class="c\di">(.*?)<use href="#ir/g)) counts[body.match(/href="#iz"/g).length - 1]++;
+  /* Two for the largest leaves only: each is a copy of the picture to the
+     browser, and their number is what a grown garden takes to open. */
+  assert.equal(counts.length, 2);
+  assert.ok(counts[1] > 0 && counts[1] * 3 < counts[0] + counts[1], `${counts}`);
   /* And each is a pixel of the frame. */
   for (const [, x, y] of each(m, /<use href="#iz" x="-?(\d+)" y="-?(\d+)"/g)) assert.ok(x / 20 < W && y / 20 < H && x % 20 === 0 && y % 20 === 0);
 });
 
-test("ivyGarden: one still layer in the wind, every leaf in its maps; asleep, still and faded", () => {
+test("ivyGarden: one still layer in the wind, every leaf in its map; asleep, still and faded", () => {
   const st = { seed: core.tokenSeed(3), days: 600 }, awake = svg.ivyGarden(st, W, H);
   assert.equal((awake.match(/will-change/g) ?? []).length, 1);
   const wind = awake.match(/<filter id="ivwd"[^]*?<\/filter>/)[0];
   assert.equal((awake.match(/<animate /g) ?? []).length, (wind.match(/<animate /g) ?? []).length);
-  const pairs = each(awake.match(/<g id="iw"[^]*?<\/g><\/g>/)[0], /<use href="#(i\d+)"\/><use href="#(i\d+)"\/>/g).map((x) => x[1] + x[2]);
-  assert.equal(pairs.length, awake.match(/<use href="#ik\d"/g).length);
-  assert.ok(pairs.filter((p, i) => i && p === pairs[i - 1]).length * 20 < pairs.length);
+  const swings = each(awake.match(/<pattern id="ivwp"[^]*?<\/pattern>/)[0], /<use href="#(i\d+)" transform=/g).map((x) => x[1]);
+  assert.equal(swings.length, awake.match(/<use href="#ik\d"/g).length);
+  assert.ok(swings.filter((p, i) => i && p === swings[i - 1]).length * 20 < swings.length);
   const asleep = svg.ivyGarden({ ...st, sleep: 10 }, W, H);
-  assert.ok(!asleep.includes("<animate") && !asleep.includes("will-change") && !asleep.includes('id="iw"'));
+  assert.ok(!asleep.includes("<animate") && !asleep.includes("will-change") && !asleep.includes('id="ivwp"'));
   assert.ok(asleep.startsWith('<g opacity="0.97"'));
+});
+
+test("ivy: the garden is grown at three years and stays as it stands", () => {
+  assert.equal(svg.BLOOM_GROWN_DAYS, 3 * 365);
+  for (const draw of [svg.ivyGarden, svg.ivyMarkup]) for (const sleep of [0, 9]) {
+    const at = (days) => draw({ seed: core.tokenSeed(12), days, sleep }, W, H);
+    assert.notEqual(at(1094), at(1095));
+    assert.equal(at(1096), at(1095));
+    assert.equal(at(50000), at(1095));
+  }
 });
 
 test("ivyGarden: a mature garden stays small enough for a tokenURI", () => {

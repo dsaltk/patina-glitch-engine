@@ -294,6 +294,8 @@ ${lit("EDIT_CAP", T.EDIT_CAP)}    /// Edit rights one burned token gives.
 
     /// Days a garden sleeps after a transfer (src/svg/bloom.ts).
     uint256 internal constant BLOOM_PAUSE_DAYS = ${B.BLOOM_PAUSE_DAYS};
+    /// Days of growing after which the garden is as it stays.
+    uint256 internal constant BLOOM_GROWN_DAYS = ${B.BLOOM_GROWN_DAYS};
 
     /* ── readers ────────────────────────────────────────────────────────── */
 
@@ -368,7 +370,7 @@ library IvyTables {
 ${ints(I, ["PRIMARY", "BRANCHES", "TWIGS", "SEG", "RATE", "RATE_SPREAD", "CURV_STEP", "CURV_MAX", "EDGE", "TURN", "CLIMB", "CLIMB_ZONE",
   "PRIMARY_DAYS", "BRANCH_DELAY", "BRANCH_SPREAD", "ROOT_OUT", "VINE_W", "VINE_TAPER", "CURL", "CURL_LEN", "CURL_SHRINK", "CURL_TURN", "CURL_TIGHTEN",
   "TENDRIL_CHANCE", "TENDRIL_MIN", "TENDRIL_SPREAD", "TENDRIL_DAYS", "TENDRIL_W", "TENDRIL_INK",
-  "LEAF_VARS", "REF", "LEAF", "LEAF_DAYS", "SHADE_PAD", "STEM_INK", "STALK_INK"])}${ints(G, ["INK_K", "ZOOM", "SPECK_X", "SPECK_Y", "STALK_STEP", "STALK_CLASSES"])}${ints(D, ["WIND_COLS", "WIND_ROWS", "CYCLE", "STEP", "PUSH", "LAG", "JITTER", "GIVE", "GIVE_SPREAD", "LEVELS", "DIR", "FULL", "LEAF_GO", "RANGE", "EDGE_ON", "WAVES", "BOUGH", "LIFT", "SOFT", "DRAG"])}
+  "GROWN_DAYS", "TWO_TONE", "LEAF_VARS", "REF", "LEAF", "LEAF_DAYS", "SHADE_PAD", "STEM_INK", "STALK_INK"])}${ints(G, ["INK_K", "ZOOM", "SPECK_X", "SPECK_Y", "STALK_STEP", "STALK_CLASSES"])}${ints(D, ["WIND_COLS", "WIND_ROWS", "CYCLE", "STEP", "PUSH", "LAG", "JITTER", "GIVE", "GIVE_SPREAD", "LEVELS", "BEATS", "BEAT", "DIR", "FULL", "LEAF_GO", "RANGE", "EDGE_ON", "WAVES", "BOUGH", "LIFT", "SOFT", "DRAG"])}
 ${blob("SIN", "sin of 0..359 degrees, thousandths.", Array.from({ length: 360 }, (_, d) => sin(d)))}${blob("MAX_SEG", "Segments of a vine at most, by level.", I.MAX_SEG)}${blob("GREENER", "Thousandths of a chance to take one of the greens, by level.", I.GREENER)}${blob("STEM_DROP", "The ink's drop.", I.STEM_DROP)}${blob("ART", "Per drawing: base, half, tip, the stalk's control x y and end x.", G.LEAF_ART.map((l) => [l.base, l.half, l.tip, l.stalk]))}${blob("STIR", "[turns a cycle, thousandths, start degree] x 3.", D.STIR)}${blob("BREEZES", "[starts, peaks, dies, percent] x 3.", D.BREEZES)}${blob("SHAKE", "[turns a cycle, thousandths] x 2.", D.SHAKE)}
 ${text("INK", "The ink.", I.INK)}${text("SHADOW_TONE", "The leaves' shadow.", I.SHADOW_TONE)}${[0, 1, 2].map((k) => text(`TONE${k}`, "A green, as the matrix that takes it from the picture's light.", toneOf(k))).join("")}${text("LEAF_DEFS", "The six leaves.", G.LEAF_DEFS)}${text("MAP_DEFS", "What the wind's maps need of them.", G.MAP_DEFS)}
     /// The \`i\`th int16 of a blob.

@@ -59,6 +59,17 @@ export const BRANCHES = 3;
 export const TWIGS = 2;
 export const SEG = 110;
 export const MAX_SEG = [96, 64, 40];
+/** The garden is grown: three years, and it stays as it stands (28 Dec, the
+ *  owner's number). Left alone it filled in until about day 1,400, slower and
+ *  slower, for a plant that looked the same and took longer to draw. */
+export const GROWN_DAYS = 1095;
+/** A leaf this large full grown, units of V per 100 of the drawings', carries
+ *  a second colour of the picture; a smaller one is flat. That is the largest
+ *  quarter. Each colour is a copy of the whole picture to the browser, and its
+ *  time to open them grows faster than their number: two for every leaf was
+ *  1.8 s of a grown garden's opening, this is 1.0, and at any size a leaf is
+ *  looked at the two are hard to tell apart (28 Dec). */
+export const TWO_TONE = 400;
 /** Segments per hundred days, at the slowest and the spread above it. */
 export const RATE = 22;
 export const RATE_SPREAD = 16;
@@ -481,7 +492,7 @@ export function plantVines(seed: number, VH: number): Vine[] {
 export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", imageAttr = ""): string {
   const W = Math.round(w), H = Math.round(h);
   const sleep = b.sleep === undefined || b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
-  const days = b.days < 0 ? 0 : Math.floor(b.days);
+  const days = b.days < 0 ? 0 : b.days > GROWN_DAYS ? GROWN_DAYS : Math.floor(b.days);
   const VH = td(H * V, W);
   const S = fxDiv(W, V, 5);
   const pr: IvyProto = b.proto ?? {};
@@ -668,7 +679,7 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
          (it is painted beneath the later ones) and is darker, up to
          DEPTH_DARK. */
       const deep = muddy ? td(DEPTH_DARK * (vines.length - 1 - i), vines.length > 1 ? vines.length - 1 : 1) : 0;
-      const specks = at(Lv.base + td(Lv.half - Lv.base, 3)) + `<g mask="url(#igm${v})">${at(td(Lv.tip * 85, 100))}</g>` +
+      const specks = at(Lv.base + td(Lv.half - Lv.base, 3)) + (full >= TWO_TONE ? `<g mask="url(#igm${v})">${at(td(Lv.tip * 85, 100))}</g>` : "") +
         (deep ? `<rect ${BOX} fill="${DEPTH_TONE}" opacity="${fxDiv(deep, 100)}"/>` : "");
       leavesP.set(cell, (leavesP.get(cell) ?? "") + (look === 3
         ? `<g transform="${tf}"><g clip-path="url(#icl${v})">${specks}<use href="#irk${v}"/></g></g>`
@@ -752,21 +763,18 @@ export function ivyMarkup(b: IvyState, w: number, h: number, image = "#srcImg", 
   if (um) { defs += um.defs; foliage += um.paint; }
   /* Awake, the whole plant is one promoted layer, rasterised once, and the
      wind bends that picture. The layer is four sheets, one beneath the
-     other: the stems, on the frame; and off it the leaves, and the two maps
+     other: the stems, on the frame; and off it the leaves, and the map
      of how each leaf turns (wind.ts). */
   if (live && (paint || foliage)) {
     const m = maps!.done(), drop = sheetDrop(W, H);
-    defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb0", W, H, b.seed, 0) + mapFilter("ivwb1", W, H, b.seed, 1) + m.defs;
+    defs += windFilter("ivwd", W, H, b.seed) + mapFilter("ivwb", W, H, b.seed) + m.defs;
     for (let v = 0; v < LEAF_VARS; v++)
       defs += `<path id="ivb${v}" d="${LEAVES[v]!.blade}" stroke-width="${WIND_PAD}" stroke-linejoin="round"/>`;
-    /* Each map is one pattern in one rect, for the same reason the leaves
+    /* The map is one pattern in one rect, for the same reason the leaves
        are: ~1,000 leaves drawn bare were a paint chunk each, and Chromium
        made 130 more layers of them (346, 1,124 Mpx, token 12 at day 900). */
-    const map = (i: 0 | 1) => {
-      defs += `<pattern id="ivwp${i}" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg}) scale(${S})">${m.body[i]}</g></pattern>`;
-      return `<g transform="translate(0 ${(i + 2) * drop})"><g filter="url(#ivwb${i})"><rect ${wide} fill="#808080"/><rect ${wide} fill="url(#ivwp${i})"/></g></g>`;
-    };
-    const sheets = map(0) + map(1);
+    defs += `<pattern id="ivwp" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg}) scale(${S})">${m.body}</g></pattern>`;
+    const sheets = `<g transform="translate(0 ${2 * drop})"><g filter="url(#ivwb)"><rect ${wide} fill="#808080"/><rect ${wide} fill="url(#ivwp)"/></g></g>`;
     paint = `<g filter="url(#ivwd)"><g style="will-change:transform">${paint}<g transform="translate(0 ${drop})">${foliage}</g>${sheets}</g></g>`;
   } else paint += foliage;
   paint = ground + paint;

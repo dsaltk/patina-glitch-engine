@@ -73,6 +73,14 @@ progressive model (`patina-contracts/src/Progress.sol`), proven by
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
 it as you would Differential.
 
+An effect must never lose ground as it decays. Judge its five stages side by
+side (2, 12, 35, 60, 101 transfers) on a dark piece and a light one, and then on
+whole tokens: on 28 Dec Noise Mask passed alone and greyed out every
+composition it was in. Three that had regressed: Scan Lines got so dense they
+vanished (Spacing stays at 6 and up), Byte Bend dropped its wrapped palette past
+Hard to save time (`bbWrap` keeps it for one primitive), and Edge Glow, Liquid
+Glow and Noise Mask were near full strength from the first band.
+
 ## Edits
 
 A holder can choose which effects a token has (`editToken`, `packEdit` in
@@ -96,6 +104,10 @@ to the markup, the growth or the drawings needs the Solidity changed with it,
 then `node scripts/codegen-sol.mjs` (constants and drawings go into
 `IvyTables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the vectors go into
 `test/fixtures/bloom.hex`).
+
+Growth stops at `GROWN_DAYS` (1095). Only leaves of `TWO_TONE` and up carry a
+second colour of the picture, and the wind bends the plant by one map: both are
+about how long a grown garden takes to open (see `../CLAUDE.md`).
 
 `ivyMarkup` draws the same picture three times as large; it stays as the
 reference and as the home of the prototypes (`ivyProto.ts`), which no token

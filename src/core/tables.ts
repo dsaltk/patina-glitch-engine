@@ -54,9 +54,9 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "phase": [[0, 100], [0, 100], [0, 100], [0, 100]],
   },
   "scanLines": {
-    "spacing": [[12, 18], [10, 16], [6, 10], [3, 5]],
-    "opacity": [[10, 18], [15, 25], [25, 40], [45, 65]],
-    "thickness": [[1, 1], [1, 1], [1, 2], [2, 3]],
+    "spacing": [[12, 18], [10, 16], [7, 10], [6, 8]],
+    "opacity": [[10, 18], [15, 25], [35, 50], [60, 85]],
+    "thickness": [[1, 1], [1, 1], [2, 3], [3, 5]],
   },
   "crtStatic": {
     "opacity": [[20, 60], [20, 60], [75, 95], [85, 100]],
@@ -153,7 +153,10 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "thickness": [[1, 2], [2, 3], [3, 5], [4, 7]],
   },
   "liquidGlow": {
-    "wiggle": [null, [5, 19], null, null],
+    "flow": [null, [8, 18], [22, 36], [40, 65]],
+    "wiggle": [null, [5, 19], [20, 38], [42, 70]],
+    "bands": [null, [4, 4], [5, 6], [7, 9]],
+    "glow": [null, [8, 20], [32, 50], [75, 100]],
   },
   "dotScreen": {
     "density": [[35, 55], [40, 60], [45, 70], [55, 85]],
@@ -164,8 +167,8 @@ export const RANGES: Readonly<Record<string, Readonly<Record<string, readonly Le
     "seed": [[1, 99], [1, 99], [1, 99], [1, 99]],
   },
   "noiseMask": {
-    "threshold": [[40, 55], [35, 50], [25, 40], [15, 30]],
-    "amount": [[10, 25], [15, 30], [20, 40], [30, 45]],
+    "threshold": [[24, 30], [26, 32], [28, 33], [30, 34]],
+    "amount": [[10, 18], [20, 28], [32, 40], [46, 55]],
     "grain": [[20, 40], [20, 40], [15, 40], [15, 40]],
   },
   "glowBloom": {

@@ -13,6 +13,17 @@ export declare const BRANCHES = 3;
 export declare const TWIGS = 2;
 export declare const SEG = 110;
 export declare const MAX_SEG: number[];
+/** The garden is grown: three years, and it stays as it stands (28 Dec, the
+ *  owner's number). Left alone it filled in until about day 1,400, slower and
+ *  slower, for a plant that looked the same and took longer to draw. */
+export declare const GROWN_DAYS = 1095;
+/** A leaf this large full grown, units of V per 100 of the drawings', carries
+ *  a second colour of the picture; a smaller one is flat. That is the largest
+ *  quarter. Each colour is a copy of the whole picture to the browser, and its
+ *  time to open them grows faster than their number: two for every leaf was
+ *  1.8 s of a grown garden's opening, this is 1.0, and at any size a leaf is
+ *  looked at the two are hard to tell apart (28 Dec). */
+export declare const TWO_TONE = 400;
 /** Segments per hundred days, at the slowest and the spread above it. */
 export declare const RATE = 22;
 export declare const RATE_SPREAD = 16;

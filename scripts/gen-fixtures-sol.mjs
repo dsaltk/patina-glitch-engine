@@ -117,7 +117,7 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
 {
   const { createHash } = await import("node:crypto");
   const svg = await import(pathToFileURL(join(ROOT, "dist/svg/index.js")).href);
-  const DAYS = [0, 1, 3, 9, 20, 21, 45, 70, 99, 150, 365, 500, 730, 1000, 1500, 2200, 3000, 9000];
+  const DAYS = [0, 1, 3, 9, 20, 21, 45, 70, 99, 150, 365, 500, 730, 1000, 1094, 1095, 1096, 9000];
   const SIZES = [[360, 475], [480, 640], [300, 300], [17, 23]];
   const rec = [];
   let k = 0;

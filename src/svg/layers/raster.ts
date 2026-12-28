@@ -500,15 +500,24 @@ export function planByteBend(ctx: PlanContext): ByteBendPlan | null {
  * alone, which are a pixel or two tall, it was invisible; across the zones it
  * recolours the bent picture into the wrapped palette of a corrupted file,
  * and that is the version that was chosen. */
-function bbEcho(plan: ByteBendPlan, sw: number, sh: number, look: number): string {
+/** The wrap: 0-1 stretched by 1.35, and what passes 1 starts again from 0. */
+const BB_WRAP = Array.from({ length: 9 }, (_, k) => {
+  const v = Math.floor((k * 1350) / 8);
+  return fx((v > 1000 ? v - 1000 : v) / 1000, 3);
+}).join(" ");
+
+/** The palette of the echo without its ghost: on a flat colour the delayed
+ *  copy equals the picture, so (F + aF) / (1 + a) is F and only the table is
+ *  left. One primitive, so an Extreme token keeps the colours it had at Hard
+ *  at no cost, where the ghost made it re-read the whole bend twice per band
+ *  and stall for seconds. Until 28 Dec Extreme had no echo at all, and a piece
+ *  that had been recoloured for fifty transfers went back to its own palette. */
+const bbWrap = (from: string, to: string): string =>
+  `<feComponentTransfer in="${from}" result="${to}"><feFuncR type="table" tableValues="${BB_WRAP}"/>` +
+  `<feFuncG type="table" tableValues="${BB_WRAP}"/><feFuncB type="table" tableValues="${BB_WRAP}"/></feComponentTransfer>`;
+
+function bbEcho(plan: ByteBendPlan, sw: number, sh: number): string {
   const d = Math.max(2, Math.floor((sw * 3) / 100));
-  const t: string[] = [];
-  for (let k = 0; k <= 8; k++) {
-    let v = Math.floor((k * (10000 + 35 * look) * 1000) / 80000);
-    if (v > 1000) v -= 1000;
-    t.push(fx(v / 1000, 3));
-  }
-  const tv = t.join(" ");
   let bands = "", nodes = "";
   plan.sections.forEach((sec, i) => {
     if (sec.kind !== "shift") return;
@@ -524,9 +533,8 @@ function bbEcho(plan: ByteBendPlan, sw: number, sh: number, look: number): strin
   }
   if (!bands) return `<feOffset in="bbFin" dx="0" dy="0" result="${CHAIN_OUT}"/>`;
   return `<feOffset in="bbFin" dx="${ix(d)}" dy="0" result="bbX"/>` +
-    `<feComposite in="bbFin" in2="bbX" operator="arithmetic" k2="${fxDiv(10000, 10000 + 35 * look, 3)}" k3="${fxDiv(35 * look, 10000 + 35 * look, 3)}" result="bbU"/>` +
-    `<feComponentTransfer in="bbU" result="bbW"><feFuncR type="table" tableValues="${tv}"/>` +
-    `<feFuncG type="table" tableValues="${tv}"/><feFuncB type="table" tableValues="${tv}"/></feComponentTransfer>` +
+    `<feComposite in="bbFin" in2="bbX" operator="arithmetic" k2="0.741" k3="0.259" result="bbU"/>` +
+    bbWrap("bbU", "bbW") +
     bands +
     `<feMerge result="${CHAIN_OUT}"><feMergeNode in="bbFin"/>${nodes}</feMerge>`;
 }
@@ -555,22 +563,10 @@ const byteBend: Layer = {
     const src = CHAIN_IN;
     let secs = "";
     let seams = "";
-    /* The echo's strength: full, faded out as Intensity climbs from 50
-       to 70 and gone above it. That is the gap between Hard (30-50) and
-       Extreme (70-100) in the presets, so every Extreme roll goes without.
-
-       It costs too much there and shows too little. The echo reads Byte
-       Bend's whole result twice (straight, and delayed for the copy) once
-       per band it is laid over, and on an Extreme token that redraw ran to
-       seconds whenever a new SVG replaced the old one — PTN-0030 at 80
-       stalled 9.3 s with it, 23 ms without — while Frequency Mod, the tube
-       and the overlays above it left 0.5% of pixels changed. At Hard it is
-       what the piece looks like: 6-28% of pixels at 40 transfers, and no
-       stall. Restructuring it instead (one masked read, cache barriers,
-       echo before the bend) made the heaviest tokens stop painting at all.
-       The fade only matters to a hand-set slider; presets never land in it.
-       Integer and non-negative, so Solidity's division agrees. */
-    const echo = 5 * Math.min(20, Math.max(0, 70 - Math.round(ctx.n("byteBend", "intensity", 40))));
+    /* The echo's ghost, the delayed copy, is only drawn up to Intensity 50,
+       which is as far as Hard goes. Past it the wrapped palette stays and the
+       ghost goes: see bbWrap. */
+    const ghost = Math.round(ctx.n("byteBend", "intensity", 40)) <= 50;
     /* One row of the byte stream, in display units. */
     const row = Math.max(1, Math.round(ctx.scale));
     /* The rotated stream, built ONCE per channel rotation in use rather than
@@ -810,8 +806,8 @@ const byteBend: Layer = {
       /* Over the unshattered frame: a shard at the border samples from outside
          the picture, which SVG returns as transparent, and a transparent shard
          is a hole rather than a break. */
-      `<feComposite in="shOut" in2="bbStair" operator="over" result="${echo > 0 ? "bbFin" : CHAIN_OUT}"/>`;
-    if (echo > 0) chain += bbEcho(plan, sw, sh, echo);
+      `<feComposite in="shOut" in2="bbStair" operator="over" result="bbFin"/>` +
+      (ghost ? bbEcho(plan, sw, sh) : bbWrap("bbFin", CHAIN_OUT));
     return { baseFilter: chain };
   },
 };
@@ -821,7 +817,7 @@ const byteBend: Layer = {
  *  Traced off the picture as displayed, not off SRC: the edges have to be the
  *  edges that are on screen. With Slit Scan on, an SRC-traced outline glows
  *  around a wave that has slid out from under it. */
-export function planEdgeGlow(ctx: PlanContext): { tint: string; icept: number; floodA: number; grow: number; blur: number } {
+export function planEdgeGlow(ctx: PlanContext): { tint: string; icept: number; floodA: number; grow: number; blur: number; haloH: number } {
   const strength = ctx.n("edgeGlow", "strength", 50);
   const thickness = ctx.n("edgeGlow", "thickness", 2);
   const colour = ctx.s("edgeGlow", "color", "cyan");
@@ -856,8 +852,11 @@ export function planEdgeGlow(ctx: PlanContext): { tint: string; icept: number; f
      thick outline therefore traces FEWER edges: the two terms trade against
      each other and the lit area stays bounded while the strokes visibly
      widen. */
-  const icept = -(170 - Math.floor(strength * 5 / 4) + thickness * 26);
-  const floodA = 600 + strength * 4;
+  const icept = -(230 - Math.floor(strength * 5 / 4) + thickness * 12);
+  /* From faint at the bottom of the slider to solid at the top. It ran 600 to
+     1000, so a Slight outline was already two thirds as bright as a Peak one
+     and the decay could not be seen. */
+  const floodA = 200 + strength * 8;
   /* Thickness had no visible effect because it only ever set the glow blur,
      and the merge at the end put the SHARP line back on top at full opacity —
      so the line's width never changed and all thickness could do was add a
@@ -872,7 +871,9 @@ export function planEdgeGlow(ctx: PlanContext): { tint: string; icept: number; f
      the width follows the slider without the merge. */
   const grow = thickness * 0.30 * ctx.scale;
   const blur = thickness * 0.30 * ctx.scale;
-  return { tint, icept, floodA, grow, blur };
+  /* Hundredths of a pixel. */
+  const haloH = Math.floor((thickness * strength * Math.round(100 * ctx.scale)) / 50);
+  return { tint, icept, floodA, grow, blur, haloH };
 }
 
 const edgeGlow: Layer = {
@@ -881,7 +882,7 @@ const edgeGlow: Layer = {
   additive: true,
   samplesTreated: true,
   emit(ctx: LayerContext): Emission {
-    const { tint, icept, floodA, grow, blur } = planEdgeGlow(ctx);
+    const { tint, icept, floodA, grow, blur, haloH } = planEdgeGlow(ctx), strength = ctx.n("edgeGlow", "strength", 50);
 
     return {
       defs:
@@ -903,7 +904,11 @@ const edgeGlow: Layer = {
            thickness in the first place: the crisp line always painted on top at
            full opacity, so widening anything underneath it changed nothing you
            could see. */
-        `<feMerge><feMergeNode in="egB"/></feMerge></filter>`,
+        /* And the light the line throws, wider and brighter as Strength
+           climbs: what tells a Peak outline from a Slight one at a glance. */
+        `<feGaussianBlur in="egL" stdDeviation="${fxDiv(haloH, 100, 2)}" result="egHb"/>` +
+        `<feComponentTransfer in="egHb" result="egH"><feFuncA type="linear" slope="${fxDiv(100 + 3 * strength, 100, 2)}"/></feComponentTransfer>` +
+        `<feMerge><feMergeNode in="egH"/><feMergeNode in="egB"/></feMerge></filter>`,
       overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fxDiv(ctx.additive, 1000, 3)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
     };
   },
@@ -917,8 +922,8 @@ const edgeGlow: Layer = {
  * layers came apart: Mirror REPLACES that slab rather than sitting over it, so
  * it has to be part of what #srcT resolves to. It is defined once as #mirPic
  * and referenced twice, here and there. */
-/** Where Mirror folds. Kaleidoscope turns the picture through 180° (see the
- *  emitter); the other modes reflect the near side across `cut`. */
+/** Where Mirror folds. Kaleidoscope folds both ways about the middle (see
+ *  the emitter); the other modes reflect the near side across `cut`. */
 export type MirrorPlan =
   | { readonly mode: "kaleidoscope" }
   | { readonly mode: "fold"; readonly horiz: boolean; readonly cut: number };
@@ -948,17 +953,30 @@ const mirror: Layer = {
        slab the reflection covers without re-evaluating the chain per gate. */
     let body: (look: string) => string;
     if (plan.mode === "kaleidoscope") {
-      /* The picture turned through 180°. This used to paint the two single
-         flips first, but the double flip covers the whole frame, so they
-         never showed — and each one carried the full look, two extra
-         evaluations of the treatment chain. Dropping them is pixel-identical
-         (checked on seven Extreme kaleidoscope tokens) and takes about a third
-         off a CPU frame. A real four-way fold would clip each reflection to
-         its quadrant; that changes what these tokens look like, so it was
-         left as is. */
-      rect = `x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"`;
-      body = (look) =>
-        `<use href="${SRC}"${look} transform="translate(${ix(sw)},${ix(sh)}) scale(-1,-1)"/>`;
+      /* Folded both ways about the middle: the top left quarter as it is, and
+         its reflection in the other three. All four are drawn, each clipped to
+         its own quarter, so together they cover the frame (build.ts drops the
+         picture beneath) for one frame's worth of the look. A quarter runs
+         2 px under the ones painted after it, or the clips' soft edges would
+         meet over nothing and leave a hairline cross. Until 28 Dec this was a
+         single 180° turn of the whole picture, which is not a kaleidoscope:
+         nothing in it met its own reflection. */
+      const cx = Math.floor(sw / 2), cy = Math.floor(sh / 2);
+      const quarters: [number, number, number, number, string][] = [
+        [0, 0, cx + 2, cy + 2, ""],
+        [cx, 0, sw - cx, cy + 2, `${ix(sw)},0) scale(-1,1)`],
+        [0, cy, cx + 2, sh - cy, `0,${ix(sh)}) scale(1,-1)`],
+        [cx, cy, sw - cx, sh - cy, `${ix(sw)},${ix(sh)}) scale(-1,-1)`],
+      ];
+      const turned = (look: string) => quarters.map(([, , , , xf], n) =>
+        `<g clip-path="url(#${ctx.id("c", n)})"><use href="${SRC}"${look}${xf && ` transform="translate(${xf}"`}/></g>`).join("");
+      return {
+        defs: quarters.map(([x, y, w, h], n) =>
+            `<clipPath id="${ctx.id("c", n)}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`).join("") +
+          `<g id="${MIRROR_PIC.slice(1)}">${turned(layerLook)}</g>` +
+          `<g id="${MIRROR_PIC_LITE.slice(1)}">${turned(laneLook)}</g>`,
+        overlay: `\n  <g data-l="mirror"><use href="${MIRROR_PIC}"/></g>`,
+      };
     } else {
       const { horiz, cut } = plan;
       rect = horiz
@@ -1790,7 +1808,10 @@ const mosaic = (ds: number, half: number): string =>
      of the picture has, and on a flat it vanished. Darkening it to bring it
      back read as dirt over the picture. The owner asked for the colour behind. */
   `<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"/>` +
-  `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="3"/></feComponentTransfer>` +
+  /* Slope 20, not the 3 that would do at full size: drawn small, a 2 px sample
+     lands across device pixels and arrives a tenth covered, and at 3 those
+     cells came out half transparent and the screen broke up. */
+  `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="20"/></feComponentTransfer>` +
   `<feMorphology in="h4o" operator="dilate" radius="${ix(half)}" result="h5"/>`;
 
 /** Rec.601 luminance into RGB, alpha passed through. */
@@ -1877,9 +1898,14 @@ const halftoneRegions: Layer = {
     }
 
     /* The spot ramp, carried as the source's ALPHA: 1 at a cell's centre,
-       falling to 0.5 at its edge and in the corners the inscribed circle never
-       reaches, so they never take ink. That is 1 - S/2 for the ramp S that
-       runs 0 at the centre and 1 at the edge.
+       falling to 0.5 at its edge. That is 1 - S/2 for the ramp S that runs 0
+       at the centre and 1 at the edge.
+
+       S is the distance to the nearest edge, so a dot is a SQUARE whose side
+       is 1 - B of the cell. It was round until 28 Dec: drawn small, round
+       dots fell between device pixels and turned to squares by themselves, so
+       the piece had one screen in a gallery and another at full size. The
+       owner chose the squares, and they hold at every size.
 
        It used to be a second copy of the mosaic, drawn in a mask with the ramp
        over it at half opacity and thresholded by a filter of its own (htT).
@@ -1891,8 +1917,9 @@ const halftoneRegions: Layer = {
        pattern, same raster grid, so the dots sit exactly where they did; the
        ink differs only by 8-bit rounding at the dots' rims. */
     let defs =
-      `<radialGradient id="htG"><stop offset="0" stop-color="#fff"/>` +
-      `<stop offset="1" stop-color="#808080"/></radialGradient>`;
+      `<linearGradient id="htG"><stop offset="0" stop-color="#808080"/><stop offset=".5" stop-color="#fff"/>` +
+      `<stop offset="1" stop-color="#808080"/></linearGradient>` +
+      `<linearGradient id="htH" x2="0" y2="1" href="#htG"/>`;
 
     let body = `<g id="${HALFTONE_PIC.slice(1)}">`;
     /* The union of the screened patches, published as a keep-out mask.
@@ -1908,8 +1935,11 @@ const halftoneRegions: Layer = {
       const half = Math.floor(ds / 2);
       defs +=
         `<pattern id="htS${k}" patternUnits="userSpaceOnUse" width="${ix(ds)}" height="${ix(ds)}">` +
-        `<rect width="${ix(ds)}" height="${ix(ds)}" fill="#808080"/>` +
-        `<circle cx="${ix(half)}" cy="${ix(half)}" r="${ix(half)}" fill="url(#htG)"/></pattern>` +
+        /* A pyramid: the distance to the nearest cell edge. The rect ramps
+           top to bottom, and the bow tie over it ramps side to side; the two
+           agree along the diagonals, where they meet. */
+        `<rect width="${ix(ds)}" height="${ix(ds)}" fill="url(#htH)"/>` +
+        `<path d="M0 0L${ix(ds)} ${ix(ds)}V0L0 ${ix(ds)}z" fill="url(#htG)"/></pattern>` +
         `<mask id="htM${k}" maskContentUnits="userSpaceOnUse">` +
         `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#htS${k})"/></mask>` +
         /* Flat colour per cell, at this bucket's ruling, and the threshold

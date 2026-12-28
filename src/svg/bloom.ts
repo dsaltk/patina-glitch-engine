@@ -115,6 +115,8 @@ export const BLOOM_OPEN_DAYS = 14;
 /** Days a transfer puts the garden to sleep for. Owned by the contract;
  *  exported so the apps can say it without restating it. */
 export const BLOOM_PAUSE_DAYS = 30;
+/** Days of growing after which the garden is as it stays: three years. */
+export { GROWN_DAYS as BLOOM_GROWN_DAYS } from "./ivy.js";
 
 /** Seed salt: the garden's stream must not be the glitch stream at any
  *  transfer count, so it is folded in before transferSeed avalanches. */

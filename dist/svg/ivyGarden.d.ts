@@ -26,7 +26,7 @@ export declare const LEAF_ART: {
  *  fade of its second colour, per drawing. A leaf's space is 100 units of the
  *  drawings; the paths are in hundredths of one, hence the .0001. */
 export declare const LEAF_DEFS: string;
-/** What the wind's maps need of each drawing: the axis a leaf's colour runs
+/** What the wind's map needs of each drawing: the axis a leaf's colour runs
  *  along, and the blade with room to swing. */
 export declare const MAP_DEFS: string;
 /** The garden a token wears: ivy, `days` old. Bloom.sol, which joins the

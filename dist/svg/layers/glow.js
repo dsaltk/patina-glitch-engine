@@ -34,11 +34,17 @@ export function planLiquidGlow(ctx) {
     const dispFlow = flow * 0.4; // static warp: how far contours sit off the edges
     const dispWig = 2 + wiggle * 0.42; // animated warp: the movement range
     const slope = 2 + (glow / 100) * 9; // contour brightness
-    const blur = Math.max(sw, sh) * 0.004 + 0.4;
+    /* The light around the lines, twice as wide at the top of the slider as at
+       the bottom: (0.3% + Glow x 0.005%) of the long side, + 0.4. */
+    const blur = (Math.max(sw, sh) * (60 + glow)) / 20000 + 0.4;
+    /* How solid the lines are. The slope alone cannot say it: a posterised edge
+       is a jump of a third of the range or more, which clamps to full at any
+       slope, so Glow 12 and Glow 100 drew the same line. */
+    const solid = 220 + Math.floor((glow * 78) / 10);
     /* Brisk boil: the seed sweeps a wide range quickly so motion reads from the
        first frame, and the wide range keeps each loop's reset a small step. */
     const dDis = 240 / speed;
-    return { dispFlow, dispWig, slope, blur, dDis, bands, tint: LIQUID_TINTS[ctx.s("liquidGlow", "color", "cyan")] ?? LIQUID_TINTS.cyan };
+    return { dispFlow, dispWig, slope, blur, dDis, bands, solid, tint: LIQUID_TINTS[ctx.s("liquidGlow", "color", "cyan")] ?? LIQUID_TINTS.cyan };
 }
 /* Contours of the picture as displayed. Reading SRC drew the contours of an
    image the chain has already moved — with Slit Scan on, lines boiling where
@@ -49,7 +55,7 @@ const liquidGlow = {
     additive: true,
     samplesTreated: true,
     emit(ctx) {
-        const { dispFlow, dispWig, slope, blur, dDis, bands, tint } = planLiquidGlow(ctx);
+        const { dispFlow, dispWig, slope, blur, dDis, bands, tint, solid } = planLiquidGlow(ctx);
         /* N evenly spaced posterize steps produce N brightness bands, and a contour
            appears at each boundary. */
         const table = Array.from({ length: bands }, (_, i) => fx(i / (bands - 1), 3)).join(" ");
@@ -77,7 +83,7 @@ const liquidGlow = {
             `<feConvolveMatrix in="post" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="edgeRaw"/>` +
             `<feColorMatrix in="edgeRaw" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 1 1 0 0" result="edgeA"/>` +
             `<feComponentTransfer in="edgeA" result="edgeMask"><feFuncA type="linear" slope="${fx(slope)}" intercept="0"/></feComponentTransfer>` +
-            `<feFlood flood-color="${tint}" result="tint"/>` +
+            `<feFlood flood-color="${tint}" flood-opacity="${fxDiv(solid, 1000, 3)}" result="tint"/>` +
             `<feComposite in="tint" in2="edgeMask" operator="in" result="lines"/>` +
             `<feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="1" seed="9" result="disStat"/>` +
             `<feDisplacementMap in="lines" in2="disStat" scale="${fx(dispFlow, 1)}" xChannelSelector="R" yChannelSelector="G" result="linesBase"/></filter>` +

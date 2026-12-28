@@ -261,18 +261,19 @@ const halftone = (over = {}) => {
 test("halftone dots stay inside their own cells", () => {
   /* A spot ramp wider than half a cell makes neighbouring dots meet and spill
      past the patch edge, which is what "circles outside of circles" looked
-     like. The ramp reaches white at exactly half a cell and the corners it
-     never covers are white too, so ink cannot leave the cell at any brightness. */
+     like. The ramp is the distance to the nearest edge of the cell and reaches
+     its no-ink end there, all the way round, so ink cannot leave the cell at
+     any brightness, and a dot is a square at every size. */
   const out = halftone({ coverage: 100, dotSize: 10 });
   const pats = [...out.matchAll(/<pattern id="htS\d"[^>]*width="([\d.]+)"[^>]*>(.*?)<\/pattern>/g)];
   assert.ok(pats.length, "halftone spot pattern not found");
   for (const [, cell, body] of pats) {
-    const r = Number(body.match(/<circle[^>]*r="([\d.]+)"/)[1]);
-    assert.ok(r <= Number(cell) / 2 + 1e-9, `spot ramp ${r} exceeds half the ${cell}px cell`);
-    /* The ramp rides in the source's alpha as 1 - S/2, so "white" (S = 1, no
-       ink) is the gradient's END colour, #808080. */
-    assert.match(body, /<rect[^>]*fill="#808080"/, "cell corners take ink — they must sit at the ramp's no-ink end");
+    assert.equal(body, `<rect width="${cell}" height="${cell}" fill="url(#htH)"/>` +
+      `<path d="M0 0L${cell} ${cell}V0L0 ${cell}z" fill="url(#htG)"/>`);
   }
+  /* The ramp rides in the source's alpha as 1 - S/2, so S = 1, no ink, is
+     #808080: at both ends, down the cell and across it. */
+  assert.match(out, /<linearGradient id="htG"><stop offset="0" stop-color="#808080"\/><stop offset=".5" stop-color="#fff"\/><stop offset="1" stop-color="#808080"\/><\/linearGradient><linearGradient id="htH" x2="0" y2="1" href="#htG"\/>/);
 });
 
 test("halftone radius comes from the picture, not from a parameter", () => {
@@ -330,16 +331,15 @@ test("halftone radius comes from the picture, not from a parameter", () => {
   /* Coverage moves patch size only; it must not reach the dots. Comparing the
      two renders' radii directly would compare different things — the seed
      folds coverage in, so a different set of rulings gets populated. The
-     invariant is per ruling: the ramp spans exactly half its own cell,
+     invariant is per ruling: the ramp spans exactly its own cell,
      whatever Coverage says. */
   for (const coverage of [5, 40, 100]) {
     const s = halftone({ coverage });
     const pats = [...s.matchAll(/<pattern id="htS\d"[^>]*width="([\d.]+)"[^>]*>(.*?)<\/pattern>/g)];
     assert.ok(pats.length, `no screen emitted at coverage ${coverage}`);
     for (const [, cell, body] of pats) {
-      const r = Number(body.match(/<circle[^>]*r="([\d.]+)"/)[1]);
-      assert.equal(r, Math.floor(Number(cell) / 2),
-        `at coverage ${coverage} a ${cell}px ruling has a ${r} ramp — Coverage is reaching the dots`);
+      assert.ok(body.includes(`d="M0 0L${cell} ${cell}V0L0 ${cell}z"`),
+        `at coverage ${coverage} a ${cell}px ruling's ramp is not its cell — Coverage is reaching the dots`);
     }
   }
 
@@ -855,4 +855,32 @@ test("baked looks: offered only when still and worn, and every wearer swapped fo
     assert.equal(svg.buildSVG({ ...opts, baked: undefined }), plain);
   }
   assert.ok(offered > 0, "no look was ever offered for baking");
+});
+
+/* ── what decay must not take back (28 Dec) ── */
+
+const oneEffect = (key, params) => {
+  const eff = core.initEffects();
+  eff[key].enabled = true;
+  Object.assign(eff[key].params, params);
+  return svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+};
+
+test("byte bend keeps its wrapped palette at every intensity", () => {
+  /* It was dropped above Hard once, and a piece recoloured for fifty transfers
+     went back to its own colours at Extreme. */
+  for (const intensity of [10, 50, 51, 70, 100])
+    assert.match(oneEffect("byteBend", { intensity }), /<feFuncR type="table" tableValues="0 0\.168 0\.337 0\.506 0\.675 0\.843 0\.012 0\.181 0\.35"\/>/, `intensity ${intensity}`);
+});
+
+test("kaleidoscope folds both ways and covers the frame", () => {
+  const out = oneEffect("mirror", { mode: "kaleidoscope" });
+  const pic = out.match(/<g id="mirPic">(.*?)<\/g><\/g>/)[0];
+  assert.deepEqual([...pic.matchAll(/scale\((-?1,-?1)\)/g)].map((x) => x[1]), ["-1,1", "1,-1", "-1,-1"]);
+  const seen = new Set();
+  for (const [, id] of pic.matchAll(/clip-path="url\(#([^)]+)\)"/g)) {
+    const [x, y, w, h] = out.match(new RegExp(`<clipPath id="${id}"><rect x="(\\d+)" y="(\\d+)" width="(\\d+)" height="(\\d+)"`)).slice(1).map(Number);
+    for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) seen.add(j * W + i);
+  }
+  assert.equal(seen.size, W * H);
 });
