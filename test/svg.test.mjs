@@ -305,15 +305,15 @@ test("halftone radius comes from the picture, not from a parameter", () => {
   assert.doesNotMatch(looked, /htM\d\)"><use href="#srcT"/, "halftone re-runs the treatment chain per ruling");
   /* The dot is a colour of the picture behind it, untouched: neither an
      average of the cell, which is a grey the picture does not have, nor inked. */
-  assert.match(f, /<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"\/>/,
+  assert.match(f, /<feComponentTransfer in="SourceGraphic" result="h4o"><feFuncA type="linear" slope="40" intercept="-[\d.]+"\/><\/feComponentTransfer><feMorphology in="h4o"/,
     "the dot is not the picture's own colour");
   assert.match(f, /<feComposite in="h5" in2="hM" operator="in"\/>/, "something recolours the dot after it is sampled");
 
-  /* And that brightness is the CELL's, not the pixel's: the mosaic has to tile
+  /* And that brightness is the CELL's, not the pixel's: the mosaic has to sample
      and dilate before luminance is taken. Thresholding raw luminance makes the
      ink follow the picture's contours, and the screen comes out as irregular
      blobs rather than dots — visible only under magnification. */
-  assert.match(f, /<feTile/, "the mosaic never tiles, so brightness is per pixel");
+  assert.doesNotMatch(f, /<feTile/, "a second grid beside the ramp's: it drifts at every size but a multiple of the frame");
   assert.match(f, /<feMorphology/, "the mosaic never fills the cell");
   assert.ok(f.indexOf("feMorphology") < f.indexOf('result="hB"'),
     "luminance is taken before the cell is flattened, which thresholds the pixel not the cell");

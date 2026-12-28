@@ -1780,8 +1780,7 @@ const freqMod: Layer = {
  *  not do — leaving the gaps untouched is why this effect survives being
  *  composited under later layers instead of fighting them.
  *
- *  Dot colour comes from the same feTile-and-dilate mosaic Pixelate uses, at the
- *  patch's own ruling, which is the "flat average colour" the original wrote.
+ *  Dot colour comes from a sample-and-dilate mosaic at the patch's own ruling.
  */
 
 /** Shared attributes for the two mosaic filters. */
@@ -1789,29 +1788,30 @@ const MOSAIC_ATTRS =
   'x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" ' +
   'color-interpolation-filters="sRGB"';
 
-/** One flat sample per cell: a dot per tile, the picture kept only at the
- *  dots, each grown to fill its cell.
+/** One flat sample per cell: the picture kept only at each cell's centre, and
+ *  that grown to fill the cell.
  *
  *  The source arrives with the spot ramp in its alpha (see the mask below), so
- *  the dots come in at 50-100% alpha; the transfer makes them opaque again
- *  before the dilate. feComponentTransfer works on unpremultiplied colour, so
- *  the dot keeps its colour to within one level. */
+ *  the centre is where alpha is highest: a cut at 1 - 1/ds, which the ramp
+ *  passes one unit from the middle, keeps two units square and makes them
+ *  opaque. feComponentTransfer works on unpremultiplied colour, so the sample
+ *  keeps its own to within one level.
+ *
+ *  The centres used to come from an feFlood tiled by feTile. Chromium lays a
+ *  tile on whole device pixels, so at any size but a multiple of the frame the
+ *  samples drifted out of step with the ramp, cell by cell: a live token
+ *  showed holes and grid lines where its still showed squares (28 Dec). Taken
+ *  from the ramp there is one grid, and nothing to drift.
+ *
+ *  A dot is the picture's own pixels, a colour that is really there behind it.
+ *  For two weeks in December it was the cell's average, off a blur, as the
+ *  original raster had it: closer by the numbers, but an average of an ink
+ *  line and a flat is a muddy grey no part of the picture has, and on a flat
+ *  it vanished. Darkening it to bring it back read as dirt over the picture.
+ *  The owner asked for the colour behind. */
 const mosaic = (ds: number, half: number): string =>
-  `<feFlood x="${ix(half - 1)}" y="${ix(half - 1)}" width="2" height="2" flood-color="#fff" result="h1"/>` +
-  `<feComposite in="h1" in2="h1" operator="over" x="0" y="0" ` +
-  `width="${ix(ds)}" height="${ix(ds)}" result="h2"/>` +
-  `<feTile in="h2" result="h3"/>` +
-  /* The picture's own pixels at the cell's centre, so a dot is a colour that
-     is really there behind it. For two weeks in December it was the cell's
-     average, off a blur, as the original raster had it: closer by the
-     numbers, but an average of an ink line and a flat is a muddy grey no part
-     of the picture has, and on a flat it vanished. Darkening it to bring it
-     back read as dirt over the picture. The owner asked for the colour behind. */
-  `<feComposite in="SourceGraphic" in2="h3" operator="in" result="h4"/>` +
-  /* Slope 20, not the 3 that would do at full size: drawn small, a 2 px sample
-     lands across device pixels and arrives a tenth covered, and at 3 those
-     cells came out half transparent and the screen broke up. */
-  `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="20"/></feComponentTransfer>` +
+  /* 40 * (alpha - 1 + 1/ds) + 0.5; negated last, so the division is positive. */
+  `<feComponentTransfer in="SourceGraphic" result="h4o"><feFuncA type="linear" slope="40" intercept="-${fxDiv(79 * ds - 80, 2 * ds, 3)}"/></feComponentTransfer>` +
   `<feMorphology in="h4o" operator="dilate" radius="${ix(half)}" result="h5"/>`;
 
 /** Rec.601 luminance into RGB, alpha passed through. */
