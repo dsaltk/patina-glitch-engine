@@ -101,7 +101,7 @@ so decay carries on from there. `gen-fixtures-sol.mjs` writes 1,380 vectors of i
 
 ## Bloom
 
-The garden that grows over a token whose owner switched Bloom on (see
+The garden that grows over a token from the day it turns Extreme (see
 `../CLAUDE.md`) is ivy. `src/svg/ivy.ts` is the plant and its reasons,
 `src/svg/ivyGarden.ts` writes it as a token draws it, `src/svg/wind.ts` moves
 it; `bloomMarkup` in `bloom.ts` is the door to them.

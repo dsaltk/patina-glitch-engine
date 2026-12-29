@@ -3,8 +3,8 @@
  * Past the last severity band a token has no further category to fall into;
  * its values climb to the far end of Extreme over fifty more transfers and
  * hold there. Bloom
- * is the coda. Its owner may switch it on once (PatinaERC721.enableBloom), and from
- * then on ivy grows over the ruined picture, further every day the token is
+ * is the coda. It starts by itself, at day 0, with the transfer that makes the
+ * token Extreme, and from then on ivy grows over the ruined picture, further every day the token is
  * left alone. A transfer cuts it back by thirty days' growth, and it grows on
  * from there the same day.
  *
@@ -40,8 +40,8 @@ import { PAUSE } from "./garden.js";
  * aura keeps the ruin recognisably itself and the garden the brightest thing
  * in it.
  *
- * Dusk fades in over the first BLOOM_SETTLE_DAYS of bloom, so switching it
- * on does not change the picture overnight. */
+ * Dusk fades in over the first BLOOM_SETTLE_DAYS of bloom, so its
+ * start does not change the picture overnight. */
 export const BLOOM_SETTLE_DAYS = 60;
 /** Percent of the frame's saturation drained, and of its light, once settled. */
 export const BLOOM_DUSK_DRAIN = 55;

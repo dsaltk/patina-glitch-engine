@@ -1,6 +1,6 @@
 /**
  * The garden, fourth version: ivy. It creeps in from the frame's edges on
- * the day Bloom is switched on, lengthens every day, branches, and over
+ * the day the token turns Extreme, lengthens every day, branches, and over
  * years covers the picture; now and then a flower opens on it.
  *
  * Chosen on 13 Dec over the dandelion meadow ("they will grow in time and

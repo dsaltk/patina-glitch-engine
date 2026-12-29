@@ -20,5 +20,5 @@
 16,Pixelate,pixelate,"Above Liquid Glow, Map Collage and Glow / Bloom. The mosaic is a redraw of the frame, so anything painted after it survives a treatment meant to cover everything; the colour layers belong underneath. Honours Halftone's keep-out."
 17,Noise Mask,noiseMask,"LAST of the image, so the wash and the grain land on the finished picture. At order 7 they covered a seven-layer-old version of the frame."
 18,Strobe,strobe,"Over everything, Noise Mask included: the black frames black out the whole piece and the patches land on the picture as finally seen."
-—,Bloom garden,—,"Not an effect: painted after everything, outside every filter and the tube, when the owner has switched Bloom on."
+—,Bloom garden,—,"Not an effect: painted after everything, outside every filter and the tube, from the day the token turns Extreme."
 ,Ties,,"Layers with the same number paint in the registry order of src/svg/layers/index.ts, and the contract mirrors that order as its group list in Deploy.sol plus each group's own call order — three places to change together."
