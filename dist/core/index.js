@@ -7,7 +7,7 @@
 export { EFFECTS, EFFECT_KEYS, EFFECT_INDEX, effect, param } from "./schema.js";
 export { mulberry32, tokenSeed, transferSeed, rr, index, pick, roll, floorDiv, roundHalfUp, } from "./rng.js";
 export { severityFor, canBloom, levelName, levelCode, appliesAt, LEVEL_NAMES, LEVEL_CODES, } from "./severity.js";
-export { generateLevel, generateForToken, rerollForToken, initEffects } from "./generate.js";
+export { generateLevel, generateForToken, initEffects } from "./generate.js";
 export { generateProgressive, composition, bandStart, editToken, editRefusal, packEdit, packMoved, unpackEdit } from "./progress.js";
 export { generateChaos, chaosCoverage } from "./chaos.js";
 /* UI strings. Their own module, beside the schema rather than in it, so the

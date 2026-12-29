@@ -30,8 +30,4 @@ export declare function generateLevel(level: Level, rng: Rng): Effects;
  * through (PatinaSolver.tokenRoll).
  */
 export declare function generateForToken(seed: number, transfers: number, level?: Level): Effects;
-/** The previous model: every transfer re-rolls the whole composition inside
- *  its band. Kept for comparisons, and gone from the contracts; no
- *  PATINA token renders this way any more. */
-export declare function rerollForToken(seed: number, transfers: number, level: Level): Effects;
 //# sourceMappingURL=generate.d.ts.map

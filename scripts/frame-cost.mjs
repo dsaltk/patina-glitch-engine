@@ -89,7 +89,7 @@ async function inPage({ which, spec, image, W, H, display, live, still, cpuOnly,
     only = [spec.effect];
   } else {
     const seed = P.tokenSeed(Number(spec.token)), n = Number(spec.transfers), lvl = P.severityFor(n);
-    effects = spec.reroll ? P.rerollForToken(seed, n, lvl) : P.generateForToken(seed, n, lvl);
+    effects = P.generateForToken(seed, n, lvl);
   }
   for (const k of spec.off ?? []) if (effects[k]) effects[k] = { ...effects[k], enabled: false };
   for (const [k, p, v] of spec.set ?? []) if (effects[k]) effects[k] = { ...effects[k], params: { ...effects[k].params, [p]: isNaN(Number(v)) ? v : Number(v) } };
@@ -176,7 +176,7 @@ if (arg("--effects")) {
   for (const effect of keys) for (const seed of (arg("--seeds", "1,500")).split(",").map(Number)) specs.push({ effect, seed, set: sets });
 } else {
   for (const token of list("--tokens").length ? list("--tokens") : ["2", "4", "6", "7", "12", "18", "30", "34"])
-    for (const transfers of arg("--transfers", "80").split(",")) specs.push({ token, transfers, off, set: sets, reroll: has("--reroll") });
+    for (const transfers of arg("--transfers", "80").split(",")) specs.push({ token, transfers, off, set: sets });
 }
 
 const label = (s) => (s.effect ? `${s.effect}#${s.seed}` : `#${s.token}@${s.transfers}`);

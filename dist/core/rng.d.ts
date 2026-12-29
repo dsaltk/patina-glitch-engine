@@ -16,10 +16,9 @@ export declare function mulberry32(seed: number): Rng;
 export declare function tokenSeed(id: number): number;
 /** Seed for a specific point in a token's history.
  *
- * The re-roll model (generateLevel per transfer, no longer on chain) draws a
- * fresh stream per transfer; the progressive model (progress.ts) uses the same
- * function with salted counts for its per-band and per-effect streams. Either
- * way the stream must stay reproducible from on-chain state alone. Both operands
+ * The progressive model (progress.ts) takes the Slight roll's stream at count
+ * 0 and its per-band and per-effect streams at salted counts. Every one must
+ * stay reproducible from on-chain state alone. Both operands
  * are mixed rather than concatenated so that token 2 at transfer 1 and token 1
  * at transfer 2 do not collide. */
 export declare function transferSeed(seed: number, transfers: number): number;

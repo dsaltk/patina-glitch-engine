@@ -20,7 +20,7 @@ export {
 } from "./severity.js";
 export type { Level, LevelName } from "./severity.js";
 
-export { generateLevel, generateForToken, rerollForToken, initEffects } from "./generate.js";
+export { generateLevel, generateForToken, initEffects } from "./generate.js";
 export { generateProgressive, composition, bandStart, editToken, editRefusal, packEdit, packMoved, unpackEdit } from "./progress.js";
 export type { Edit, EditValues } from "./progress.js";
 export { generateChaos, chaosCoverage } from "./chaos.js";

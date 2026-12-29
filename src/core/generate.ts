@@ -32,7 +32,7 @@ const EXTREME = T.SEVERITY_BANDS.length;
  *  Liquid Flow lost their Old looks, and the slider with them, on 27 Nov. */
 const OLD_AT_EXTREME = ["crtStatic"] as const;
 import {
-  mulberry32, transferSeed, rr, index, pick, roll, roundHalfUp, type Rng,
+  rr, index, pick, roll, roundHalfUp, type Rng,
 } from "./rng.js";
 
 export type ParamValue = number | string;
@@ -276,11 +276,4 @@ export function generateLevel(level: Level, rng: Rng): Effects {
 export function generateForToken(seed: number, transfers: number, level?: Level): Effects {
   void level;
   return generateProgressive(seed, transfers);
-}
-
-/** The previous model: every transfer re-rolls the whole composition inside
- *  its band. Kept for comparisons, and gone from the contracts; no
- *  PATINA token renders this way any more. */
-export function rerollForToken(seed: number, transfers: number, level: Level): Effects {
-  return generateLevel(level, mulberry32(transferSeed(seed, transfers)));
 }
