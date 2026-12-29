@@ -54,7 +54,7 @@ export function tokenSeed(id: number): number {
 
 /** Seed for a specific point in a token's history.
  *
- * The re-roll model (generateLevel, PatinaSolver.roll on chain) draws a
+ * The re-roll model (generateLevel per transfer, no longer on chain) draws a
  * fresh stream per transfer; the progressive model (progress.ts) uses the same
  * function with salted counts for its per-band and per-effect streams. Either
  * way the stream must stay reproducible from on-chain state alone. Both operands

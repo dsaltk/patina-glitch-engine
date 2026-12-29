@@ -67,7 +67,7 @@ chosen only from what fits the frame as it stands; past the last band values
 climb to the far end of their Extreme range over `EXTREME_SPAN` transfers
 and hold. Every decision has its own stream (per band, per effect), so one
 cannot move another. `generateLevel` is unchanged and is still what the
-tool's Randomize and `PatinaSolver.roll` run. The contract mirrors the
+tool's Randomize runs. The contract mirrors the
 progressive model (`patina-contracts/src/PatinaProgress.sol`), proven by
 `test/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
