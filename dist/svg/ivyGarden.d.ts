@@ -29,7 +29,7 @@ export declare const LEAF_DEFS: string;
 /** What the wind's map needs of each drawing: the axis a leaf's colour runs
  *  along, and the blade with room to swing. */
 export declare const MAP_DEFS: string;
-/** The garden a token wears: ivy, `days` old. Bloom.sol, which joins the
+/** The garden a token wears: ivy, `days` old. PatinaBloom.sol, which joins the
  *  parts and writes what is here. */
 export declare function ivyGarden(b: IvyState, w: number, h: number, image?: string, imageAttr?: string): string;
 //# sourceMappingURL=ivyGarden.d.ts.map

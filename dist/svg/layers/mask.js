@@ -16,7 +16,7 @@ import { SRC, SRC_GEO } from "../context.js";
  * dark half of the image swallow the frame.
  */
 /* `w` is the half-width in thousandths. The slope and intercept are written as
-   exact fractions and rounded once, with the same fxDiv LayerTypes.lumaCut
+   exact fractions and rounded once, with the same fxDiv PatinaLayerTypes.lumaCut
    uses: the cut was (t * 0.45 + w) / 2w in floats, which the contract
    truncated and so emitted -7.142 where this emitted -7.143. */
 function luminanceCut(threshold, targetDark, w) {

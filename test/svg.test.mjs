@@ -496,7 +496,7 @@ test("image-gated layers sample the picture as displayed", () => {
 
 test("the treated source is defined exactly when a layer declares it", () => {
   /* build.ts derives the condition from `samplesTreated`, so declaring the flag
-     is the whole change on this side. Renderer.sol has to spell the same set
+     is the whole change on this side. PatinaRenderer.sol has to spell the same set
      out as a bitmask instead, and the two silently disagreeing gives either a
      `#srcT` nothing defines — which renders as an empty <use>, so the layer
      vanishes — or an unread group in the defs. Gallery.t.sol checks the

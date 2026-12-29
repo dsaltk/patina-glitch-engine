@@ -1,7 +1,7 @@
 /**
  * The ivy garden as a token draws it: the plant ivy.ts grows, written in as
  * few bytes as it takes. Mirrored byte for byte by patina-contracts
- * (IvyStems.sol, IvyLeaves.sol, IvyWind.sol, joined by Bloom.sol; test/Bloom.t.sol hashes both).
+ * (PatinaIvyStems.sol, PatinaIvyLeaves.sol, PatinaIvyWind.sol, joined by PatinaBloom.sol; test/Bloom.t.sol hashes both).
  *
  * ivy.ts's own `ivyMarkup` draws the same picture in ~3.1 MB, because it
  * writes everything where it is used: each leaf's transform five times, each
@@ -273,7 +273,7 @@ function swayInks() {
     };
 }
 /** The stems, their curls and tendrils, and the leaves' stalks: one path for
- *  all that share a green and a width. IvyStems.sol. */
+ *  all that share a green and a width. PatinaIvyStems.sol. */
 function stemsPart(seed, days, vines, leaves, f) {
     const { W, H, mg, wide, pic } = f;
     const mask = (id, body) => `<mask id="${id}" maskUnits="userSpaceOnUse" ${wide}><g transform="scale(${f.S})" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">${body}</g></mask>`;
@@ -328,7 +328,7 @@ function stemsPart(seed, days, vines, leaves, f) {
 }
 /** The leaves, cell by cell in the order the cells are first met, each cell
  *  a pattern in one rect (why: ivy.ts), and the wind's map of them.
- * IvyLeaves.sol. */
+ * PatinaIvyLeaves.sol. */
 function leavesPart(leaves, f) {
     if (!leaves.length)
         return { defs: "", paint: "" };
@@ -374,7 +374,7 @@ function leavesPart(leaves, f) {
     defs += `<pattern id="ivwp" patternUnits="userSpaceOnUse" ${wide}><g transform="translate(${mg} ${mg})scale(${S})">${list}</g></pattern>`;
     return { defs, paint };
 }
-/** The garden a token wears: ivy, `days` old. Bloom.sol, which joins the
+/** The garden a token wears: ivy, `days` old. PatinaBloom.sol, which joins the
  *  parts and writes what is here. */
 export function ivyGarden(b, w, h, image = "#srcImg", imageAttr = "") {
     const W = Math.round(w), H = Math.round(h), VH = td(H * V, W), mg = windMargin(W);

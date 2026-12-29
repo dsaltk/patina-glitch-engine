@@ -67,8 +67,8 @@ chosen only from what fits the frame as it stands; past the last band values
 climb to the far end of their Extreme range over `EXTREME_SPAN` transfers
 and hold. Every decision has its own stream (per band, per effect), so one
 cannot move another. `generateLevel` is unchanged and is still what the
-tool's Randomize and `GlitchSolver.roll` run. The contract mirrors the
-progressive model (`patina-contracts/src/Progress.sol`), proven by
+tool's Randomize and `PatinaSolver.roll` run. The contract mirrors the
+progressive model (`patina-contracts/src/PatinaProgress.sol`), proven by
 `test/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
 it as you would Differential.
@@ -106,11 +106,11 @@ The garden that grows over a token whose owner switched Bloom on (see
 `src/svg/ivyGarden.ts` writes it as a token draws it, `src/svg/wind.ts` moves
 it; `bloomMarkup` in `bloom.ts` is the door to them.
 
-`ivyGarden` is mirrored in `patina-contracts` (`IvyPlant`, `IvyStems`,
-`IvyLeaves`, `IvyWind`, `Bloom`) and compared there **as bytes**, so any change
+`ivyGarden` is mirrored in `patina-contracts` (`PatinaIvyPlant`, `PatinaIvyStems`,
+`PatinaIvyLeaves`, `PatinaIvyWind`, `Bloom`) and compared there **as bytes**, so any change
 to the markup, the growth or the drawings needs the Solidity changed with it,
 then `node scripts/codegen-sol.mjs` (constants and drawings go into
-`IvyTables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the vectors go into
+`PatinaIvyTables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the vectors go into
 `test/fixtures/bloom.hex`).
 
 Growth stops at `GROWN_DAYS` (1095). Only leaves of `TWO_TONE` and up carry a
@@ -148,7 +148,7 @@ node scripts/compare.mjs dotScreen density 25,55,85   # one effect, by eye
 node scripts/preview.mjs --token 12                   # one piece, whole arc
 
 # after ANY engine change, both must be regenerated:
-node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/Tables.sol
+node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/PatinaTables.sol
 node scripts/gen-fixtures-sol.mjs   # -> ../patina-contracts/test/fixtures/
 ```
 

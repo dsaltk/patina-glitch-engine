@@ -25,7 +25,7 @@ export interface BlueScreenPlan {
     readonly intercept: string;
     /** Monospace layout of the stop screen, or null with the text off. `F` is
      *  the font size in 1e-4 px; every position is in 1e-8 px, an exact
-     *  integer, so it rounds once and the contract (LayersB._bsText) can write
+     *  integer, so it rounds once and the contract (PatinaLayersB._bsText) can write
      *  the same number. Text positions are baselines; "Windows" and the prompt
      *  centre on `mid`. */
     readonly text: {

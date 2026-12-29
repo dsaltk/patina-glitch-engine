@@ -1,7 +1,7 @@
 /* Bloom: the garden is deterministic, persistent across ages, slow, and
  * painted last. How it LOOKS is judged with scripts/bloom-sheet.mjs.
  *
- * Most tests below pin the FIRST garden (bloomMarkupLegacy), which Bloom.sol
+ * Most tests below pin the FIRST garden (bloomMarkupLegacy), which PatinaBloom.sol
  * still mirrors; the second garden (garden.ts) has its own tests at the end. */
 
 import { test } from "node:test";

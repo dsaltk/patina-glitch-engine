@@ -154,7 +154,7 @@ export declare function bloomStage(f: Flower): "bud" | "cup" | "open";
  */
 /** The garden a token shows: the fourth version, ivy that creeps in from
  *  the frame's edges and covers the picture over the years, flowering now
- *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by Bloom.sol). The third, the dandelion meadow (formGarden.ts,
+ *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by PatinaBloom.sol). The third, the dandelion meadow (formGarden.ts,
  *  `formGardenMarkup`), the second (garden.ts, `gardenMarkup`) and the first
  *  (`bloomMarkupLegacy` below) are kept for comparison. The ivy greys nothing, so `dusk` has nothing to do. */
 export declare function bloomMarkup(b: BloomState, w: number, h: number, image?: string, imageAttr?: string, dusk?: boolean): string;

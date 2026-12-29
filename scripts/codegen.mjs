@@ -6,7 +6,7 @@
  * drift from their source silently. With a
  * Solidity port coming that would have become three hand-synced copies, so
  * this script is the only thing allowed to write tables.ts (and later
- * Tables.sol) and it fails loudly rather than emitting something inconsistent.
+ * PatinaTables.sol) and it fails loudly rather than emitting something inconsistent.
  *
  * It also VALIDATES src/core/schema.ts against the CSVs. The schema is
  * hand-maintained because param order is part of the determinism spec and the

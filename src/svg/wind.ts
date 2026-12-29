@@ -1,5 +1,5 @@
-/* The wind over the ivy garden. Mirrored on chain by IvyWind.sol, and the
- * leaves' maps (`leafMaps`) by IvyLeaves.sol. Integer throughout.
+/* The wind over the ivy garden. Mirrored on chain by PatinaIvyWind.sol, and the
+ * leaves' maps (`leafMaps`) by PatinaIvyLeaves.sol. Integer throughout.
  *
  * The ivy is still pictures, bent. Awake, the plant sits on one promoted
  * layer that is rasterised once, and an animated filter over it displaces

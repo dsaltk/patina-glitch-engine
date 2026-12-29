@@ -19,7 +19,7 @@
  * palette. The seed picks vivid or pale.
  *
  * Everything is integer, on its own Lehmer generator and an integer sine
- * table, so Bloom.sol can write the same markup. Geometry is planned in a
+ * table, so PatinaBloom.sol can write the same markup. Geometry is planned in a
  * virtual frame 8000 units wide (tenths of an 800-wide piece) and scaled to
  * the real frame inside the masks, so the garden is the same drawing at any
  * size. Divisions truncate toward zero (`td`), as Solidity's do.
@@ -28,7 +28,7 @@
  * unconditionally; the day only decides what is SHOWN. So a plant is the
  * same plant on day 200 and day 2000.
  *
- * NOT YET MIRRORED in patina-contracts: Bloom.sol still draws the first
+ * NOT YET MIRRORED in patina-contracts: PatinaBloom.sol still draws the first
  * garden (bloom.ts, `bloomMarkupLegacy`), and the fixtures are written from
  * that until the contract is ported.
  */
@@ -486,7 +486,7 @@ export function tone(id: string, w: number, h: number, dx: number, dy: number, t
   const ox = td(dx * w, 800), oy = td(dy * w, 800);
   /* t[4], when given, scales the result (an amplitude below 1 darkens
      even a pure colour, which no gamma can); absent, the markup is the
-     first garden's byte for byte, which Bloom.sol mirrors. */
+     first garden's byte for byte, which PatinaBloom.sol mirrors. */
   const fn = `type="gamma" amplitude="${t[4] ? fxDiv(t[4], 100) : "1"}" exponent="${fxDiv(t[1]!, 100)}" offset="${fxDiv(t[2]!, 100)}"`;
   return `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="0" width="${ix(w)}" height="${ix(h)}" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
     `<feFlood x="${ox}" y="${oy}" width="2" height="2" flood-color="#fff" result="d1"/>` +

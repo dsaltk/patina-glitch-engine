@@ -3,7 +3,7 @@
  * One call is one press of "Randomize" at a severity. It used to be the whole
  * artwork — every transfer re-rolled a token through it. A token now decays
  * progressively (progress.ts) and only its Slight starting set comes from
- * here. The tool's Randomize and GlitchSolver.roll (for other collections)
+ * here. The tool's Randomize and PatinaSolver.roll (for other collections)
  * use it directly, and the Solidity port must agree with it exactly.
  *
  * The only change from the original is that every `Math.random()` became a draw
@@ -259,15 +259,15 @@ export function generateLevel(level, rng) {
  * `level` is accepted for the callers that already pass severityFor(transfers)
  * and is otherwise unused: the band follows from the count.
  *
- * Mirrored on chain by patina-contracts' Progress.sol, which Patina renders
- * through (GlitchSolver.tokenRoll).
+ * Mirrored on chain by patina-contracts' PatinaProgress.sol, which Patina renders
+ * through (PatinaSolver.tokenRoll).
  */
 export function generateForToken(seed, transfers, level) {
     void level;
     return generateProgressive(seed, transfers);
 }
 /** The previous model: every transfer re-rolls the whole composition inside
- *  its band. Kept for comparisons and for GlitchSolver.roll's callers; no
+ *  its band. Kept for comparisons and for PatinaSolver.roll's callers; no
  *  PATINA token renders this way any more. */
 export function rerollForToken(seed, transfers, level) {
     return generateLevel(level, mulberry32(transferSeed(seed, transfers)));

@@ -1,4 +1,4 @@
-/* Emits Tables.sol from the same model codegen.mjs builds tables.ts from.
+/* Emits PatinaTables.sol from the same model codegen.mjs builds tables.ts from.
  *
  * Both files come from presets/*.csv and presets/tuning.mjs, so they
  * stay the single source of truth for three consumers — the editor, the
@@ -35,7 +35,7 @@ const tuning = await import(pathToFileURL(join(ROOT, "presets/tuning.mjs")).href
    this. */
 const L = await import(pathToFileURL(join(ROOT, "dist/svg/layers/index.js")).href);
 
-/* The garden's own constants go to IvyTables.sol, below; what a
+/* The garden's own constants go to PatinaIvyTables.sol, below; what a
    transfer takes off and where it is grown are what the token's clock shares. */
 const B = await import(pathToFileURL(join(ROOT, "dist/svg/bloom.js")).href);
 
@@ -163,7 +163,7 @@ if (breakIdx.some((v, i) => i && v <= breakIdx[i - 1])) {
   process.exit(1);
 }
 
-/* Progress.sol reads one GROWTH byte per level and walks every level up to
+/* PatinaProgress.sol reads one GROWTH byte per level and walks every level up to
    Extreme, so both lists must cover all four and fit a byte. */
 if (T.GROWTH_MIN.length !== LEVELS || T.GROWTH_MAX.length !== LEVELS ||
     T.GROWTH_MIN.some((v, i) => !(v >= 0 && v <= T.GROWTH_MAX[i] && T.GROWTH_MAX[i] < 256))) {
@@ -172,7 +172,7 @@ if (T.GROWTH_MIN.length !== LEVELS || T.GROWTH_MAX.length !== LEVELS ||
 }
 
 /* Record strides next to the packers so a layout change cannot silently
-   desynchronise the readers in Generate.sol. */
+   desynchronise the readers in PatinaGenerate.sol. */
 const OPT_STRIDE = optLookup.length / Math.max(1, optLookup.length && PARAMS.filter((p) => p.type === "select").length);
 
 const companions = tuning.COMPANIONS.flatMap((c) => {
@@ -200,7 +200,7 @@ pragma solidity ^0.8.24;
 /// Solidity has no constant arrays.
 ///
 /// Levels: 0 Slight, 1 Medium, 2 Hard, 3 Extreme. A levelMask has bit 0 = Slight.
-library Tables {
+library PatinaTables {
     uint256 internal constant EFFECTS = ${KEYS.length};
     uint256 internal constant PARAMS = ${PARAMS.length};
     /// In bit order.
@@ -304,12 +304,12 @@ ${lit("EDIT_CAP", T.EDIT_CAP)}    uint256 internal constant EDITS_PER_BURN = ${T
 }
 `;
 
-await writeFile(join(OUT_DIR, "Tables.sol"), sol);
+await writeFile(join(OUT_DIR, "PatinaTables.sol"), sol);
 
 /* ── the garden ────────────────────────────────────────────────────────────
  *
  * Every number and every drawing of the ivy, off the modules that draw it, so
- * IvyPlant / IvyStems / IvyLeaves / IvyWind only walk them. */
+ * PatinaIvyPlant / PatinaIvyStems / PatinaIvyLeaves / PatinaIvyWind only walk them. */
 const I = await import(pathToFileURL(join(ROOT, "dist/svg/ivy.js")).href);
 const G = await import(pathToFileURL(join(ROOT, "dist/svg/ivyGarden.js")).href);
 const D = await import(pathToFileURL(join(ROOT, "dist/svg/wind.js")).href);
@@ -336,7 +336,7 @@ pragma solidity ^0.8.24;
 ///
 /// The garden's constants and drawings, explained in ivy.ts, ivyGarden.ts and
 /// wind.ts. Blobs are big-endian int16.
-library IvyTables {
+library PatinaIvyTables {
     int256 internal constant V = ${V};
 ${ints(I, ["PRIMARY", "BRANCHES", "TWIGS", "SEG", "RATE", "RATE_SPREAD", "CURV_STEP", "CURV_MAX", "EDGE", "TURN", "CLIMB", "CLIMB_ZONE",
   "PRIMARY_DAYS", "BRANCH_DELAY", "BRANCH_SPREAD", "ROOT_OUT", "VINE_W", "VINE_TAPER", "CURL", "CURL_LEN", "CURL_SHRINK", "CURL_TURN", "CURL_TIGHTEN",
@@ -350,10 +350,10 @@ ${text("INK", "", I.INK)}${text("SHADOW_TONE", "", I.SHADOW_TONE)}${[0, 1, 2].ma
     }
 }
 `;
-await writeFile(join(OUT_DIR, "IvyTables.sol"), ivy);
+await writeFile(join(OUT_DIR, "PatinaIvyTables.sol"), ivy);
 
 const total = [chance, priority, solo, wants, onlyBr, conflicts, paramMeta, ranges, optBlob, optLookup,
   companions, softPairs, pairCaps].reduce((a, b) => a + b.length, 0);
-console.log(`Tables.sol written to ${OUT_DIR}`);
+console.log(`PatinaTables.sol written to ${OUT_DIR}`);
 console.log(`  ${KEYS.length} effects, ${PARAMS.length} params, ${T.CONFLICTS.length} conflicts`);
 console.log(`  ${total} bytes of packed tables (${(total / 1024).toFixed(1)} KB of the 24 KB contract limit)`);

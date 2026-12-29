@@ -3,7 +3,7 @@
  * Past the last severity band a token has no further category to fall into;
  * its values climb to the far end of Extreme over fifty more transfers and
  * hold there. Bloom
- * is the coda. Its owner may switch it on once (Patina.enableBloom), and from
+ * is the coda. Its owner may switch it on once (PatinaERC721.enableBloom), and from
  * then on ivy grows over the ruined picture, further every day the token is
  * left alone. A transfer cuts it back by thirty days' growth, and it grows on
  * from there the same day.
@@ -15,7 +15,7 @@
  * garden.
  *
  * The garden itself is ivy.ts and ivyGarden.ts, mirrored byte for byte by
- * patina-contracts/src/Bloom.sol and the three contracts under it. What is
+ * patina-contracts/src/PatinaBloom.sol and the three contracts under it. What is
  * left below besides `bloomMarkup` is the first garden, small flowers cut from
  * the picture: `bloomMarkupLegacy`, for comparison only, drawn by no token.
  */
@@ -618,7 +618,7 @@ function toneFilter(k: number, w: number, h: number, sleep: number): string {
  */
 /** The garden a token shows: the fourth version, ivy that creeps in from
  *  the frame's edges and covers the picture over the years, flowering now
- *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by Bloom.sol). The third, the dandelion meadow (formGarden.ts,
+ *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by PatinaBloom.sol). The third, the dandelion meadow (formGarden.ts,
  *  `formGardenMarkup`), the second (garden.ts, `gardenMarkup`) and the first
  *  (`bloomMarkupLegacy` below) are kept for comparison. The ivy greys nothing, so `dusk` has nothing to do. */
 export function bloomMarkup(b: BloomState, w: number, h: number, image = "#srcImg", imageAttr = "", dusk = true): string {

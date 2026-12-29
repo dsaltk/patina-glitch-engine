@@ -1821,7 +1821,7 @@ const dataMosh = {
  * picture, so the geometry layers that follow occlude it the way they occlude
  * the picture.
  *
- * patina-contracts mirrors this sequence across LayersA / A2 / A3, which is why
+ * patina-contracts mirrors this sequence across PatinaLayersA / A2 / A3, which is why
  * those three appear in that order in Deploy.sol. */
 export default [
     mirror,
@@ -1833,7 +1833,7 @@ export default [
        glow and the two never met. Still BEFORE Frequency Mod, which has to stay
        last of its order: it lays an opaque backdrop and rebuilds the frame, so
        anything painted after it survives a replacement meant to be total.
-       This ordering lives in three places — here, LayersA2's call order, and the
+       This ordering lives in three places — here, PatinaLayersA2's call order, and the
        group list in Deploy.sol — and it has drifted for this exact layer before;
        the differential test compares parameters and draw counts, not sequence. */
     edgeGlow,

@@ -24,7 +24,7 @@
  * Still a pure function of (seed, transfers), and of the last edit if there
  * was one: no history, no other stored state.
  * Every decision is integer arithmetic over the preset tables with bounded
- * loops, and patina-contracts mirrors it (src/Progress.sol), proven
+ * loops, and patina-contracts mirrors it (src/PatinaProgress.sol), proven
  * vector-for-vector by test/Progressive.t.sol against gen-fixtures-sol.mjs's
  * progressive.hex: every band frame, the enabled set and every parameter.
  *

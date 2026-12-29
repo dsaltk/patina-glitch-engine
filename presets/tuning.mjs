@@ -4,7 +4,7 @@
  * dropdown options, the conflict matrix, and render order. Everything below
  * lived only in patina-glitch-tool's page.tsx and had no authored source at all.
  * It does now: this file is the source of truth, and codegen.mjs reads it
- * alongside the CSVs to emit both tables.ts and Tables.sol.
+ * alongside the CSVs to emit both tables.ts and PatinaTables.sol.
  *
  * Level order is always [Slight, Medium, Hard, Extreme]. Level codes in
  * `levels` strings use S/M/H/E; "X" means every level.

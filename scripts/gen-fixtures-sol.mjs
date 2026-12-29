@@ -74,7 +74,7 @@ for (const level of LEVELS) {
     for (const p of PARAMS) {
       const v = eff[p.effect].params[p.key];
       /* Selects travel as an index into the param's own option list — that is
-         how Tables.sol stores them, and it keeps every value an int16. */
+         how PatinaTables.sol stores them, and it keeps every value an int16. */
       const n = p.type === "select" ? (p.options ?? []).indexOf(v) : v;
       if (!Number.isInteger(n)) throw new Error(`${p.effect}.${p.key} is not an integer: ${v}`);
       if (n < -32768 || n > 32767) throw new Error(`${p.effect}.${p.key} overflows int16: ${n}`);
@@ -143,7 +143,7 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
 /* ── progressive decay ────────────────────────────────────────────────────
  *
  * What the contract now renders: generateProgressive (src/core/progress.ts),
- * a token's one life, against Progress.sol in test/Progressive.t.sol.
+ * a token's one life, against PatinaProgress.sol in test/Progressive.t.sol.
  *
  * Record layout, 242 bytes:
  *   [0..1]   id         uint16 BE
