@@ -211,7 +211,7 @@ const num = (name, value, note, type = "uint256") =>
 const sol = `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-// PATINA by @duygusaltk
+// Patina by Duygu Saltik
 ${doc("@title The tables", "")}${doc(`@dev Every number that decides how a token decays: how likely each effect is at each level, which effects go together, and how far every parameter may go.
 
 A level is a category as a number: 0 Slight, 1 Medium, 2 Hard, 3 Extreme. A set of levels is a mask whose bit 0 is Slight, and a set of effects one whose bit i is effect i. Parameters are numbered through all effects, in order.
@@ -304,7 +304,7 @@ const toneOf = (k) => I.vineTone("t", 360, 475, 0, k).match(/ values="([^"]*)"/)
 const ivy = `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-// PATINA by @duygusaltk
+// Patina by Duygu Saltik
 ${doc("@title The garden's numbers and drawings", "")}${doc(`@dev What the garden is made with: how a plant grows, how it is drawn, and how the wind moves it.
 
 Lengths are in units of which V cross the frame, unless a comment says otherwise, and angles in degrees. Tables are packed as signed numbers of two bytes, big-endian; see \`at\`.`, "")}library PatinaIvyTables {
