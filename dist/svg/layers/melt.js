@@ -84,7 +84,7 @@ export function planMeltDrip(ctx) {
     const lenPct = ctx.n("meltDrip", "dripLength", 50);
     const sd = ctx.n("meltDrip", "seed", 42) || 42;
     /* Speed scales the flow duration: 50 is the neutral point. Integer x100,
-       matching `35 + speed * 130 / 100` in PatinaLayersA.sol — Solidity truncates, so
+       matching `35 + speed * 130 / 100` in PatinaMirrorMeltDistort.sol — Solidity truncates, so
        the floor here is the mirror, not a rounding preference. */
     const speedF = 35 + Math.floor(ctx.n("meltDrip", "speed", 50) * 130 / 100);
     /* The stream the float version drew as rand() = s / M, as raw states.
@@ -126,7 +126,7 @@ export function planMeltDrip(ctx) {
         const rate = 300 + draw(500); // px per second, x100
         const delayR = draw(10000); // cycle fraction, x10000
         const xLeft = cx - Math.floor(dw / 2);
-        /* Half the width rounded DOWN, as PatinaLayersA.sol writes it (dw / 2). Rounded
+        /* Half the width rounded DOWN, as PatinaMirrorMeltDistort.sol writes it (dw / 2). Rounded
            up, an odd width asked for more than half of itself: the renderer
            clamps rx to half the width and leaves ry alone, so the cap came out
            an ellipse, which Chromium cannot round with a shader and gives a

@@ -53,7 +53,7 @@ function luminanceCut(threshold: number, targetDark: boolean, w: number): { slop
    picture's own boosted colours on #08080c). Which colour a token gets is
    options.csv's: Slight never rolls one (no draw, Mono), Medium rolls Mono
    or Cyan, Hard and Extreme Mono, Cyan or Pink (tokens are dark-target). Every value is an integer so the
-   contract only has to copy the table — PatinaLayersC2 holds the same one. */
+   contract only has to copy the table — PatinaNoiseMask holds the same one. */
 export interface NoiseColor {
   readonly ink: readonly [number, number, number];
   readonly ground: string;
@@ -228,7 +228,7 @@ export interface BlueScreenPlan {
   readonly intercept: string;
   /** Monospace layout of the stop screen, or null with the text off. `F` is
    *  the font size in 1e-4 px; every position is in 1e-8 px, an exact
-   *  integer, so it rounds once and the contract (PatinaLayersB._bsText) can write
+   *  integer, so it rounds once and the contract (PatinaCrtStaircaseBlueScreen._bsText) can write
    *  the same number. Text positions are baselines; "Windows" and the prompt
    *  centre on `mid`. */
   readonly text: {
