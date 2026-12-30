@@ -15,7 +15,7 @@
  * garden.
  *
  * The garden itself is ivy.ts and ivyGarden.ts, mirrored byte for byte by
- * patina-contracts/src/PatinaBloom.sol and the three contracts under it. What is
+ * patina-contracts/src/bloom/PatinaBloom.sol and the three contracts under it. What is
  * left below besides `bloomMarkup` is the first garden, small flowers cut from
  * the picture: `bloomMarkupLegacy`, for comparison only, drawn by no token.
  */

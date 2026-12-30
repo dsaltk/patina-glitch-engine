@@ -13,7 +13,7 @@
  *   node scripts/codegen-sol.mjs [outDir]
  */
 
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -275,7 +275,8 @@ ${comment("Two items to a byte, the first in the upper half")}    function nib(b
 }
 `;
 
-await writeFile(join(OUT_DIR, "PatinaTables.sol"), sol);
+await mkdir(join(OUT_DIR, "solver"), { recursive: true });
+await writeFile(join(OUT_DIR, "solver/PatinaTables.sol"), sol);
 
 /* ── the garden ────────────────────────────────────────────────────────────
  *
@@ -362,10 +363,11 @@ ${text("MAP_DEFS", "What the wind's map needs of the leaf drawings", G.MAP_DEFS)
     }
 }
 `;
-await writeFile(join(OUT_DIR, "PatinaIvyTables.sol"), ivy);
+await mkdir(join(OUT_DIR, "bloom"), { recursive: true });
+await writeFile(join(OUT_DIR, "bloom/PatinaIvyTables.sol"), ivy);
 
 const total = [chance, priority, solo, wants, onlyBr, conflicts, paramMeta, ranges, optBlob, optLookup,
   companions, softPairs, pairCaps].reduce((a, b) => a + b.length, 0);
-console.log(`PatinaTables.sol written to ${OUT_DIR}`);
+console.log(`solver/PatinaTables.sol and bloom/PatinaIvyTables.sol written to ${OUT_DIR}`);
 console.log(`  ${KEYS.length} effects, ${PARAMS.length} params, ${T.CONFLICTS.length} conflicts`);
 console.log(`  ${total} bytes of packed tables (${(total / 1024).toFixed(1)} KB of the 24 KB contract limit)`);

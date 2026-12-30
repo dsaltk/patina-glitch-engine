@@ -68,7 +68,7 @@ climb to the far end of their Extreme range over `EXTREME_SPAN` transfers
 and hold. Every decision has its own stream (per band, per effect), so one
 cannot move another. `generateLevel` is unchanged and is still what the
 tool's Randomize runs. The contract mirrors the
-progressive model (`patina-contracts/src/PatinaProgress.sol`), proven by
+progressive model (`patina-contracts/src/solver/PatinaProgress.sol`), proven by
 `test/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
 it as you would Differential.
@@ -148,7 +148,7 @@ node scripts/compare.mjs dotScreen density 25,55,85   # one effect, by eye
 node scripts/preview.mjs --token 12                   # one piece, whole arc
 
 # after ANY engine change, both must be regenerated:
-node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/PatinaTables.sol
+node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/solver/PatinaTables.sol
 node scripts/gen-fixtures-sol.mjs   # -> ../patina-contracts/test/fixtures/
 ```
 
