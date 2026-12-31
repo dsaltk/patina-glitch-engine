@@ -1,7 +1,7 @@
 /**
  * The ivy garden as a token draws it: the plant ivy.ts grows, written in as
  * few bytes as it takes. Mirrored byte for byte by patina-contracts
- * (PatinaIvyStems.sol, PatinaIvyLeaves.sol, PatinaIvyWind.sol, joined by PatinaBloom.sol; test/Bloom.t.sol hashes both).
+ * (PatinaIvyStems.sol, PatinaIvyLeaves.sol, PatinaIvyWind.sol, joined by PatinaBloom.sol; test/bloom/Bloom.t.sol hashes both).
  *
  * ivy.ts's own `ivyMarkup` draws the same picture in ~3.1 MB, because it
  * writes everything where it is used: each leaf's transform five times, each

@@ -27,8 +27,8 @@ the output. Before adding anything: can this be written in Solidity within ~2 KB
 of bytecode?
 
 **3. This package and `patina-contracts` must render the same thing.** Proven by
-`patina-contracts/test/Differential.t.sol` over 1000 vectors — same effects, same
-106 parameters, same PRNG draw count — and `test/Progressive.t.sol` over 2,278
+`patina-contracts/test/solver/Differential.t.sol` over 1000 vectors — same effects, same
+106 parameters, same PRNG draw count — and `test/solver/Progressive.t.sol` over 2,278
 for a token's progressive decay. Those prove both sides DECIDE the same thing;
 `patina-contracts/tools/parity/run.sh` diffs the markup both sides DRAW, and
 fails if any case drifts further than its committed baseline.
@@ -69,7 +69,7 @@ and hold. Every decision has its own stream (per band, per effect), so one
 cannot move another. `generateLevel` is unchanged and is still what the
 tool's Randomize runs. The contract mirrors the
 progressive model (`patina-contracts/src/solver/PatinaProgress.sol`), proven by
-`test/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
+`test/solver/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
 it as you would Differential.
 

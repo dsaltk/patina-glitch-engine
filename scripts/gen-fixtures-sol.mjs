@@ -143,7 +143,7 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
 /* ── progressive decay ────────────────────────────────────────────────────
  *
  * What the contract now renders: generateProgressive (src/core/progress.ts),
- * a token's one life, against PatinaProgress.sol in test/Progressive.t.sol.
+ * a token's one life, against PatinaProgress.sol in test/solver/Progressive.t.sol.
  *
  * Record layout, 242 bytes:
  *   [0..1]   id         uint16 BE
@@ -264,7 +264,7 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
 
 /* ── edits ────────────────────────────────────────────────────────────────
  *
- * editToken and the life that follows an edit, for test/Edits.t.sol. Every
+ * editToken and the life that follows an edit, for test/token/Edits.t.sol. Every
  * record is a chain of up to two edits and then a read:
  *   [0..1]   id uint16 BE
  *   [2..5]   transfers at the edit, uint32 BE
