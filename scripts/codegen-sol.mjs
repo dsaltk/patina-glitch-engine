@@ -192,21 +192,20 @@ const pairCaps = tuning.PAIR_CAPS.flatMap((p) => {
  * who will never see this repository: the comments explain the tables on their
  * own and name no file of ours. */
 
-/** A comment, wrapped at 100 columns; nothing for an empty note. */
-const comment = (t, mark = "    //") => {
+/** A NatSpec tag, wrapped at 100 columns; nothing for an empty note. */
+const comment = (t, tag = "@dev", indent = "    ") => {
   if (!t) return "";
   const lines = [];
-  let line = mark;
-  for (const w of t.split(/\s+/)) {
-    if (line.length + 1 + w.length > 100) { lines.push(line); line = mark; }
+  let line = `${indent}/// ${tag}`;
+  for (const w of t.replace(/\.?$/, ".").split(/\s+/)) {
+    if (line.length + 1 + w.length > 100) { lines.push(line); line = `${indent}///`; }
     line += ` ${w}`;
   }
   return [...lines, line].join("\n") + "\n";
 };
 const header = (name, notice) => `/// @title ${name}
 /// @author Duygu Saltik
-${comment(`@notice ${notice}`, "///")}
-library ${name} {`;
+${comment(notice, "@notice", "")}library ${name} {`;
 
 const lit = (name, bytes, note) =>
   `${comment(note)}    bytes internal constant ${name} = hex"${hex(bytes)}";\n`;
@@ -217,12 +216,12 @@ const sol = `// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
 ${header("PatinaTables", "Every number that decides how a token decays. Sets of levels are masks with Slight at bit 0, sets of effects have effect i at bit i, and parameters are numbered through all effects in order. Packed big-endian, since Solidity has no constant arrays.")}
-${num("EFFECTS", KEYS.length, "")}${num("PARAMS", PARAMS.length)}
-${comment("In bit order")}    string internal constant EFFECT_KEYS = "${KEYS.join(",")}";
+${num("EFFECTS", KEYS.length, "Number of effects, and of parameters of all effects together")}${num("PARAMS", PARAMS.length)}
+${comment("Names of the effects in bit order")}    string internal constant EFFECT_KEYS = "${KEYS.join(",")}";
 
-${num("LEVELS", LEVELS, "Slight, Medium, Hard, Extreme")}
+${num("LEVELS", LEVELS, "Number of levels: Slight, Medium, Hard and Extreme")}
 ${lit("PARAM_OFFSET", PARAM_OFFSET.flatMap(u16), "First parameter of each effect, uint16, and one more for the end")}
-${lit("CHANCE", chance, "Percent, four levels per effect")}
+${lit("CHANCE", chance, "Chance of each effect to be rolled at each level, in percent")}
 ${lit("PRIORITY", priority, "When two effects that block each other are both rolled, the lower number stays")}
 ${num("BREAKS_SHAPE", effectMask(T.BREAKS_SHAPE), "Effects that destroy the shape of what the picture shows", "uint32")}
 ${num("ADDITIVE", effectMask(L.LAYERS.filter((l) => l.additive).map((l) => l.key)), "Light layers, which share one budget so they do not add up to white", "uint32")}
@@ -245,31 +244,31 @@ ${lit("SEVERITY_BANDS", tuning.SEVERITY_BANDS, "Last transfer of Slight, Medium 
 ${lit("GROWTH_MIN", T.GROWTH_MIN, "Fewest and most effects that join at the first transfer of each level")}${lit("GROWTH_MAX", T.GROWTH_MAX)}
 ${num("EXTREME_SPAN", T.EXTREME_SPAN, "Transfers Extreme takes to bring every value to its strongest")}
 ${lit("EDIT_CAP", T.EDIT_CAP, "Most effects an edit can choose at each level")}
-${num("EDITS_PER_BURN", T.EDITS_PER_BURN, "")}
+${num("EDITS_PER_BURN", T.EDITS_PER_BURN, "Edits that burning a token gives to another")}
 ${num("BLOOM_LOSS_DAYS", B.BLOOM_LOSS_DAYS, "Days a transfer takes off a garden, and days until it is grown")}${num("BLOOM_GROWN_DAYS", B.BLOOM_GROWN_DAYS)}
-    function u8(bytes memory b, uint256 i) internal pure returns (uint256) {
+${comment("Returns the byte at `i`")}    function u8(bytes memory b, uint256 i) internal pure returns (uint256) {
         return uint8(b[i]);
     }
 
-    function u16At(bytes memory b, uint256 i) internal pure returns (uint256) {
+${comment("Returns the uint16 that starts at byte `i`")}    function u16At(bytes memory b, uint256 i) internal pure returns (uint256) {
         return (uint256(uint8(b[i])) << 8) | uint8(b[i + 1]);
     }
 
-    function i16At(bytes memory b, uint256 i) internal pure returns (int256) {
+${comment("Returns the int16 that starts at byte `i`")}    function i16At(bytes memory b, uint256 i) internal pure returns (int256) {
         return int256(int16(uint16((uint256(uint8(b[i])) << 8) | uint8(b[i + 1]))));
     }
 
-${comment("Two items to a byte, the first in the upper half")}    function nib(bytes memory b, uint256 i) internal pure returns (uint256) {
+${comment("Returns item `i` of a list with two items to a byte, the first in the upper half")}    function nib(bytes memory b, uint256 i) internal pure returns (uint256) {
         uint256 v = uint8(b[i >> 1]);
         return i & 1 == 0 ? v >> 4 : v & 0x0f;
     }
 
-    function rangeHas(uint256 param, uint256 level) internal pure returns (bool) {
+${comment("Returns whether a parameter has a range at a level")}    function rangeHas(uint256 param, uint256 level) internal pure returns (bool) {
         uint256 bit = param * LEVELS + level;
         return bit < 256 ? RANGE_HAS_LO >> bit & 1 == 1 : RANGE_HAS_HI >> (bit - 256) & 1 == 1;
     }
 
-    function isSelect(uint256 param) internal pure returns (bool) {
+${comment("Returns whether a parameter is a list of options")}    function isSelect(uint256 param) internal pure returns (bool) {
         return SELECT_MASK >> param & 1 == 1;
     }
 }
@@ -356,9 +355,9 @@ ${blob("STIR", "Three waves that never stop: turns in a round, strength in thous
 ${blob("BREEZES", "Three breezes: start, peak and end in hundredths of a second, strength in percent", D.BREEZES)}
 ${blob("SHAKE", "Two waves that shake a breeze: turns in a round, strength in thousandths", D.SHAKE)}
 ${[0, 1, 2].map((k) => text(`TONE${k}`, k ? "" : "Three greens, each a colour matrix over the light of the picture", toneOf(k))).join("")}
-${text("LEAF_DEFS", "", G.LEAF_DEFS)}
+${text("LEAF_DEFS", "The leaf drawings", G.LEAF_DEFS)}
 ${text("MAP_DEFS", "What the wind's map needs of the leaf drawings", G.MAP_DEFS)}
-    function at(bytes memory b, uint256 i) internal pure returns (int256 v) {
+${comment("Returns entry `i` of a table")}    function at(bytes memory b, uint256 i) internal pure returns (int256 v) {
         assembly ("memory-safe") { v := signextend(1, shr(240, mload(add(add(b, 32), mul(i, 2))))) }
     }
 }
