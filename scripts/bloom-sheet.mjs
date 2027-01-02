@@ -8,7 +8,6 @@
  *
  *   node scripts/bloom-sheet.mjs                          coverage + sheet
  *   node scripts/bloom-sheet.mjs --tokens 4,12,77 --transfers 80
- *   node scripts/bloom-sheet.mjs --days 1000 --sleep 30,20,10,0   one age, waking
  *   node scripts/bloom-sheet.mjs --coverage               numbers only
  *
  * The coverage pass uses sharp (librsvg) on the flowers alone, which is fine:
@@ -39,7 +38,6 @@ const W = 360;
 const H = 475;
 const HEAD = 56;
 const DAYS = list(arg("--days", "0,7,30,100,365,730,1000,1500,2000,3000"));
-const SLEEP = list(arg("--sleep", "0"));
 
 const WHITE = "data:image/png;base64," + (await sharp({ create: { width: 1, height: 1, channels: 3, background: "#fff" } }).png().toBuffer()).toString("base64");
 
@@ -88,16 +86,15 @@ async function sheet() {
   const browser = await chromium.launch({ channel: "chromium" }).catch(() => chromium.launch());
   const page = await browser.newPage({ viewport: { width: W, height: H } });
 
-  /* Columns: every age at every sleep depth, ages outermost. */
-  const cols = DAYS.flatMap((d) => SLEEP.map((sl) => ({ d, sl })));
+  const cols = DAYS.map((d) => ({ d }));
   const tiles = [];
   for (const [row, id] of tokens.entries()) {
     const image = await artwork(files[(id - 1) % files.length]);
     const effects = core.generateForToken(core.tokenSeed(id), transfers, core.severityFor(transfers));
-    for (const [col, { d, sl }] of cols.entries()) {
+    for (const [col, { d }] of cols.entries()) {
       const out = svg.buildSVG({
         image, width: W, height: H, effects,
-        bloom: { seed: core.tokenSeed(id), days: d, sleep: sl },
+        bloom: { seed: core.tokenSeed(id), days: d },
       });
       await page.setContent(`<body style="margin:0;background:#000">${out}</body>`, { waitUntil: "load" });
       /* Past the three-second unfold, so the young flowers are open. */
@@ -111,7 +108,7 @@ async function sheet() {
   await mkdir(OUT, { recursive: true });
   const file = join(OUT, "bloom-sheet.png");
   /* Every column labelled, so a sheet read later says what it shows. */
-  const label = (c) => [`Day ${c.d}`, `${svg.bloomCount(c.d)} flowers`, c.sl ? `asleep ${c.sl}d` : ""].filter(Boolean).join(" · ");
+  const label = (c) => [`Day ${c.d}`, `${svg.bloomCount(c.d)} flowers`].join(" · ");
   const head = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W * cols.length}" height="${HEAD}"><rect width="100%" height="100%" fill="#111"/>` +
     cols.map((c, i) => `<text x="${i * W + W / 2}" y="37" text-anchor="middle" font-family="Helvetica, Arial" font-size="24" font-weight="bold" fill="#f2f2f2">${label(c)}</text>`).join("") + `</svg>`);
   await sharp({ create: { width: W * cols.length, height: HEAD + H * tokens.length, channels: 3, background: "#000" } })

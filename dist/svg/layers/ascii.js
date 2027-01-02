@@ -34,7 +34,7 @@
  * a large prime-sized tile cost nothing at render time, because the renderer
  * rasterises the tile once however often it is repeated.
  */
-import { fx, ix, escAttr } from "../fmt.js";
+import { fx, fxDiv, ix, escAttr } from "../fmt.js";
 import { lehmer } from "../build.js";
 import { SRC, BACKDROP } from "../context.js";
 /* The density ramp, densest to sparsest. Index 0 ($) lays down the most ink,
@@ -76,6 +76,12 @@ const TILE = [
     [31, 13],
     [37, 11],
 ];
+/** The width the letters are measured on: the artwork's own, which is what the
+ *  website draws at. The contract draws the same picture on a frame half as
+ *  wide, and a cell counted in that frame's units came out twice as large
+ *  against the picture (28 Dec: "the characters are too big"). So the layer is
+ *  laid out on this width whatever the frame, and scaled onto it. */
+const FRAME = 719;
 /* How many individually-flickering glyphs ride on top.
  *
  * Measured, and re-measured whenever the layer changes. At 719x949, with the
@@ -127,7 +133,7 @@ export function bandTableValues(lo, hi) {
 }
 const bandTable = (lo, hi) => bandTableValues(lo, hi).join(" ");
 export function planAscii(ctx) {
-    const { sw, sh, scale } = ctx;
+    const sw = Math.round(ctx.sw), sh = Math.round(ctx.sh);
     const density = ctx.n("dotScreen", "density", 60);
     const dotSize = ctx.n("dotScreen", "dotSize", 2);
     const contrast = ctx.n("dotScreen", "contrast", 40);
@@ -144,7 +150,7 @@ export function planAscii(ctx) {
        monospace glyph is taller than it is wide and square cells stretch the
        picture vertically. Floored at 3px: below that a bold glyph is narrower
        than its own stems and the field reads as noise. */
-    const cellW = Math.max(3, Math.floor((dotSize * 4 * scale * 10 + 5) / 10));
+    const cellW = Math.max(3, Math.floor((dotSize * 40 + 5) / 10));
     const cellH = Math.max(5, Math.floor((cellW * 18 + 5) / 10));
     /* Monospace advance is ~0.6em, so this fills the cell width. */
     const fontPx = Math.max(4, Math.floor((cellW * 16 + 5) / 10));
@@ -237,8 +243,8 @@ export function planAscii(ctx) {
        Placed at a stride across the whole grid rather than rolled freely:
        random placement clumps, and the cap then spends its budget on a third of
        the picture. */
-    const cols = Math.max(1, Math.floor(sw / cellW));
-    const rows = Math.max(1, Math.floor(sh / cellH));
+    const cols = Math.max(1, Math.floor(FRAME / cellW));
+    const rows = Math.max(1, Math.floor((sh * FRAME) / (sw * cellH)));
     const cells = cols * rows;
     /* Off the slider, not off the cell count. Scaling by area saturated the cap
        at every flicker value above about 7, which left the whole 60-100 range
@@ -279,6 +285,7 @@ const dotScreen = {
         const { sw, sh, src, srcFull } = ctx;
         const plan = planAscii(ctx);
         const { cellW, cellH, fontPx, baseY, lo, hi, target } = plan;
+        const onto = `scale(${fxDiv(Math.round(sw), FRAME, 4)})`;
         const bands = [bandTable(hi, 1001), bandTable(lo, hi), bandTable(0, lo)];
         /* Region gate. Everything the layer paints sits inside this mask, so the
            band gates below only have to carry luminance — the target term is
@@ -336,7 +343,7 @@ const dotScreen = {
                     glyphs += `<text y="${ix(r * cellH + baseY)}" x="${xs}">${row}</text>`;
             }
             defs +=
-                `<pattern id="asP${b}" patternUnits="userSpaceOnUse" ` +
+                `<pattern id="asP${b}" patternUnits="userSpaceOnUse" patternTransform="${onto}" ` +
                     `width="${ix(cols * cellW)}" height="${ix(rows * cellH)}">` +
                     `<rect width="${ix(cols * cellW)}" height="${ix(rows * cellH)}" fill="${GROUND[b]}"/>` +
                     /* font-variant-ligatures: a row is now one run of text, and a visitor
@@ -457,7 +464,7 @@ const dotScreen = {
                  * lay down ink, it would block the mask and erode the letterform. A halo
                  * on the field would need a dilated copy of the glyph mask filled dark,
                  * which is a full-frame feMorphology on a layer already at 212 ms. */
-                `<g font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#e8f4ff"` +
+                `<g transform="${onto}" font-family="monospace" font-weight="bold" font-size="${ix(fontPx)}" fill="#e8f4ff"` +
                     ` stroke="${BACKDROP}" stroke-opacity="0.4" stroke-width="${fx((fontPx * 16) / 100, 2)}"` +
                     ` paint-order="stroke" style="paint-order:stroke">`;
             for (const { x, y, g: gi, dur, begin } of plan.twinklers) {

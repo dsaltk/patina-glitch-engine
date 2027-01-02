@@ -261,7 +261,7 @@ function compose(opts) {
        the enabled set, which both sides know before any layer runs.
   
        The condition comes off the `samplesTreated` flag rather than a list of
-       keys, so declaring the flag on a layer is the whole change. `Renderer.sol`
+       keys, so declaring the flag on a layer is the whole change. `PatinaRenderer.sol`
        has to spell the same set out as a bitmask, and a test compares the two. */
     const src = "#srcT";
     /* Layers that REDRAW the frame rather than masking through it. Kept as a
@@ -290,8 +290,8 @@ function compose(opts) {
        Deterministic from the enabled set, so the contract computes the same
        tier without a second pass. */
     const srcTLite = chainParts.length >= 2;
-    /* A kaleidoscope's reflection is the picture turned through 180° and covers
-       the whole frame, so the picture beneath it is never seen: not in the base
+    /* A kaleidoscope draws all four quarters of the frame itself, so it covers
+       the whole of it, so the picture beneath it is never seen: not in the base
        stack, and not in #srcT, where the reflection is laid over it too. Each
        was a whole evaluation of the treatment chain that nothing displayed —
        PTN-0028 at 80 stalled 5.2 s on every redraw with it, 1.4 s without, and
@@ -579,7 +579,7 @@ export function planContext(effects, sw, sh, scale = 1) {
     };
 }
 /** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on, in
- *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer Renderer._additive
+ *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer PatinaRenderer._additive
  *  computes, so both sides scale light by exactly the same amount. */
 export function additiveShare(count) {
     if (count <= 1)
@@ -634,7 +634,7 @@ export function lehmer(seed) {
 /** The same generator, returning its raw state s (1..M-1, M = 2^31 - 1)
  *  instead of s / M — the sequence is identical, step for step. A layer that
  *  must stay integer scales it itself (`s * n / M`, floored), which is
- *  exactly Solidity's `Lehmer.raw` and never touches a float. */
+ *  exactly Solidity's `PatinaLehmer.raw` and never touches a float. */
 export const LEHMER_M = 2147483647;
 export function lehmerRaw(seed) {
     let s = Math.floor(seed) % LEHMER_M;

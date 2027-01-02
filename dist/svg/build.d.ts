@@ -71,7 +71,7 @@ export declare function activeLayers(on: (key: string) => boolean): Layer[];
 /** The context a layer's plan reads, without any of the markup state. */
 export declare function planContext(effects: Effects, sw: number, sh: number, scale?: number): PlanContext;
 /** Screen-blend falloff: 1 / sqrt(n) of the additive layers that are on, in
- *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer Renderer._additive
+ *  thousandths, as floor(1e6 / isqrt(n * 1e6)): the integer PatinaRenderer._additive
  *  computes, so both sides scale light by exactly the same amount. */
 export declare function additiveShare(count: number): number;
 /** Floor of the square root, by Newton's method on integers as Solidity does
@@ -98,7 +98,7 @@ export declare function lehmer(seed: number): () => number;
 /** The same generator, returning its raw state s (1..M-1, M = 2^31 - 1)
  *  instead of s / M — the sequence is identical, step for step. A layer that
  *  must stay integer scales it itself (`s * n / M`, floored), which is
- *  exactly Solidity's `Lehmer.raw` and never touches a float. */
+ *  exactly Solidity's `PatinaLehmer.raw` and never touches a float. */
 export declare const LEHMER_M = 2147483647;
 export declare function lehmerRaw(seed: number): () => number;
 /** Floor of the square root on integers — Solidity's Math.sqrt. */

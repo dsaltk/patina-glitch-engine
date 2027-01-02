@@ -86,9 +86,10 @@ export declare function planEdgeGlow(ctx: PlanContext): {
     floodA: number;
     grow: number;
     blur: number;
+    haloH: number;
 };
-/** Where Mirror folds. Kaleidoscope turns the picture through 180° (see the
- *  emitter); the other modes reflect the near side across `cut`. */
+/** Where Mirror folds. Kaleidoscope folds both ways about the middle (see
+ *  the emitter); the other modes reflect the near side across `cut`. */
 export type MirrorPlan = {
     readonly mode: "kaleidoscope";
 } | {

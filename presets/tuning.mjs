@@ -1,10 +1,10 @@
-/* Preset tuning that the workbook does not cover.
+/* Preset tuning that the CSVs do not cover.
  *
- * glitch-preset-ranges.xlsx exports five CSVs — enable chance, param ranges,
+ * There are five CSVs — enable chance, param ranges,
  * dropdown options, the conflict matrix, and render order. Everything below
  * lived only in patina-glitch-tool's page.tsx and had no authored source at all.
  * It does now: this file is the source of truth, and codegen.mjs reads it
- * alongside the CSVs to emit both tables.ts and Tables.sol.
+ * alongside the CSVs to emit both tables.ts and PatinaTables.sol.
  *
  * Level order is always [Slight, Medium, Hard, Extreme]. Level codes in
  * `levels` strings use S/M/H/E; "X" means every level.
@@ -108,6 +108,17 @@ export const GROWTH = [[0, 0], [1, 2], [1, 2], [1, 2]];
  *  curve slowed so fast that most integer values stopped moving within a few
  *  transfers, and Extreme read as frozen. */
 export const EXTREME_SPAN = 50;
+
+/** Edits (progress.ts `editToken`): how many effects a token may hold once
+ *  its holder chooses them, per level. CAP's own numbers, except at Extreme.
+ *  CAP leaves Extreme open because nothing grows past nine effects on its own
+ *  (3 + 2 + 2 + 2); a hand can switch on all 26, and that token costs 83M gas
+ *  to read bare, so with a grown garden no node would serve it. Growth keeps
+ *  to the same numbers, so an edited token cannot pass them later either. */
+export const EDIT_CAP = [3, 5, 10, 10];
+
+/** Edit rights one burned token gives the token it is burned for. */
+export const EDITS_PER_BURN = 3;
 
 /* No fixed-point scaling table here, because none is needed. dotScreen.dotSize
  * is the only param with fractional slider bounds (min 0.5, step 0.5), but its

@@ -6,9 +6,9 @@ Channel Shift,rgbShift,Blue Y,blueY,-30,30,-2,2,5,2,7,7,16,10,25,yes,Preset uses
 Slit Scan,slitScan,Amplitude,amplitude,1,50,15,3,8,4,10,10,18,30,50,yes,
 Slit Scan,slitScan,Frequency,frequency,1,30,5,1,2,1,2,2,3,4,12,yes,
 Slit Scan,slitScan,Phase,phase,0,100,0,0,100,0,100,0,100,0,100,yes,Pure randomiser — level-independent
-Scan Lines,scanLines,Spacing,spacing,2,20,4,12,18,10,16,6,10,3,5,yes,Lower = denser lines
-Scan Lines,scanLines,Opacity,opacity,10,100,40,10,18,15,25,25,40,45,65,yes,
-Scan Lines,scanLines,Thickness,thickness,1,10,1,1,1,1,1,1,2,2,3,yes,
+Scan Lines,scanLines,Spacing,spacing,2,20,4,12,18,10,16,7,10,6,8,yes,Lower = denser lines. Not under 6: closer than that the lines merge into an even dimming at gallery size and the effect disappears
+Scan Lines,scanLines,Opacity,opacity,10,100,40,10,18,15,25,35,50,60,85,yes,
+Scan Lines,scanLines,Thickness,thickness,1,10,1,1,1,1,1,2,3,3,5,yes,Must stay well under Spacing or no gap is left between lines
 CRT Static,crtStatic,Opacity,opacity,5,100,90,20,60,20,60,75,95,85,100,yes,
 CRT Static,crtStatic,Dot Size,pitch,3,6,6,3,6,4,6,3,6,3,6,yes,Phosphor triad pitch; capped at 6
 CRT Static,crtStatic,Glow,glow,0,100,65,40,60,50,70,60,80,65,95,yes,
@@ -70,10 +70,10 @@ Displacement Map,displacementMap,Intensity,intensity,1,100,30,5,12,8,16,18,32,40
 Displacement Map,displacementMap,Scale,scale,1,50,10,2,4,2,6,6,10,12,30,yes,"Kept gentle — it appears often now, so it reads as a nudge not a warp"
 Edge Glow,edgeGlow,Strength,strength,1,100,50,10,30,25,50,40,70,55,100,yes,Hard capped at 30; the pair rule with Glow / Bloom now varies inside this
 Edge Glow,edgeGlow,Thickness,thickness,1,8,2,1,2,2,3,3,5,4,7,yes,"All four levels set by hand; slider ceiling stays at 8, so Extreme tops out there"
-Liquid Glow,liquidGlow,Flow,flow,0,100,25,,,,,,,,,yes,No range set — keeps this default when the effect turns on
-Liquid Glow,liquidGlow,Wiggle,wiggle,0,100,45,,,5,19,,,,,yes,Held under 20 at Medium (floor of 5 so there is still some movement); Hard + Extreme keep the 45 default
-Liquid Glow,liquidGlow,Bands,bands,3,12,6,,,,,,,,,yes,No range set — keeps this default when the effect turns on
-Liquid Glow,liquidGlow,Glow,glow,1,100,55,,,,,,,,,yes,No range set — keeps this default when the effect turns on
+Liquid Glow,liquidGlow,Flow,flow,0,100,25,,,8,18,22,36,40,65,yes,"Blank at Slight: the effect cannot turn on there, and a range would shift every token's first roll"
+Liquid Glow,liquidGlow,Wiggle,wiggle,0,100,45,,,5,19,20,38,42,70,yes,"Climbs every level. Blank at Slight, as Flow"
+Liquid Glow,liquidGlow,Bands,bands,3,12,6,,,4,4,5,6,7,9,yes,"How many contours; climbs every level. Blank at Slight, as Flow"
+Liquid Glow,liquidGlow,Glow,glow,1,100,55,,,8,20,32,50,75,100,yes,"Solidity and spread of the lines; climbs every level. Blank at Slight, as Flow"
 Liquid Glow,liquidGlow,Speed,speed,10,100,50,,,,,,,,,yes,No range set — keeps this default when the effect turns on
 ASCII Art,dotScreen,Density,density,1,100,60,35,55,40,60,45,70,55,85,yes,
 ASCII Art,dotScreen,Letter Size,dotSize,0.5,2,2,1,2,1,2,2,2,2,2,yes,Slider max is 2 (step 0.5); Hard/Extreme presets asked for 3 — clamped

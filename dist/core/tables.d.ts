@@ -57,6 +57,10 @@ export declare const GROWTH_MIN: readonly number[];
 export declare const GROWTH_MAX: readonly number[];
 /** Transfers into Extreme at which every value reaches its intense end. */
 export declare const EXTREME_SPAN = 50;
+/** Most effects a token may hold once edited, per level. */
+export declare const EDIT_CAP: readonly number[];
+/** Edit rights one burned token gives. */
+export declare const EDITS_PER_BURN = 3;
 export declare const SOLO_ORDER: readonly string[];
 export declare const ONLY_BREAKER_ORDER: readonly string[];
 export declare const COMPANION_ORDER: readonly number[];

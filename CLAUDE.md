@@ -27,8 +27,8 @@ the output. Before adding anything: can this be written in Solidity within ~2 KB
 of bytecode?
 
 **3. This package and `patina-contracts` must render the same thing.** Proven by
-`patina-contracts/test/Differential.t.sol` over 1000 vectors — same effects, same
-106 parameters, same PRNG draw count — and `test/Progressive.t.sol` over 2,278
+`patina-contracts/test/solver/Differential.t.sol` over 1000 vectors — same effects, same
+106 parameters, same PRNG draw count — and `test/solver/Progressive.t.sol` over 2,278
 for a token's progressive decay. Those prove both sides DECIDE the same thing;
 `patina-contracts/tools/parity/run.sh` diffs the markup both sides DRAW, and
 fails if any case drifts further than its committed baseline.
@@ -67,29 +67,66 @@ chosen only from what fits the frame as it stands; past the last band values
 climb to the far end of their Extreme range over `EXTREME_SPAN` transfers
 and hold. Every decision has its own stream (per band, per effect), so one
 cannot move another. `generateLevel` is unchanged and is still what the
-tool's Randomize and `GlitchSolver.roll` run. The contract mirrors the
-progressive model (`patina-contracts/src/Progress.sol`), proven by
-`test/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
+tool's Randomize runs. The contract mirrors the
+progressive model (`patina-contracts/src/solver/PatinaProgress.sol`), proven by
+`test/solver/Progressive.t.sol` over 2,278 vectors from `gen-fixtures-sol.mjs`;
 after a change to `progress.ts` or the GROWTH tables, regenerate and re-run
 it as you would Differential.
 
+An effect must never lose ground as it decays. Judge its five stages side by
+side (2, 12, 35, 60, 101 transfers) on a dark piece and a light one, and then on
+whole tokens: on 28 Dec Noise Mask passed alone and greyed out every
+composition it was in. Three that had regressed: Scan Lines got so dense they
+vanished (Spacing stays at 6 and up), Byte Bend dropped its wrapped palette past
+Hard to save time (`bbWrap` keeps it for one primitive), and Edge Glow and Liquid
+Glow were near full strength from the first band. Noise Mask was retuned with
+them and put back the same day: the owner wants it exactly as the website has it.
+
+**The contract's frame is half the website's** (360x475 against 719x949), and a
+length written in frame units is therefore twice as large against the picture on
+chain. ASCII's letters and Noise Mask's grain are laid out on a 719-wide frame
+and scaled onto the real one; most other effects still count frame units and
+were judged at 360 on the bench. When one is said to be too coarse against the
+website, look here first.
+
+## Edits
+
+A holder can choose which effects a token has (`editToken`, `packEdit` in
+`progress.ts`): at most `EDIT_CAP` for its category (`presets/tuning.mjs`), and
+only effects that category can have or the token already carries. With `values`
+it also sets their parameters, anywhere on their sliders (whole numbers);
+`Edit.moved` keeps how far each was moved from where the transfer count has it,
+so decay carries on from there. `gen-fixtures-sol.mjs` writes 1,380 vectors of it to
+`edits.hex`; regenerate them with the progressive ones.
+
 ## Bloom
 
-`src/svg/bloom.ts` is the garden that grows over a token whose owner switched
-Bloom on (see `../CLAUDE.md`). Mirrored in `patina-contracts/src/Bloom.sol`
-and compared there **as bytes**, so any change to the markup, the curve or
-the drawings needs `node scripts/codegen-sol.mjs` (the constants and the
-drawings go into `Tables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the
-vectors go into `test/fixtures/bloom.hex`).
+The garden that grows over a token from the day it turns Extreme (see
+`../CLAUDE.md`) is ivy. `src/svg/ivy.ts` is the plant and its reasons,
+`src/svg/ivyGarden.ts` writes it as a token draws it, `src/svg/wind.ts` moves
+it; `bloomMarkup` in `bloom.ts` is the door to them.
+
+`ivyGarden` is mirrored in `patina-contracts` (`PatinaIvyPlant`, `PatinaIvyStems`,
+`PatinaIvyLeaves`, `PatinaIvyWind`, `Bloom`) and compared there **as bytes**, so any change
+to the markup, the growth or the drawings needs the Solidity changed with it,
+then `node scripts/codegen-sol.mjs` (constants and drawings go into
+`PatinaIvyTables.sol`) and `node scripts/gen-fixtures-sol.mjs` (the vectors go into
+`test/fixtures/bloom.hex`).
+
+Growth stops at `GROWN_DAYS` (1095). Only leaves of `TWO_TONE` and up carry a
+second colour of the picture, and the wind bends the plant by one map: both are
+about how long a grown garden takes to open (see `../CLAUDE.md`).
+
+`ivyMarkup` draws the same picture three times as large; it stays as the
+reference and as the home of the prototypes (`ivyProto.ts`), which no token
+draws. After changing either:
 
 ```bash
-node scripts/bloom-sheet.mjs --coverage                 # how much of the frame, by age
-node scripts/bloom-sheet.mjs --tokens 4,77 --days 30,365,1000,2000
+CHROME=<full chromium> JOBS=8 node scripts/ivy-diff.mjs   # pixel-diff the two
 ```
 
 The garden is planned on the artwork's native frame even when the editor
-works at another scale, so the tool shows the flowers the contract will
-draw.
+works at another scale, so the tool shows the ivy the contract will draw.
 
 ## Generated files — never edit
 
@@ -111,7 +148,7 @@ node scripts/compare.mjs dotScreen density 25,55,85   # one effect, by eye
 node scripts/preview.mjs --token 12                   # one piece, whole arc
 
 # after ANY engine change, both must be regenerated:
-node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/Tables.sol
+node scripts/codegen-sol.mjs        # -> ../patina-contracts/src/solver/PatinaTables.sol
 node scripts/gen-fixtures-sol.mjs   # -> ../patina-contracts/test/fixtures/
 ```
 

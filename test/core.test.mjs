@@ -250,3 +250,69 @@ test("transferSeed does not collide across the collection's lifetime", () => {
   }
   assert.equal(seen.size, 400 * 61);
 });
+
+test("edits: the category's limits hold, and nothing can pass them later", () => {
+  const seed = core.tokenSeed(12);
+  const T = core.tables;
+  for (const [t, cap] of [[0, 3], [10, 5], [30, 10], [60, 10], [101, 10]]) {
+    const level = core.severityFor(t);
+    const pool = core.EFFECT_KEYS.filter((k) => T.CHANCE[k][level]);
+    assert.equal(core.editRefusal(seed, t, pool.slice(0, cap)), null);
+    assert.equal(core.editRefusal(seed, t, pool.slice(0, cap + 1)), "too many");
+    assert.equal(core.editRefusal(seed, t, []), "empty");
+    const e = core.editToken(seed, t, pool.slice(0, cap));
+    for (const later of [t, 21, 51, 200].filter((x) => x >= t)) {
+      const on = core.EFFECT_KEYS.filter((k) => core.generateProgressive(seed, later, e)[k].enabled);
+      assert.ok(on.length <= T.EDIT_CAP[core.severityFor(later)], `${on.length} on at ${later}`);
+      assert.ok(pool.slice(0, cap).every((k) => on.includes(k)), "what was chosen stays");
+    }
+  }
+  assert.equal(core.editRefusal(seed, 0, ["mapCollage"]), "not at this level");
+});
+
+test("edits: an effect that is kept does not change, and choosing what is on changes nothing", () => {
+  const T = core.tables;
+  for (let id = 1; id <= 60; id++) {
+    const seed = core.tokenSeed(id);
+    /* past the last band there are no dampers for a changed frame to move */
+    const before = core.generateProgressive(seed, 80);
+    const on = core.EFFECT_KEYS.filter((k) => before[k].enabled);
+    assert.deepEqual(core.generateProgressive(seed, 80, core.editToken(seed, 80, on)), before);
+    const e = core.editToken(seed, 80, [on[0], core.EFFECT_KEYS.find((k) => !on.includes(k))]);
+    assert.deepEqual(core.generateProgressive(seed, 80, e)[on[0]], before[on[0]]);
+  }
+});
+
+test("edits: parameters are exactly what was set, survive packing, and go on decaying", () => {
+  const T = core.tables;
+  let later = 0;
+  for (let id = 1; id <= 120; id++) {
+    const seed = core.tokenSeed(id), t = [0, 7, 30, 51, 101][id % 5];
+    const level = core.severityFor(t);
+    const keys = core.EFFECT_KEYS.filter((k) => T.CHANCE[k][level]).slice(id % 9, id % 9 + 3);
+    const values = {};
+    core.EFFECTS.filter((d) => keys.includes(d.key)).forEach((d) => {
+      values[d.key] = Object.fromEntries(d.params.map((p, i) => [p.key,
+        p.type === "select" ? p.options[id % p.options.length] : (id + i) % 3 ? Math.ceil((p.min + p.max) / 2) : (id + i) % 2 ? p.max : Math.ceil(p.min)]));
+    });
+    const e = core.editToken(seed, t, keys, undefined, values);
+    const back = core.unpackEdit(core.packEdit(e), core.packMoved(e));
+    assert.deepEqual(back, e);
+    const now = core.generateProgressive(seed, t, back);
+    for (const k of keys) assert.deepEqual(now[k].params, values[k]);
+    const own = core.generateProgressive(seed, 200, { level: e.level, joined: e.joined });
+    const old = core.generateProgressive(seed, 200, back);
+    for (const d of core.EFFECTS.filter((x) => keys.includes(x.key))) for (const p of d.params) {
+      const v = old[d.key].params[p.key];
+      if (p.type === "select") { assert.equal(v, values[d.key][p.key]); continue; }
+      assert.ok(v >= p.min && v <= p.max);
+      if (v !== values[d.key][p.key]) later++;
+    }
+    assert.deepEqual(Object.keys(old).filter((k) => old[k].enabled), Object.keys(own).filter((k) => own[k].enabled));
+  }
+  assert.ok(later > 50, `only ${later} moved on`);
+  const seed = core.tokenSeed(1);
+  assert.equal(core.editRefusal(seed, 0, ["rgbShift"], undefined, { rgbShift: { redX: 51 } }), "out of range");
+  assert.equal(core.editRefusal(seed, 0, ["rgbShift"], undefined, { rgbShift: { redX: 1.5 } }), "out of range");
+  assert.equal(core.packMoved(core.editToken(seed, 60, ["rgbShift"], undefined, { rgbShift: core.generateProgressive(seed, 60, core.editToken(seed, 60, ["rgbShift"])).rgbShift.params })), "");
+});

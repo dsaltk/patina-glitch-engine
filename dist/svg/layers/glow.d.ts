@@ -9,6 +9,7 @@ export declare function planLiquidGlow(ctx: PlanContext): {
     dDis: number;
     bands: number;
     tint: string;
+    solid: number;
 };
 /** Glow / Bloom's blur radius, threshold and the two passes' opacities
  *  BEFORE the additive share, which the caller applies. */

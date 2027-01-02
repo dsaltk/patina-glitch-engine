@@ -3,31 +3,26 @@
  * Past the last severity band a token has no further category to fall into;
  * its values climb to the far end of Extreme over fifty more transfers and
  * hold there. Bloom
- * is the coda. Its owner may switch it on once (Patina.enableBloom), and from
- * then on small flowers grow over the ruined picture, one more every few days
- * the token is left alone. A transfer does not undo them; it puts the garden
- * to sleep for thirty days, after which it picks up exactly where it stopped.
+ * is the coda. It starts by itself, at day 0, with the transfer that makes the
+ * token Extreme, and from then on ivy grows over the ruined picture, further every day the token is
+ * left alone. A transfer cuts it back by thirty days' growth, and it grows on
+ * from there the same day.
  *
  * What this module sees is only the result of that bookkeeping: a whole
- * number of bloom days, and how many days it still has to sleep. The
- * contract owns the clock (block.timestamp, banked seconds, the pause), so
+ * number of bloom days. The contract owns the clock (block.timestamp, and
+ * what a transfer takes off), so
  * nothing here reads time and the same (seed, days) always draws the same
  * garden.
  *
- * Mirrored in patina-contracts/src/Bloom.sol, byte for byte; the defs, the
- * palette and the type weights reach it through Tables.sol, generated from the
- * constants below. Integer arithmetic only, one fixed loop.
- *
- * It must stay SUBTLE. The artwork is maximal and this is the quiet touch on
- * top of it: a few buds on day 0, ~50 small flowers after a month (2% of
- * the frame), ~110 by day 90 (7%), and it takes over a thousand days before
- * the garden has climbed over half the frame. The curve lives in
- * `bloomDay` and `bloomPct`; scripts/bloom-sheet.mjs prints the coverage and
- * renders the arc, and is how those numbers were chosen.
+ * The garden itself is ivy.ts and ivyGarden.ts, mirrored byte for byte by
+ * patina-contracts/src/bloom/PatinaBloom.sol and the three contracts under it. What is
+ * left below besides `bloomMarkup` is the first garden, small flowers cut from
+ * the picture: `bloomMarkupLegacy`, for comparison only, drawn by no token.
  */
 import { mulberry32, transferSeed, rr, index, roll } from "../core/rng.js";
 import { fx, ix, escAttr } from "./fmt.js";
-import { ivyMarkup } from "./ivy.js";
+import { ivyGarden } from "./ivyGarden.js";
+import { PAUSE } from "./garden.js";
 /* ── dusk: the garden standing out from a loud frame ──────────────────────
  *
  * Over an Extreme frame that is already all hot pink and cyan, petals cut
@@ -45,8 +40,8 @@ import { ivyMarkup } from "./ivy.js";
  * aura keeps the ruin recognisably itself and the garden the brightest thing
  * in it.
  *
- * Dusk fades in over the first BLOOM_SETTLE_DAYS of bloom, so switching it
- * on does not change the picture overnight. */
+ * Dusk fades in over the first BLOOM_SETTLE_DAYS of bloom, so its
+ * start does not change the picture overnight. */
 export const BLOOM_SETTLE_DAYS = 60;
 /** Percent of the frame's saturation drained, and of its light, once settled. */
 export const BLOOM_DUSK_DRAIN = 55;
@@ -97,9 +92,14 @@ export const BLOOM_REACH = 24;
 /** Days a new flower takes to open from a bud to its full size. Two weeks:
  *  at three, a garden's first month was mostly half-open buds. */
 export const BLOOM_OPEN_DAYS = 14;
-/** Days a transfer puts the garden to sleep for. Owned by the contract;
- *  exported so the apps can say it without restating it. */
-export const BLOOM_PAUSE_DAYS = 30;
+/** Days of growth a transfer takes off a garden, down to none. Counted from
+ *  what stands, so a grown one falls from three years however long it has been
+ *  grown. Until 28 Dec 2026 a transfer froze the garden for thirty days
+ *  instead and took nothing. Applied by the contract; exported so the apps can
+ *  say it without restating it. */
+export const BLOOM_LOSS_DAYS = 30;
+/** Days of growing after which the garden is as it stays: three years. */
+export { GROWN_DAYS as BLOOM_GROWN_DAYS } from "./ivy.js";
 /** Seed salt: the garden's stream must not be the glitch stream at any
  *  transfer count, so it is folded in before transferSeed avalanches. */
 export const BLOOM_SALT = 0x9e37b100;
@@ -394,7 +394,7 @@ export function planBloom(seed, days, w, h) {
 }
 /* ── sleep ────────────────────────────────────────────────────────────────
  *
- * A transfer does not switch the garden off, it sends it into winter. On the
+ * The first garden's only: a transfer sent it into winter. On the
  * day it changes hands every flower folds in to 70% of itself, the colour
  * drains towards a cold dusk, and nothing moves. Then it wakes a little each
  * day of the thirty: colour and openness come back linearly with the days
@@ -552,20 +552,17 @@ function toneFilter(k, w, h, sleep) {
  */
 /** The garden a token shows: the fourth version, ivy that creeps in from
  *  the frame's edges and covers the picture over the years, flowering now
- *  and then (ivy.ts). The third, the dandelion meadow (formGarden.ts,
- *  `formGardenMarkup`), and the second (garden.ts, `gardenMarkup`) are kept
- *  for comparison; the first below stays as `bloomMarkupLegacy` only
- *  because Bloom.sol still mirrors it — the contract draws none of the
- *  newer gardens yet. The ivy greys nothing, so `dusk` has nothing to do. */
+ *  and then (ivy.ts, written out by ivyGarden.ts, mirrored by PatinaBloom.sol). The third, the dandelion meadow (formGarden.ts,
+ *  `formGardenMarkup`), the second (garden.ts, `gardenMarkup`) and the first
+ *  (`bloomMarkupLegacy` below) are kept for comparison. The ivy greys nothing, so `dusk` has nothing to do. */
 export function bloomMarkup(b, w, h, image = "#srcImg", imageAttr = "", dusk = true) {
     void dusk;
-    return ivyMarkup(b, w, h, image, imageAttr);
+    return ivyGarden(b, w, h, image, imageAttr);
 }
-/** The first garden — what Bloom.sol draws today, and what its fixtures are
- *  written from (scripts/gen-fixtures-sol.mjs). */
+/** The first garden: flowers cut from the picture. Not what a token shows. */
 export function bloomMarkupLegacy(b, w, h, image = "#srcImg", imageAttr = "", dusk = true) {
     const flowers = planBloom(b.seed, b.days, w, h);
-    const s = b.sleep === undefined ? 0 : b.sleep < 0 ? 0 : b.sleep > BLOOM_PAUSE_DAYS ? BLOOM_PAUSE_DAYS : Math.floor(b.sleep);
+    const s = b.sleep === undefined ? 0 : b.sleep < 0 ? 0 : b.sleep > PAUSE ? PAUSE : Math.floor(b.sleep);
     const wind = s === 0;
     /* Flowers go in by tone AND by whether they are still opening. Painting
        in slot order alone put a younger cup over an older open flower beside

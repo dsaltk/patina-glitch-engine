@@ -114,7 +114,7 @@ function compose(spec) {
   if (spec.kind === "pristine") return { effects: P.initEffects() };
   if (spec.kind === "chaos") return { effects: P.generateChaos(P.mulberry32(Number(spec.chaos) * 7919)) };
   const seed = P.tokenSeed(Number(spec.token)), n = Number(spec.transfers), lvl = P.severityFor(n);
-  const effects = spec.model === "reroll" ? P.rerollForToken(seed, n, lvl) : P.generateForToken(seed, n, lvl);
+  const effects = P.generateForToken(seed, n, lvl);
   for (const k of spec.off ?? []) if (effects[k]) effects[k] = { ...effects[k], enabled: false };
   return { effects };
 }
@@ -265,7 +265,7 @@ async function page(spec) {
   const t0 = performance.now();
   let prims = 0, kb = 0;
   for (const t of spec.tokens) {
-    const { svg } = await svgFor({ kind: "token", token: t, transfers: spec.transfers, model: spec.model, piece: spec.pieceOf ? spec.pieceOf[t] : t });
+    const { svg } = await svgFor({ kind: "token", token: t, transfers: spec.transfers, piece: spec.pieceOf ? spec.pieceOf[t] : t });
     prims += (svg.match(/<fe[A-Z]\w*/g) ?? []).length; kb += Math.round(svg.length / 1024);
     mount(svg, mode, display);
   }
@@ -314,13 +314,6 @@ const SUITES = {
     for (const effect of P.EFFECT_KEYS) out.push({ kind: "multi", base: { kind: "iso", effect, seed: 1 } });
     return out;
   },
-  /* The same tokens under the old per-transfer re-roll (rerollForToken), which
-     no PATINA token renders any more: kept to compare against older numbers. */
-  reroll: () => {
-    const out = [];
-    for (const token of [2, 4, 6, 7, 12, 18]) for (const transfers of [30, 60, 80]) for (const mode of ["inline", "img"]) out.push({ kind: "token", token, transfers, mode, piece: token, model: "reroll" });
-    return out;
-  },
 };
 
 window.B = {
@@ -351,7 +344,7 @@ window.B = {
     return this.state.results.map((r) => r.mode === "raster" ? [(r.spec.effect ?? r.spec.kind + (r.spec.token ?? "")) + "#" + (r.spec.seed ?? r.spec.transfers ?? ""), "gpu", r.gpuFirst, r.gpu, "cpu", r.cpuFirst, r.cpu, r.prims].join(" ") : r.spec.kind === "multi" ? [(r.spec.base.effect ?? r.spec.base.kind) + "x" + r.copies, r.first, r.hitch, r.median, r.p95, r.worst, r.throttled ? "THROTTLED" : ""].join(" ") : [r.spec.kind === "iso" ? r.spec.effect + "#" + r.spec.seed : r.spec.kind === "page" ? "page" + r.spec.tokens.length + "@" + r.spec.transfers : r.spec.kind + (r.spec.token ?? "") + "@" + (r.spec.transfers ?? ""), r.mode, r.first, r.hitch, r.median, r.p95, r.worst, r.prims, r.kb, r.promoted ?? "", r.anims ?? ""].join(" ")).join("\n");
   },
 };
-hud("ready  dpr " + devicePixelRatio + "\nB.start('iso' | 'tokens' | 'reroll'), B.startPages()");
+hud("ready  dpr " + devicePixelRatio + "\nB.start('iso' | 'tokens'), B.startPages()");
 </script>`;
 
 mkdirSync(dirname(OUT), { recursive: true });

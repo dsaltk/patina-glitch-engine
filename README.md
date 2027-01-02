@@ -26,9 +26,9 @@ Each transfer pushes them further along their range, and new effects join
 only when the count enters a new band. Past the last band the effects climb
 to the far end of their ranges over 50 more transfers, then hold.
 
-Past that point an owner can opt in to **bloom**. Small flowers grow over the
-damage, one day at a time, each cut from the original artwork's own colours.
-A sale sends the garden into a thirty-day winter.
+Past that point an owner can opt in to **bloom**. Ivy grows over the
+damage, a little every day, its leaves in the original artwork's own colours.
+A sale cuts it back by thirty days' growth, and it grows on from there.
 
 ## SVG filters only
 
@@ -69,7 +69,7 @@ parameter values and the same number of draws.
 ```
 src/core/    severity, PRNG, preset solver, gradual decay   integer-only
 src/svg/     effects → an <svg> string, one module per layer
-presets/     tuning tables, exported from glitch-preset-ranges.xlsx
+presets/     tuning tables (CSV), edited by hand
 scripts/     codegen, preview and comparison tools
 ```
 
@@ -117,4 +117,5 @@ sibling `patina-contracts` checkout, which keeps the Solidity mirror in step.
 
 MIT (see `LICENSE`), for the code: the engine, its tables and its scripts,
 so other collections can render with it, on chain and off. The 400 PATINA
-artworks are not part of this package and are not covered by it.
+artworks are not part of this package and are not covered by it: all rights to
+them belong to the artist, Duygu Saltik (see `ARTWORK.md`).

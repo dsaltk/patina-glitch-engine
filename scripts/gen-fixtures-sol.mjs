@@ -74,7 +74,7 @@ for (const level of LEVELS) {
     for (const p of PARAMS) {
       const v = eff[p.effect].params[p.key];
       /* Selects travel as an index into the param's own option list — that is
-         how Tables.sol stores them, and it keeps every value an int16. */
+         how PatinaTables.sol stores them, and it keeps every value an int16. */
       const n = p.type === "select" ? (p.options ?? []).indexOf(v) : v;
       if (!Number.isInteger(n)) throw new Error(`${p.effect}.${p.key} is not an integer: ${v}`);
       if (n < -32768 || n > 32767) throw new Error(`${p.effect}.${p.key} overflows int16: ${n}`);
@@ -102,23 +102,21 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
  * Each record carries the inputs and the sha256 of the engine's markup, which
  * the test recomputes with the precompile.
  *
- * Record layout, 45 bytes:
+ * Record layout, 46 bytes:
  *   [0..3]   seed      uint32 BE   (tokenSeed(id))
  *   [4..5]   days      uint16 BE
- *   [6]      sleep     uint8   (days left asleep, 0-30)
- *   [7..8]   width     uint16 BE
- *   [9..10]  height    uint16 BE
- *   [11..12] flowers   uint16 BE   (planBloom's length, for a readable failure)
- *   [13..44] sha256 of bloomMarkup
+ *   [6..7]   width     uint16 BE
+ *   [8..9]   height    uint16 BE
+ *   [10..13] length    uint32 BE   (of the markup, for a readable failure)
+ *   [14..45] sha256 of bloomMarkup
  *
- * The ages straddle every boundary in the curve: day 0, a flower's last
- * opening day and its first open one, the turn at day 1,000, the last slot,
- * and the growth ceiling. Odd frame sizes catch a scale that rounds to zero
- * and a spread that clamps at the edge. */
+ * The ages run from nothing at all, through a first shoot and its unrolling
+ * curl, tendrils and leaves half open, to a garden that has stopped growing.
+ * Odd frame sizes catch a scale or a box that rounds the other way. */
 {
   const { createHash } = await import("node:crypto");
   const svg = await import(pathToFileURL(join(ROOT, "dist/svg/index.js")).href);
-  const DAYS = [0, 1, 3, 20, 21, 22, 45, 99, 365, 730, 999, 1000, 1001, 1500, 2198, 2199, 3000, 9000];
+  const DAYS = [0, 1, 3, 9, 20, 21, 45, 70, 99, 150, 365, 500, 730, 1000, 1094, 1095, 1096, 9000];
   const SIZES = [[360, 475], [480, 640], [300, 300], [17, 23]];
   const rec = [];
   let k = 0;
@@ -126,16 +124,13 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
     for (const [w, h] of SIZES) {
       const id = 1 + ((k * 37) % 400);
       const seed = core.tokenSeed(id);
-      const sleep = [0, 30, 0, 17, 0, 1][k % 6];
-      /* Legacy until Bloom.sol is ported to the second garden (garden.ts). */
-      const markup = svg.bloomMarkupLegacy({ seed, days, sleep }, w, h);
-      const n = svg.planBloom(seed, days, w, h).length;
+      const markup = svg.bloomMarkup({ seed, days }, w, h), n = markup.length;
       const sha = createHash("sha256").update(markup).digest();
       rec.push(
         (seed >>> 24) & 0xff, (seed >>> 16) & 0xff, (seed >>> 8) & 0xff, seed & 0xff,
-        (days >> 8) & 0xff, days & 0xff, sleep,
+        (days >> 8) & 0xff, days & 0xff,
         (w >> 8) & 0xff, w & 0xff, (h >> 8) & 0xff, h & 0xff,
-        (n >> 8) & 0xff, n & 0xff, ...sha,
+        (n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff, ...sha,
       );
       k++;
     }
@@ -148,7 +143,7 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
 /* ── progressive decay ────────────────────────────────────────────────────
  *
  * What the contract now renders: generateProgressive (src/core/progress.ts),
- * a token's one life, against Progress.sol in test/Progressive.t.sol.
+ * a token's one life, against PatinaProgress.sol in test/solver/Progressive.t.sol.
  *
  * Record layout, 242 bytes:
  *   [0..1]   id         uint16 BE
@@ -264,5 +259,121 @@ console.log(`  ${PARAMS.length} params, ${RECORD} bytes per record, ${(bytes.len
   console.log(`wrote ${cases.length} progressive vectors to ${progOut} (${rec.length / cases.length} bytes each)`);
   console.log("  branches reached:", JSON.stringify(hit));
   const missed = Object.entries(hit).filter(([, n]) => n === 0).map(([k]) => k);
+  if (missed.length) console.warn(`  NOT reached: ${missed.join(", ")}`);
+}
+
+/* ── edits ────────────────────────────────────────────────────────────────
+ *
+ * editToken and the life that follows an edit, for test/token/Edits.t.sol. Every
+ * record is a chain of up to two edits and then a read:
+ *   [0..1]   id uint16 BE
+ *   [2..5]   transfers at the edit, uint32 BE
+ *   [6..18]  the edit before it, uint104 BE (0: none)
+ *   [19..22] the effects asked for, uint32 BE
+ *   [23..35] what the token stores, uint104 BE (0: refused)
+ *   [36..39] transfers at the read, uint32 BE
+ *   [40..43] enabled uint32 BE     [44..255] params, 106 x int16 BE
+ *   [256..467] the values asked for, int16 per parameter of each chosen effect,
+ *            padded; all of them always given
+ *   [468..679] how far each was moved, as the token stores it, padded
+ *   [680]    1 if values were given     [681] 1 if anything moved
+ */
+{
+  const T = core.tables;
+  const r = stream(0xed17);
+  const under = (n) => Math.floor((r.next() * n) / 4294967296);
+  const rec = [];
+  const big = (v, n) => { for (let i = n - 1; i >= 0; i--) rec.push(Number((BigInt(v) >> BigInt(8 * i)) & 255n)); };
+  const maskOf = (keys) => keys.reduce((m, k) => m | (1n << BigInt(core.EFFECT_KEYS.indexOf(k))), 0n);
+  const at = [[0, 4], [5, 20], [21, 50], [51, 120]];
+  const hit = { refused: 0, second: 0, keptEarlier: 0, grewAfter: 0, stoppedAtCap: 0, crtJoins: 0, tuned: 0, select: 0, held: 0, outOfRange: 0 };
+  let n = 0;
+  for (let c = 0; c < 900; c++) {
+    const id = 1 + (c % 400);
+    const seed = core.tokenSeed(id);
+    let level = under(4);
+    let t = 0, prev, edit;
+    for (let round = 0; round <= (c % 3 === 0 ? 1 : 0); round++) {
+      if (round) { level = Math.min(3, level + under(3)); prev = edit; hit.second++; }
+      t = Math.max(t, at[level][0] + under(at[level][1] - at[level][0] + 1));
+      const now = core.composition(seed, level, prev).sets[level];
+      const cap = T.EDIT_CAP[level];
+      const pool = core.EFFECT_KEYS.filter((k) => now.includes(k) || T.CHANCE[k][level]);
+      const size = c % 7 === 0 ? cap : 1 + under(cap);
+      const keys = [];
+      /* about half of what is on stays */
+      for (const k of now) if (keys.length < size && under(2)) keys.push(k);
+      while (keys.length < Math.min(size, pool.length)) { const k = pool[under(pool.length)]; if (!keys.includes(k)) keys.push(k); }
+      /* Three in four turn the sliders: some to an end, some anywhere, some
+         left where they are. */
+      let values;
+      if (c % 4) {
+        const own = core.generateProgressive(seed, t, core.editToken(seed, t, keys, prev));
+        values = {};
+        for (const p of PARAMS) if (keys.includes(p.effect)) {
+          const how = under(4), pick = (lo, hi) => how === 0 ? null : how === 1 ? (under(2) ? hi : lo) : lo + under(hi - lo + 1);
+          const n = p.type === "select" ? pick(0, p.options.length - 1) : pick(Math.ceil(p.min), p.max);
+          (values[p.effect] ??= {})[p.key] = n === null ? own[p.effect].params[p.key] : p.type === "select" ? p.options[n] : n;
+        }
+        hit.tuned++;
+      }
+      edit = core.editToken(seed, t, keys, prev, values);
+      if (values) {
+        const got = core.generateProgressive(seed, t, edit);
+        for (const p of PARAMS) if (values[p.effect] && got[p.effect].params[p.key] !== values[p.effect][p.key]) throw new Error(`edit did not set ${p.effect}.${p.key}`);
+        if (Object.entries(edit.moved ?? {}).some(([k, m]) => Object.keys(m).some((q) => PARAMS.find((p) => p.effect === k && p.key === q).type === "select"))) hit.select++;
+      }
+      if (Object.values(edit.joined).some((l) => l < level)) hit.keptEarlier++;
+      write(id, t, prev, keys, edit, seed, t + under(3) * under(60), values);
+    }
+    /* and one the rules refuse, every tenth */
+    if (c % 10 === 0) {
+      const off = core.EFFECT_KEYS.filter((k) => !T.CHANCE[k][level] && !core.composition(seed, level).sets[level].includes(k));
+      const bad = c % 20 === 0 || !off.length ? core.EFFECT_KEYS.slice(0, T.EDIT_CAP[level] + 1) : [off[under(off.length)]];
+      if (!core.editRefusal(seed, t, bad)) throw new Error("meant to be refused");
+      write(id, t, undefined, bad, undefined, seed, t);
+      hit.refused++;
+      /* and a slider pushed past its end */
+      const k = core.composition(seed, level).sets[level][0], own = core.generateProgressive(seed, t);
+      const p = PARAMS.find((x) => x.effect === k && x.type !== "select");
+      const values = { [k]: { ...own[k].params, [p.key]: under(2) ? p.max + 1 : Math.ceil(p.min) - 1 } };
+      if (core.editRefusal(seed, t, [k], undefined, values) !== "out of range") throw new Error("meant to be out of range");
+      write(id, t, undefined, [k], undefined, seed, t, values);
+      hit.outOfRange++;
+    }
+  }
+  function write(id, t, prev, keys, edit, seed, read, values) {
+    n++;
+    big(id, 2); big(t, 4); big(prev ? core.packEdit(prev) : 0, 13); big(maskOf(keys), 4); big(edit ? core.packEdit(edit) : 0, 13); big(read, 4);
+    const eff = core.generateProgressive(seed, read, edit);
+    const on = core.EFFECT_KEYS.filter((k) => eff[k].enabled);
+    if (edit) {
+      if (JSON.stringify(core.unpackEdit(core.packEdit(edit), core.packMoved(edit))) !== JSON.stringify(edit)) throw new Error("packEdit does not round trip");
+      if (on.length > keys.length) hit.grewAfter++;
+      else if (core.severityFor(read) > edit.level) hit.stoppedAtCap++;
+      if (edit.joined.crtStatic === 3) hit.crtJoins++;
+    }
+    big(maskOf(on), 4);
+    for (const p of PARAMS) {
+      const v = eff[p.effect].params[p.key];
+      const x = p.type === "select" ? (p.options ?? []).indexOf(v) : v;
+      rec.push((x >> 8) & 0xff, x & 0xff);
+      if (edit?.moved?.[p.effect]?.[p.key] && read > t && (x === p.min || x === p.max)) hit.held++;
+    }
+    const at = rec.length;
+    for (const p of PARAMS) if (values && keys.includes(p.effect)) {
+      const v = values[p.effect][p.key], x = p.type === "select" ? p.options.indexOf(v) : v;
+      rec.push((x >> 8) & 0xff, x & 0xff);
+    }
+    while (rec.length < at + 212) rec.push(0);
+    const m = edit ? core.packMoved(edit) : "";
+    for (let i = 0; i < 424; i += 2) rec.push(parseInt(m.slice(i, i + 2) || "0", 16));
+    rec.push(values ? 1 : 0, m ? 1 : 0);
+  }
+  const out = join(dirname(OUT), "edits.hex");
+  await writeFile(out, "0x" + rec.map((b) => b.toString(16).padStart(2, "0")).join(""));
+  console.log(`wrote ${n} edit vectors to ${out} (${rec.length / n} bytes each)`);
+  console.log("  branches reached:", JSON.stringify(hit));
+  const missed = Object.entries(hit).filter(([, k]) => k === 0).map(([k]) => k);
   if (missed.length) console.warn(`  NOT reached: ${missed.join(", ")}`);
 }

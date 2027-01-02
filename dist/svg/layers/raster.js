@@ -422,16 +422,21 @@ export function planByteBend(ctx) {
  * alone, which are a pixel or two tall, it was invisible; across the zones it
  * recolours the bent picture into the wrapped palette of a corrupted file,
  * and that is the version that was chosen. */
-function bbEcho(plan, sw, sh, look) {
+/** The wrap: 0-1 stretched by 1.35, and what passes 1 starts again from 0. */
+const BB_WRAP = Array.from({ length: 9 }, (_, k) => {
+    const v = Math.floor((k * 1350) / 8);
+    return fx((v > 1000 ? v - 1000 : v) / 1000, 3);
+}).join(" ");
+/** The palette of the echo without its ghost: on a flat colour the delayed
+ *  copy equals the picture, so (F + aF) / (1 + a) is F and only the table is
+ *  left. One primitive, so an Extreme token keeps the colours it had at Hard
+ *  at no cost, where the ghost made it re-read the whole bend twice per band
+ *  and stall for seconds. Until 28 Dec Extreme had no echo at all, and a piece
+ *  that had been recoloured for fifty transfers went back to its own palette. */
+const bbWrap = (from, to) => `<feComponentTransfer in="${from}" result="${to}"><feFuncR type="table" tableValues="${BB_WRAP}"/>` +
+    `<feFuncG type="table" tableValues="${BB_WRAP}"/><feFuncB type="table" tableValues="${BB_WRAP}"/></feComponentTransfer>`;
+function bbEcho(plan, sw, sh) {
     const d = Math.max(2, Math.floor((sw * 3) / 100));
-    const t = [];
-    for (let k = 0; k <= 8; k++) {
-        let v = Math.floor((k * (10000 + 35 * look) * 1000) / 80000);
-        if (v > 1000)
-            v -= 1000;
-        t.push(fx(v / 1000, 3));
-    }
-    const tv = t.join(" ");
     let bands = "", nodes = "";
     plan.sections.forEach((sec, i) => {
         if (sec.kind !== "shift")
@@ -449,9 +454,8 @@ function bbEcho(plan, sw, sh, look) {
     if (!bands)
         return `<feOffset in="bbFin" dx="0" dy="0" result="${CHAIN_OUT}"/>`;
     return `<feOffset in="bbFin" dx="${ix(d)}" dy="0" result="bbX"/>` +
-        `<feComposite in="bbFin" in2="bbX" operator="arithmetic" k2="${fxDiv(10000, 10000 + 35 * look, 3)}" k3="${fxDiv(35 * look, 10000 + 35 * look, 3)}" result="bbU"/>` +
-        `<feComponentTransfer in="bbU" result="bbW"><feFuncR type="table" tableValues="${tv}"/>` +
-        `<feFuncG type="table" tableValues="${tv}"/><feFuncB type="table" tableValues="${tv}"/></feComponentTransfer>` +
+        `<feComposite in="bbFin" in2="bbX" operator="arithmetic" k2="0.741" k3="0.259" result="bbU"/>` +
+        bbWrap("bbU", "bbW") +
         bands +
         `<feMerge result="${CHAIN_OUT}"><feMergeNode in="bbFin"/>${nodes}</feMerge>`;
 }
@@ -479,22 +483,10 @@ const byteBend = {
         const src = CHAIN_IN;
         let secs = "";
         let seams = "";
-        /* The echo's strength: full, faded out as Intensity climbs from 50
-           to 70 and gone above it. That is the gap between Hard (30-50) and
-           Extreme (70-100) in the presets, so every Extreme roll goes without.
-    
-           It costs too much there and shows too little. The echo reads Byte
-           Bend's whole result twice (straight, and delayed for the copy) once
-           per band it is laid over, and on an Extreme token that redraw ran to
-           seconds whenever a new SVG replaced the old one — PTN-0030 at 80
-           stalled 9.3 s with it, 23 ms without — while Frequency Mod, the tube
-           and the overlays above it left 0.5% of pixels changed. At Hard it is
-           what the piece looks like: 6-28% of pixels at 40 transfers, and no
-           stall. Restructuring it instead (one masked read, cache barriers,
-           echo before the bend) made the heaviest tokens stop painting at all.
-           The fade only matters to a hand-set slider; presets never land in it.
-           Integer and non-negative, so Solidity's division agrees. */
-        const echo = 5 * Math.min(20, Math.max(0, 70 - Math.round(ctx.n("byteBend", "intensity", 40))));
+        /* The echo's ghost, the delayed copy, is only drawn up to Intensity 50,
+           which is as far as Hard goes. Past it the wrapped palette stays and the
+           ghost goes: see bbWrap. */
+        const ghost = Math.round(ctx.n("byteBend", "intensity", 40)) <= 50;
         /* One row of the byte stream, in display units. */
         const row = Math.max(1, Math.round(ctx.scale));
         /* The rotated stream, built ONCE per channel rotation in use rather than
@@ -725,9 +717,8 @@ const byteBend = {
             /* Over the unshattered frame: a shard at the border samples from outside
                the picture, which SVG returns as transparent, and a transparent shard
                is a hole rather than a break. */
-            `<feComposite in="shOut" in2="bbStair" operator="over" result="${echo > 0 ? "bbFin" : CHAIN_OUT}"/>`;
-        if (echo > 0)
-            chain += bbEcho(plan, sw, sh, echo);
+            `<feComposite in="shOut" in2="bbStair" operator="over" result="bbFin"/>` +
+            (ghost ? bbEcho(plan, sw, sh) : bbWrap("bbFin", CHAIN_OUT));
         return { baseFilter: chain };
     },
 };
@@ -771,8 +762,14 @@ export function planEdgeGlow(ctx) {
        thick outline therefore traces FEWER edges: the two terms trade against
        each other and the lit area stays bounded while the strokes visibly
        widen. */
-    const icept = -(170 - Math.floor(strength * 5 / 4) + thickness * 26);
-    const floodA = 600 + strength * 4;
+    const icept = -(230 - Math.floor(strength * 5 / 4) + thickness * 12);
+    /* From faint at the bottom of the slider to half solid at the top. It ran
+       600 to 1000, so a Slight outline was already two thirds as bright as a
+       Peak one and the decay could not be seen; then 200 to 1000 with twice this
+       halo at twice its gain, which flooded a Peak piece with one colour. The
+       owner asked for half of that (28 Dec): these three numbers add half the
+       light at every stage, measured on four artworks. */
+    const floodA = 200 + strength * 3;
     /* Thickness had no visible effect because it only ever set the glow blur,
        and the merge at the end put the SHARP line back on top at full opacity —
        so the line's width never changed and all thickness could do was add a
@@ -787,7 +784,9 @@ export function planEdgeGlow(ctx) {
        the width follows the slider without the merge. */
     const grow = thickness * 0.30 * ctx.scale;
     const blur = thickness * 0.30 * ctx.scale;
-    return { tint, icept, floodA, grow, blur };
+    /* Hundredths of a pixel. */
+    const haloH = Math.floor((thickness * strength * Math.round(100 * ctx.scale)) / 100);
+    return { tint, icept, floodA, grow, blur, haloH };
 }
 const edgeGlow = {
     key: "edgeGlow",
@@ -795,7 +794,7 @@ const edgeGlow = {
     additive: true,
     samplesTreated: true,
     emit(ctx) {
-        const { tint, icept, floodA, grow, blur } = planEdgeGlow(ctx);
+        const { tint, icept, floodA, grow, blur, haloH } = planEdgeGlow(ctx), strength = ctx.n("edgeGlow", "strength", 50);
         return {
             defs: `<filter id="egF" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">` +
                 `<feConvolveMatrix in="SourceGraphic" order="3" preserveAlpha="true" kernelMatrix="0 -1 0 -1 4 -1 0 -1 0" result="egRaw"/>` +
@@ -815,7 +814,11 @@ const edgeGlow = {
                    thickness in the first place: the crisp line always painted on top at
                    full opacity, so widening anything underneath it changed nothing you
                    could see. */
-                `<feMerge><feMergeNode in="egB"/></feMerge></filter>`,
+                /* And the light the line throws, wider and brighter as Strength
+                   climbs: what tells a Peak outline from a Slight one at a glance. */
+                `<feGaussianBlur in="egL" stdDeviation="${fxDiv(haloH, 100, 2)}" result="egHb"/>` +
+                `<feComponentTransfer in="egHb" result="egH"><feFuncA type="linear" slope="${fxDiv(100 + strength, 100, 2)}"/></feComponentTransfer>` +
+                `<feMerge><feMergeNode in="egH"/><feMergeNode in="egB"/></feMerge></filter>`,
             overlay: `\n  <g data-l="edgeGlow" style="mix-blend-mode:screen" opacity="${fxDiv(ctx.additive, 1000, 3)}"><use href="${ctx.srcFull}" filter="url(#egF)"/></g>`,
         };
     },
@@ -844,16 +847,28 @@ const mirror = {
            slab the reflection covers without re-evaluating the chain per gate. */
         let body;
         if (plan.mode === "kaleidoscope") {
-            /* The picture turned through 180°. This used to paint the two single
-               flips first, but the double flip covers the whole frame, so they
-               never showed — and each one carried the full look, two extra
-               evaluations of the treatment chain. Dropping them is pixel-identical
-               (checked on seven Extreme kaleidoscope tokens) and takes about a third
-               off a CPU frame. A real four-way fold would clip each reflection to
-               its quadrant; that changes what these tokens look like, so it was
-               left as is. */
-            rect = `x="0" y="0" width="${ix(sw)}" height="${ix(sh)}"`;
-            body = (look) => `<use href="${SRC}"${look} transform="translate(${ix(sw)},${ix(sh)}) scale(-1,-1)"/>`;
+            /* Folded both ways about the middle: the top left quarter as it is, and
+               its reflection in the other three. All four are drawn, each clipped to
+               its own quarter, so together they cover the frame (build.ts drops the
+               picture beneath) for one frame's worth of the look. A quarter runs
+               2 px under the ones painted after it, or the clips' soft edges would
+               meet over nothing and leave a hairline cross. Until 28 Dec this was a
+               single 180° turn of the whole picture, which is not a kaleidoscope:
+               nothing in it met its own reflection. */
+            const cx = Math.floor(sw / 2), cy = Math.floor(sh / 2);
+            const quarters = [
+                [0, 0, cx + 2, cy + 2, ""],
+                [cx, 0, sw - cx, cy + 2, `${ix(sw)},0) scale(-1,1)`],
+                [0, cy, cx + 2, sh - cy, `0,${ix(sh)}) scale(1,-1)`],
+                [cx, cy, sw - cx, sh - cy, `${ix(sw)},${ix(sh)}) scale(-1,-1)`],
+            ];
+            const turned = (look) => quarters.map(([, , , , xf], n) => `<g clip-path="url(#${ctx.id("c", n)})"><use href="${SRC}"${look}${xf && ` transform="translate(${xf}"`}/></g>`).join("");
+            return {
+                defs: quarters.map(([x, y, w, h], n) => `<clipPath id="${ctx.id("c", n)}"><rect x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"/></clipPath>`).join("") +
+                    `<g id="${MIRROR_PIC.slice(1)}">${turned(layerLook)}</g>` +
+                    `<g id="${MIRROR_PIC_LITE.slice(1)}">${turned(laneLook)}</g>`,
+                overlay: `\n  <g data-l="mirror"><use href="${MIRROR_PIC}"/></g>`,
+            };
         }
         else {
             const { horiz, cut } = plan;
@@ -1544,36 +1559,35 @@ const freqMod = {
  *  not do — leaving the gaps untouched is why this effect survives being
  *  composited under later layers instead of fighting them.
  *
- *  Dot colour comes from the same feTile-and-dilate mosaic Pixelate uses, at the
- *  patch's own ruling, which is the "flat average colour" the original wrote.
+ *  Dot colour comes from a sample-and-dilate mosaic at the patch's own ruling.
  */
 /** Shared attributes for the two mosaic filters. */
 const MOSAIC_ATTRS = 'x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse" ' +
     'color-interpolation-filters="sRGB"';
-/** One flat sample per cell: a dot per tile, the cell's average (a blur)
- *  kept only at the dots, each grown to fill its cell.
+/** One flat sample per cell: the picture kept only at each cell's centre, and
+ *  that grown to fill the cell.
  *
  *  The source arrives with the spot ramp in its alpha (see the mask below), so
- *  the dots come in at 50-100% alpha; the transfer makes them opaque again
- *  before the dilate. feComponentTransfer works on unpremultiplied colour, so
- *  the dot keeps its colour to within one level. */
-const mosaic = (ds, half) => `<feFlood x="${ix(half - 1)}" y="${ix(half - 1)}" width="2" height="2" flood-color="#fff" result="h1"/>` +
-    `<feComposite in="h1" in2="h1" operator="over" x="0" y="0" ` +
-    `width="${ix(ds)}" height="${ix(ds)}" result="h2"/>` +
-    `<feTile in="h2" result="h3"/>` +
-    /* The sample is taken off a blur of the cell's size, not off the picture:
-       the original averaged every pixel of the cell for the dot's colour AND
-       for its brightness, which sizes it. Sampled raw, a dot took whichever
-       two pixels sat at the cell's centre, so on detailed art a dark line or
-       a highlight decided the dot — black discs where the original drew muted
-       ones, dots missing where it drew small ones, and the even screen broke
-       up into blotches. A Gaussian with the variance of a uniform cell,
-       ds / sqrt(12) (0.2887 ds), is that average to within its weighting, and
-       against the original raster it halves the difference (3.9 -> 1.8,
-       9.1 -> 3.6, 14.8 -> 6.5 mean on patin10 at three settings). */
-    `<feGaussianBlur in="SourceGraphic" stdDeviation="${fxDiv(ds * 2887, 10000, 2)}" result="hb"/>` +
-    `<feComposite in="hb" in2="h3" operator="in" result="h4"/>` +
-    `<feComponentTransfer in="h4" result="h4o"><feFuncA type="linear" slope="3"/></feComponentTransfer>` +
+ *  the centre is where alpha is highest: a cut at 1 - 1/ds, which the ramp
+ *  passes one unit from the middle, keeps two units square and makes them
+ *  opaque. feComponentTransfer works on unpremultiplied colour, so the sample
+ *  keeps its own to within one level.
+ *
+ *  The centres used to come from an feFlood tiled by feTile. Chromium lays a
+ *  tile on whole device pixels, so at any size but a multiple of the frame the
+ *  samples drifted out of step with the ramp, cell by cell: a live token
+ *  showed holes and grid lines where its still showed squares (28 Dec). Taken
+ *  from the ramp there is one grid, and nothing to drift.
+ *
+ *  A dot is the picture's own pixels, a colour that is really there behind it.
+ *  For two weeks in December it was the cell's average, off a blur, as the
+ *  original raster had it: closer by the numbers, but an average of an ink
+ *  line and a flat is a muddy grey no part of the picture has, and on a flat
+ *  it vanished. Darkening it to bring it back read as dirt over the picture.
+ *  The owner asked for the colour behind. */
+const mosaic = (ds, half) => 
+/* 40 * (alpha - 1 + 1/ds) + 0.5; negated last, so the division is positive. */
+`<feComponentTransfer in="SourceGraphic" result="h4o"><feFuncA type="linear" slope="40" intercept="-${fxDiv(79 * ds - 80, 2 * ds, 3)}"/></feComponentTransfer>` +
     `<feMorphology in="h4o" operator="dilate" radius="${ix(half)}" result="h5"/>`;
 /** Rec.601 luminance into RGB, alpha passed through. */
 const LUMA_ROWS = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 0 1";
@@ -1592,15 +1606,7 @@ const LUMA_ROWS = "0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.1
  *  where the gate is open. */
 const HT_INK = `<feColorMatrix in="h5" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.299 0.587 0.114 0 0" result="hB"/>` +
     `<feComposite in="SourceAlpha" in2="hB" operator="arithmetic" k1="0" k2="40" k3="-20" k4="-20" result="hM"/>` +
-    /* The ink: the cell's colour saturated x1.5 and taken to half its
-       value, one matrix (saturate 1.5 scaled by 0.5). Since the dot is the
-       cell's average in the frame's own colours, a dot of exactly that colour
-       sits on surroundings of the same colour and the screen all but
-       vanished; it also left Edge Glow, which traces the picture with the dots
-       in it (#srcF), nothing to rim. Darker and richer, a dot reads as ink of
-       the colour beneath it, as a print's would. */
-    `<feColorMatrix in="h5" type="matrix" values="0.697 -0.179 -0.018 0 0  -0.053 0.571 -0.018 0 0  -0.053 -0.179 0.732 0 0  0 0 0 1 0" result="h6"/>` +
-    `<feComposite in="h6" in2="hM" operator="in"/>`;
+    `<feComposite in="h5" in2="hM" operator="in"/>`;
 /** Distinct rulings. The original gave every patch its own pitch, which is what
  *  stops the screen reading as one uniform texture; each pitch needs its own
  *  pattern, mosaic and mask, so patches are bucketed into three rather than
@@ -1654,9 +1660,14 @@ const halftoneRegions = {
             rects[k].push(`x="${ix(x)}" y="${ix(y)}" width="${ix(w)}" height="${ix(h)}"`);
         }
         /* The spot ramp, carried as the source's ALPHA: 1 at a cell's centre,
-           falling to 0.5 at its edge and in the corners the inscribed circle never
-           reaches, so they never take ink. That is 1 - S/2 for the ramp S that
-           runs 0 at the centre and 1 at the edge.
+           falling to 0.5 at its edge. That is 1 - S/2 for the ramp S that runs 0
+           at the centre and 1 at the edge.
+    
+           S is the distance to the nearest edge, so a dot is a SQUARE whose side
+           is 1 - B of the cell. It was round until 28 Dec: drawn small, round
+           dots fell between device pixels and turned to squares by themselves, so
+           the piece had one screen in a gallery and another at full size. The
+           owner chose the squares, and they hold at every size.
     
            It used to be a second copy of the mosaic, drawn in a mask with the ramp
            over it at half opacity and thresholded by a filter of its own (htT).
@@ -1667,8 +1678,9 @@ const halftoneRegions = {
            flattens the cell, takes its brightness and thresholds it. Same
            pattern, same raster grid, so the dots sit exactly where they did; the
            ink differs only by 8-bit rounding at the dots' rims. */
-        let defs = `<radialGradient id="htG"><stop offset="0" stop-color="#fff"/>` +
-            `<stop offset="1" stop-color="#808080"/></radialGradient>`;
+        let defs = `<linearGradient id="htG"><stop offset="0" stop-color="#808080"/><stop offset=".5" stop-color="#fff"/>` +
+            `<stop offset="1" stop-color="#808080"/></linearGradient>` +
+            `<linearGradient id="htH" x2="0" y2="1" href="#htG"/>`;
         let body = `<g id="${HALFTONE_PIC.slice(1)}">`;
         /* The union of the screened patches, published as a keep-out mask.
            Halftone inks the picture in place and leaves the gaps, which is why it
@@ -1684,8 +1696,11 @@ const halftoneRegions = {
             const half = Math.floor(ds / 2);
             defs +=
                 `<pattern id="htS${k}" patternUnits="userSpaceOnUse" width="${ix(ds)}" height="${ix(ds)}">` +
-                    `<rect width="${ix(ds)}" height="${ix(ds)}" fill="#808080"/>` +
-                    `<circle cx="${ix(half)}" cy="${ix(half)}" r="${ix(half)}" fill="url(#htG)"/></pattern>` +
+                    /* A pyramid: the distance to the nearest cell edge. The rect ramps
+                       top to bottom, and the bow tie over it ramps side to side; the two
+                       agree along the diagonals, where they meet. */
+                    `<rect width="${ix(ds)}" height="${ix(ds)}" fill="url(#htH)"/>` +
+                    `<path d="M0 0L${ix(ds)} ${ix(ds)}V0L0 ${ix(ds)}z" fill="url(#htG)"/></pattern>` +
                     `<mask id="htM${k}" maskContentUnits="userSpaceOnUse">` +
                     `<rect width="${ix(sw)}" height="${ix(sh)}" fill="url(#htS${k})"/></mask>` +
                     /* Flat colour per cell, at this bucket's ruling, and the threshold
@@ -1806,8 +1821,8 @@ const dataMosh = {
  * picture, so the geometry layers that follow occlude it the way they occlude
  * the picture.
  *
- * patina-contracts mirrors this sequence across LayersA / A2 / A3, which is why
- * those three appear in that order in Deploy.sol. */
+ * patina-contracts mirrors this sequence across the first five groups in
+ * Deploy.sol's list, PatinaMirrorMeltDistort to PatinaFrequencyMod, in that order. */
 export default [
     mirror,
     displacementMap, pixelDistortion, byteBend, slitScan,
@@ -1818,7 +1833,7 @@ export default [
        glow and the two never met. Still BEFORE Frequency Mod, which has to stay
        last of its order: it lays an opaque backdrop and rebuilds the frame, so
        anything painted after it survives a replacement meant to be total.
-       This ordering lives in three places — here, LayersA2's call order, and the
+       This ordering lives in three places — here, each group's call order, and the
        group list in Deploy.sol — and it has drifted for this exact layer before;
        the differential test compares parameters and draw counts, not sequence. */
     edgeGlow,

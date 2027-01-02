@@ -16,7 +16,7 @@ import { SRC, SRC_GEO } from "../context.js";
  * dark half of the image swallow the frame.
  */
 /* `w` is the half-width in thousandths. The slope and intercept are written as
-   exact fractions and rounded once, with the same fxDiv LayerTypes.lumaCut
+   exact fractions and rounded once, with the same fxDiv PatinaLayerTypes.lumaCut
    uses: the cut was (t * 0.45 + w) / 2w in floats, which the contract
    truncated and so emitted -7.142 where this emitted -7.143. */
 function luminanceCut(threshold, targetDark, w) {
@@ -40,13 +40,20 @@ export function planNoiseMask(ctx) {
        integer port does on odd grain values. The contract also had it as
        `grain * 105 / 100`, a factor of ten short — 0.413 on chain against 0.98
        here at grain 60 — so the two were emitting visibly different grain. */
-    const freqT = 350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100);
+    /* Per unit of a 719-wide frame, the artwork's own and the website's, then
+       carried to this one: the contract's frame is half as wide, and the same
+       frequency there drew every speck twice as large against the picture. */
+    const freqT = Math.floor(((350 + Math.floor((ctx.n("noiseMask", "grain", 50) * 1050) / 100)) * 719) / Math.round(ctx.sw));
     /* The wash, in hundredths: 0.6 + amount * 0.4, so the picture shows
        through it and the grain reads over it. It was briefly opaque here
        ("Noise Mask replaces the region") while the contract kept this formula;
        compared side by side (8 Dec) the translucent one was chosen, so the
        engine came back to the contract. Integer, floored like the contract's
-       `60 + amount * 40 / 100`. */
+       `60 + amount * 40 / 100`.
+  
+       On 28 Dec this effect was retuned to grow visibly with decay (a lighter
+       wash, fewer but brighter specks) and put back the same day: the owner
+       found it ugly and asked for the website's. Do not retune it again. */
     const darkOp = 60 + Math.floor((Math.round(ctx.n("noiseMask", "amount", 70)) * 40) / 100);
     const { slope, intercept } = luminanceCut(ctx.n("noiseMask", "threshold", 45), targetDark, 70);
     /* Speckle coverage tracks amount: a lower centre lets more noise through.
@@ -96,14 +103,14 @@ const noiseMask = {
         const boost = tint
             ? `<feColorMatrix in="SourceGraphic" type="matrix" values="` +
                 [0, 1, 2].map(() => [2126, 7152, 722].map((w) => fx((w * tint.lift[0]) / 1e7, 4)).join(" ") +
-                    ` 0 ${fx(tint.lift[1] / 1000, 3)}`).join("  ") +
+                    ` 0 ${fxDiv(tint.lift[1], 1000, 3)}`).join("  ") +
                 `  0 0 0 1 0"/>` +
                 `<feColorMatrix type="matrix" values="` +
                 tint.ink.map((k, i) => [0, 1, 2].map((j) => (j === i ? fx(k / 1000, 3) : "0")).join(" ") + " 0 0").join("  ") +
                 `  0 0 0 1 0" result="boosted"/>`
             : `<feComponentTransfer in="SourceGraphic" result="boosted">` +
-                `<feFuncR type="linear" slope="2" intercept="0.13"/><feFuncG type="linear" slope="2" intercept="0.13"/>` +
-                `<feFuncB type="linear" slope="2" intercept="0.13"/></feComponentTransfer>`;
+                ["R", "G", "B"].map((ch) => `<feFunc${ch} type="linear" slope="2" intercept="0.13"/>`).join("") +
+                `</feComponentTransfer>`;
         const defs = `<filter id="nmShape" color-interpolation-filters="sRGB"><feComponentTransfer>` +
             `<feFuncR type="linear" slope="${slope}" intercept="${intercept}"/>` +
             `<feFuncG type="linear" slope="${slope}" intercept="${intercept}"/>` +

@@ -261,18 +261,19 @@ const halftone = (over = {}) => {
 test("halftone dots stay inside their own cells", () => {
   /* A spot ramp wider than half a cell makes neighbouring dots meet and spill
      past the patch edge, which is what "circles outside of circles" looked
-     like. The ramp reaches white at exactly half a cell and the corners it
-     never covers are white too, so ink cannot leave the cell at any brightness. */
+     like. The ramp is the distance to the nearest edge of the cell and reaches
+     its no-ink end there, all the way round, so ink cannot leave the cell at
+     any brightness, and a dot is a square at every size. */
   const out = halftone({ coverage: 100, dotSize: 10 });
   const pats = [...out.matchAll(/<pattern id="htS\d"[^>]*width="([\d.]+)"[^>]*>(.*?)<\/pattern>/g)];
   assert.ok(pats.length, "halftone spot pattern not found");
   for (const [, cell, body] of pats) {
-    const r = Number(body.match(/<circle[^>]*r="([\d.]+)"/)[1]);
-    assert.ok(r <= Number(cell) / 2 + 1e-9, `spot ramp ${r} exceeds half the ${cell}px cell`);
-    /* The ramp rides in the source's alpha as 1 - S/2, so "white" (S = 1, no
-       ink) is the gradient's END colour, #808080. */
-    assert.match(body, /<rect[^>]*fill="#808080"/, "cell corners take ink — they must sit at the ramp's no-ink end");
+    assert.equal(body, `<rect width="${cell}" height="${cell}" fill="url(#htH)"/>` +
+      `<path d="M0 0L${cell} ${cell}V0L0 ${cell}z" fill="url(#htG)"/>`);
   }
+  /* The ramp rides in the source's alpha as 1 - S/2, so S = 1, no ink, is
+     #808080: at both ends, down the cell and across it. */
+  assert.match(out, /<linearGradient id="htG"><stop offset="0" stop-color="#808080"\/><stop offset=".5" stop-color="#fff"\/><stop offset="1" stop-color="#808080"\/><\/linearGradient><linearGradient id="htH" x2="0" y2="1" href="#htG"\/>/);
 });
 
 test("halftone radius comes from the picture, not from a parameter", () => {
@@ -302,17 +303,17 @@ test("halftone radius comes from the picture, not from a parameter", () => {
     "halftone paints the untreated colours over a recoloured frame");
   assert.match(looked, /<filter id="laneLook"/, "the lane look halftone points at is never defined");
   assert.doesNotMatch(looked, /htM\d\)"><use href="#srcT"/, "halftone re-runs the treatment chain per ruling");
-  /* The dot is the cell's AVERAGE: a blur of the cell's size before the
-     sample, as the original averaged every pixel of the cell. Sampled raw,
-     one pixel at the centre decided the dot. */
-  assert.match(f, /<feGaussianBlur in="SourceGraphic"[^>]*result="hb"\/><feComposite in="hb" in2="h3"/,
-    "the dot samples one pixel instead of the cell's average");
+  /* The dot is a colour of the picture behind it, untouched: neither an
+     average of the cell, which is a grey the picture does not have, nor inked. */
+  assert.match(f, /<feComponentTransfer in="SourceGraphic" result="h4o"><feFuncA type="linear" slope="40" intercept="-[\d.]+"\/><\/feComponentTransfer><feMorphology in="h4o"/,
+    "the dot is not the picture's own colour");
+  assert.match(f, /<feComposite in="h5" in2="hM" operator="in"\/>/, "something recolours the dot after it is sampled");
 
-  /* And that brightness is the CELL's, not the pixel's: the mosaic has to tile
+  /* And that brightness is the CELL's, not the pixel's: the mosaic has to sample
      and dilate before luminance is taken. Thresholding raw luminance makes the
      ink follow the picture's contours, and the screen comes out as irregular
      blobs rather than dots — visible only under magnification. */
-  assert.match(f, /<feTile/, "the mosaic never tiles, so brightness is per pixel");
+  assert.doesNotMatch(f, /<feTile/, "a second grid beside the ramp's: it drifts at every size but a multiple of the frame");
   assert.match(f, /<feMorphology/, "the mosaic never fills the cell");
   assert.ok(f.indexOf("feMorphology") < f.indexOf('result="hB"'),
     "luminance is taken before the cell is flattened, which thresholds the pixel not the cell");
@@ -330,16 +331,15 @@ test("halftone radius comes from the picture, not from a parameter", () => {
   /* Coverage moves patch size only; it must not reach the dots. Comparing the
      two renders' radii directly would compare different things — the seed
      folds coverage in, so a different set of rulings gets populated. The
-     invariant is per ruling: the ramp spans exactly half its own cell,
+     invariant is per ruling: the ramp spans exactly its own cell,
      whatever Coverage says. */
   for (const coverage of [5, 40, 100]) {
     const s = halftone({ coverage });
     const pats = [...s.matchAll(/<pattern id="htS\d"[^>]*width="([\d.]+)"[^>]*>(.*?)<\/pattern>/g)];
     assert.ok(pats.length, `no screen emitted at coverage ${coverage}`);
     for (const [, cell, body] of pats) {
-      const r = Number(body.match(/<circle[^>]*r="([\d.]+)"/)[1]);
-      assert.equal(r, Math.floor(Number(cell) / 2),
-        `at coverage ${coverage} a ${cell}px ruling has a ${r} ramp — Coverage is reaching the dots`);
+      assert.ok(body.includes(`d="M0 0L${cell} ${cell}V0L0 ${cell}z"`),
+        `at coverage ${coverage} a ${cell}px ruling's ramp is not its cell — Coverage is reaching the dots`);
     }
   }
 
@@ -374,6 +374,25 @@ test("halftone keeps colour in the gaps", () => {
     "halftone no longer paints through its referenceable body");
   const opaque = /fill="#0a0a0f"(?![^>]*opacity)/.test(layer[1]);
   assert.ok(!opaque, "halftone paints an opaque backdrop, erasing the colour beneath");
+});
+
+test("ascii's letters and the noise's specks keep their size on any frame", () => {
+  /* The website draws at 719x949 and the contract at 360x475. Counted in frame
+     units both came out twice as large against the picture on chain. */
+  const eff = core.initEffects();
+  eff.dotScreen.enabled = eff.noiseMask.enabled = true;
+  const at = (width, height) => {
+    const out = svg.buildSVG({ image: PNG_2x2, width, height, effects: eff });
+    const scale = +out.match(/<pattern id="asP0"[^>]*patternTransform="scale\(([\d.]+)\)"/)[1];
+    return {
+      letter: scale * +out.match(/<pattern id="asP0"[^>]* width="(\d+)"/)[1] / width,
+      twinklers: out.match(/<text [^>]*opacity="0"/g).length,
+      speck: 1 / (width * +out.match(/<feTurbulence type="fractalNoise" baseFrequency="([\d.]+)" numOctaves="2" seed="1" stitchTiles/)[1]),
+    };
+  };
+  const site = at(719, 949), chain = at(360, 475);
+  assert.equal(chain.twinklers, site.twinklers);
+  for (const k of ["letter", "speck"]) assert.ok(Math.abs(chain[k] / site[k] - 1) < 0.003, `${k}: ${chain[k]} on chain, ${site[k]} on the site`);
 });
 
 test("ascii flickers glyphs at independent times", () => {
@@ -477,7 +496,7 @@ test("image-gated layers sample the picture as displayed", () => {
 
 test("the treated source is defined exactly when a layer declares it", () => {
   /* build.ts derives the condition from `samplesTreated`, so declaring the flag
-     is the whole change on this side. Renderer.sol has to spell the same set
+     is the whole change on this side. PatinaRenderer.sol has to spell the same set
      out as a bitmask instead, and the two silently disagreeing gives either a
      `#srcT` nothing defines — which renders as an empty <use>, so the layer
      vanishes — or an unread group in the defs. Gallery.t.sol checks the
@@ -855,4 +874,32 @@ test("baked looks: offered only when still and worn, and every wearer swapped fo
     assert.equal(svg.buildSVG({ ...opts, baked: undefined }), plain);
   }
   assert.ok(offered > 0, "no look was ever offered for baking");
+});
+
+/* ── what decay must not take back (28 Dec) ── */
+
+const oneEffect = (key, params) => {
+  const eff = core.initEffects();
+  eff[key].enabled = true;
+  Object.assign(eff[key].params, params);
+  return svg.buildSVG({ image: PNG_2x2, width: W, height: H, effects: eff });
+};
+
+test("byte bend keeps its wrapped palette at every intensity", () => {
+  /* It was dropped above Hard once, and a piece recoloured for fifty transfers
+     went back to its own colours at Extreme. */
+  for (const intensity of [10, 50, 51, 70, 100])
+    assert.match(oneEffect("byteBend", { intensity }), /<feFuncR type="table" tableValues="0 0\.168 0\.337 0\.506 0\.675 0\.843 0\.012 0\.181 0\.35"\/>/, `intensity ${intensity}`);
+});
+
+test("kaleidoscope folds both ways and covers the frame", () => {
+  const out = oneEffect("mirror", { mode: "kaleidoscope" });
+  const pic = out.match(/<g id="mirPic">(.*?)<\/g><\/g>/)[0];
+  assert.deepEqual([...pic.matchAll(/scale\((-?1,-?1)\)/g)].map((x) => x[1]), ["-1,1", "1,-1", "-1,-1"]);
+  const seen = new Set();
+  for (const [, id] of pic.matchAll(/clip-path="url\(#([^)]+)\)"/g)) {
+    const [x, y, w, h] = out.match(new RegExp(`<clipPath id="${id}"><rect x="(\\d+)" y="(\\d+)" width="(\\d+)" height="(\\d+)"`)).slice(1).map(Number);
+    for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) seen.add(j * W + i);
+  }
+  assert.equal(seen.size, W * H);
 });
