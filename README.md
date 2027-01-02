@@ -117,4 +117,5 @@ sibling `patina-contracts` checkout, which keeps the Solidity mirror in step.
 
 MIT (see `LICENSE`), for the code: the engine, its tables and its scripts,
 so other collections can render with it, on chain and off. The 400 PATINA
-artworks are not part of this package and are not covered by it.
+artworks are not part of this package and are not covered by it: all rights to
+them belong to the artist, Duygu Saltik (see `ARTWORK.md`).
