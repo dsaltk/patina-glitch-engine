@@ -316,6 +316,16 @@ export const SEVERITY_BANDS = [4, 20, 50];
 /** New effects joining at the start of each band, [fewest, most] per level. */
 export const GROWTH_MIN = [0, 1, 1, 1];
 export const GROWTH_MAX = [0, 2, 2, 2];
+/** What an effect would paint over if it joined at Extreme: without CRT Static
+ *  on, and with it. */
+export const COVERS = {
+    "staircase": [["meltDrip", "blueScreen", "edgeGlow", "dataMosh", "blockCorrupt", "halftoneRegions", "byteBend", "vhsTracking"], ["blueScreen"]],
+    "mapCollage": [["freqMod", "staircase", "blueScreen", "dotScreen"], ["freqMod", "staircase", "blueScreen", "dotScreen", "edgeGlow"]],
+    "freqMod": [["meltDrip", "edgeGlow", "halftoneRegions", "dataMosh", "blockCorrupt", "colorChannel", "byteBend", "vhsTracking"], ["staircase", "blueScreen", "mirror"]],
+    "dataMosh": [["blockCorrupt", "byteBend", "slitScan"], ["blockCorrupt", "byteBend", "slitScan", "meltDrip", "staircase", "blueScreen"]],
+    "blockCorrupt": [[], ["staircase", "meltDrip"]],
+    "halftoneRegions": [["pixelate"], ["pixelate"]],
+};
 /** Transfers into Extreme at which every value reaches its intense end. */
 export const EXTREME_SPAN = 50;
 /** Most effects a token may hold once edited, per level. */

@@ -12,7 +12,8 @@
  *   - At the first transfer of each new band (5, 21, 51 with bands [4, 20, 50])
  *     1-2 new effects join (GROWTH). They are drawn under that level's rules,
  *     but only from what can join the frame as it stands: nothing already on
- *     is switched off or retuned to make room.
+ *     is switched off or retuned to make room. At Extreme nothing already on
+ *     is painted over either (COVERS): a draw that would do that is made again.
  *   - Past the last band there is no next level, so each value climbs in even
  *     steps to the intense end of its Extreme range, arriving EXTREME_SPAN
  *     transfers in, and holds there.
@@ -189,6 +190,27 @@ export function unpackEdit(v, packed = "") {
     return { level, joined, moved };
 }
 /* ── who is on ──────────────────────────────────────────────────────────── */
+/** One of `cand`, weighted by the level's own enable chance: what the workbook
+ *  makes common at this level is what usually arrives. One draw, none when
+ *  there is nothing to choose from. */
+function pick(rng, cand, level) {
+    if (!cand.length)
+        return undefined;
+    let total = 0;
+    for (const k of cand)
+        total += T.CHANCE[k][level];
+    let r = index(rng, total);
+    for (const k of cand) {
+        const c = T.CHANCE[k][level];
+        if (r < c)
+            return k;
+        r -= c;
+    }
+    return cand[cand.length - 1];
+}
+/** Whether `k`, joining now, would paint over an effect that is already on.
+ *  The tube moves layers in front of or behind itself, so it has its own list. */
+const covers = (k, on) => !!T.COVERS[k]?.[on.includes("crtStatic") ? 1 : 0].some((h) => on.includes(h));
 /**
  * The effects a token carries in each band, and the band each one joined in.
  *
@@ -220,23 +242,16 @@ export function composition(seed, upTo = EXTREME, edit) {
         const n = lo + index(rng, hi - lo + 1); // always one draw
         for (let j = 0; j < n; j++) {
             const cand = candidates(on, level);
-            if (!cand.length)
-                break;
-            // Weighted by the level's own enable chance: what the workbook makes
-            // common at this level is what usually arrives. One draw.
-            let total = 0;
-            for (const k of cand)
-                total += T.CHANCE[k][L];
-            let r = index(rng, total);
-            let pickK = cand[cand.length - 1];
-            for (const k of cand) {
-                const c = T.CHANCE[k][L];
-                if (r < c) {
-                    pickK = k;
-                    break;
-                }
-                r -= c;
+            /* Drawn again while the pick would bury what is there. Sifting `cand`
+               before the draw would move the weights, and with them the newcomers of
+               tokens that had nothing wrong with them. */
+            let pickK = pick(rng, cand, level);
+            while (pickK && level === EXTREME && covers(pickK, on)) {
+                cand.splice(cand.indexOf(pickK), 1);
+                pickK = pick(rng, cand, level);
             }
+            if (!pickK)
+                break;
             on.push(pickK);
             joined[pickK] = level;
         }

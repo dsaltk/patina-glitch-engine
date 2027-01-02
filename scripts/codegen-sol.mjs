@@ -242,6 +242,7 @@ ${num("PAIR_CAP_COUNT", tuning.PAIR_CAPS.length, "Two effects, the levels, the p
 ${lit("CAP", tuning.CAP, "Limits of a roll at each level: most effects, most and fewest shape-breakers, and the percent they are softened to at the limit. 0 for no rule.")}${lit("SHAPE_CAP", tuning.SHAPE_CAP)}${lit("SHAPE_MIN", tuning.SHAPE_MIN)}${lit("SHAPE_DAMP", tuning.SHAPE_DAMP)}
 ${lit("SEVERITY_BANDS", tuning.SEVERITY_BANDS, "Last transfer of Slight, Medium and Hard")}
 ${lit("GROWTH_MIN", T.GROWTH_MIN, "Fewest and most effects that join at the first transfer of each level")}${lit("GROWTH_MAX", T.GROWTH_MAX)}
+${lit("COVERS", KEYS.flatMap((k) => (T.COVERS[k] ?? [[], []]).flatMap((hides) => { const m = effectMask(hides); return [m >>> 24, m >>> 16, m >>> 8, m]; })), "Per effect, those it would paint over if it joined at Extreme, as two uint32 sets: without CRT Static on, and with it")}
 ${num("EXTREME_SPAN", T.EXTREME_SPAN, "Transfers Extreme takes to bring every value to its strongest")}
 ${lit("EDIT_CAP", T.EDIT_CAP, "Most effects an edit can choose at each level")}
 ${num("EDITS_PER_BURN", T.EDITS_PER_BURN, "Edits that burning a token gives to another")}

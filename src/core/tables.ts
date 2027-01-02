@@ -340,6 +340,17 @@ export const SEVERITY_BANDS: readonly number[] = [4,20,50];
 export const GROWTH_MIN: readonly number[] = [0,1,1,1];
 export const GROWTH_MAX: readonly number[] = [0,2,2,2];
 
+/** What an effect would paint over if it joined at Extreme: without CRT Static
+ *  on, and with it. */
+export const COVERS: Readonly<Record<string, readonly [readonly string[], readonly string[]]>> = {
+  "staircase": [["meltDrip","blueScreen","edgeGlow","dataMosh","blockCorrupt","halftoneRegions","byteBend","vhsTracking"],["blueScreen"]],
+  "mapCollage": [["freqMod","staircase","blueScreen","dotScreen"],["freqMod","staircase","blueScreen","dotScreen","edgeGlow"]],
+  "freqMod": [["meltDrip","edgeGlow","halftoneRegions","dataMosh","blockCorrupt","colorChannel","byteBend","vhsTracking"],["staircase","blueScreen","mirror"]],
+  "dataMosh": [["blockCorrupt","byteBend","slitScan"],["blockCorrupt","byteBend","slitScan","meltDrip","staircase","blueScreen"]],
+  "blockCorrupt": [[],["staircase","meltDrip"]],
+  "halftoneRegions": [["pixelate"],["pixelate"]],
+};
+
 /** Transfers into Extreme at which every value reaches its intense end. */
 export const EXTREME_SPAN = 50;
 

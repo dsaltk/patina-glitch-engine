@@ -140,6 +140,23 @@ test("progressive: effects only join at a band's first transfer, 1-2 at a time, 
   }
 });
 
+test("progressive: nothing that joins at Extreme paints over what Hard left", () => {
+  const { COVERS } = core.tables;
+  for (let id = 1; id <= 400; id++) {
+    const { sets } = core.composition(core.tokenSeed(id));
+    const on = [...sets[2]];
+    const news = sets[3].filter((k) => !on.includes(k));
+    assert.ok(news.length >= 1, `token ${id}: nothing joined at Extreme`);
+    for (const k of news) {
+      /* The two newcomers are not told apart here, and the tube may be one of
+         them, so what counts is the list of the tube the picker could see. */
+      const tubes = on.includes("crtStatic") ? [1] : news.includes("crtStatic") && k !== "crtStatic" ? [0, 1] : [0];
+      const clear = tubes.some((t) => !(COVERS[k]?.[t] ?? []).some((h) => on.includes(h)));
+      assert.ok(clear, `token ${id}: ${k} covers what was there`);
+    }
+  }
+});
+
 test("progressive: an effect keeps its character for life", () => {
   /* Selects, seeds and Channel Shift's directions are decided once, when the
      effect arrives. Only strength moves. */

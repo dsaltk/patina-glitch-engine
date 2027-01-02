@@ -55,6 +55,9 @@ export declare const SEVERITY_BANDS: readonly number[];
 /** New effects joining at the start of each band, [fewest, most] per level. */
 export declare const GROWTH_MIN: readonly number[];
 export declare const GROWTH_MAX: readonly number[];
+/** What an effect would paint over if it joined at Extreme: without CRT Static
+ *  on, and with it. */
+export declare const COVERS: Readonly<Record<string, readonly [readonly string[], readonly string[]]>>;
 /** Transfers into Extreme at which every value reaches its intense end. */
 export declare const EXTREME_SPAN = 50;
 /** Most effects a token may hold once edited, per level. */

@@ -252,6 +252,10 @@ for (const [name, list] of [["COMPANIONS", tuning.COMPANIONS], ["SOFT_PAIRS", tu
     levelCodes(e.levels, `tuning.mjs ${name}`);
   }
 }
+for (const [k, lists] of Object.entries(tuning.COVERS)) {
+  if (!Array.isArray(lists) || lists.length !== 2) fail(`tuning.mjs COVERS.${k} must be [without the tube, with it]`);
+  for (const h of [k, ...lists.flat()]) if (!KEYSET.has(h)) fail(`tuning.mjs COVERS: unknown effect "${h}"`);
+}
 if (tuning.SEVERITY_BANDS.some((v, i, a) => i && v <= a[i - 1])) fail("tuning.mjs SEVERITY_BANDS must be strictly ascending");
 if (tuning.GROWTH.length !== tuning.SEVERITY_BANDS.length + 1) fail("tuning.mjs GROWTH needs one [min, max] per level");
 for (const g of tuning.GROWTH) {
@@ -418,6 +422,12 @@ export const SEVERITY_BANDS: readonly number[] = ${j(tuning.SEVERITY_BANDS)};
 /** New effects joining at the start of each band, [fewest, most] per level. */
 export const GROWTH_MIN: readonly number[] = ${j(tuning.GROWTH.map((g) => g[0]))};
 export const GROWTH_MAX: readonly number[] = ${j(tuning.GROWTH.map((g) => g[1]))};
+
+/** What an effect would paint over if it joined at Extreme: without CRT Static
+ *  on, and with it. */
+export const COVERS: Readonly<Record<string, readonly [readonly string[], readonly string[]]>> = {
+${rec(tuning.COVERS)}
+};
 
 /** Transfers into Extreme at which every value reaches its intense end. */
 export const EXTREME_SPAN = ${tuning.EXTREME_SPAN};

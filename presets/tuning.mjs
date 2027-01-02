@@ -101,6 +101,44 @@ export const SEVERITY_BANDS = [4, 20, 50];
  *  only moments the piece gains something new. */
 export const GROWTH = [[0, 0], [1, 2], [1, 2], [1, 2]];
 
+/** What an effect paints over, so it may not join where that is already on:
+ *  first without CRT Static, then with it, because the tube moves layers in
+ *  front of or behind itself. Extreme only, where an arrival is meant to make
+ *  the piece heavier; before this, one could lay a clean copy of the picture
+ *  over what Hard had done (token 49's Map Collage hid its Frequency Mod).
+ *
+ *  Measured, then looked at: each effect was put on 25-50 tokens as if it
+ *  joined at 51, and what is listed mostly disappeared under it. Left out
+ *  after looking, though they measure much the same: Pixelate, CRT Static,
+ *  and Map Collage over Melt / Drip, Liquid Flow, the scan lines and the tube.
+ *  What those bury they replace with something heavier. */
+export const COVERS = {
+  staircase: [
+    ["meltDrip", "blueScreen", "edgeGlow", "dataMosh", "blockCorrupt", "halftoneRegions", "byteBend", "vhsTracking"],
+    ["blueScreen"],
+  ],
+  mapCollage: [
+    ["freqMod", "staircase", "blueScreen", "dotScreen"],
+    ["freqMod", "staircase", "blueScreen", "dotScreen", "edgeGlow"],
+  ],
+  freqMod: [
+    ["meltDrip", "edgeGlow", "halftoneRegions", "dataMosh", "blockCorrupt", "colorChannel", "byteBend", "vhsTracking"],
+    ["staircase", "blueScreen", "mirror"],
+  ],
+  dataMosh: [
+    ["blockCorrupt", "byteBend", "slitScan"],
+    ["blockCorrupt", "byteBend", "slitScan", "meltDrip", "staircase", "blueScreen"],
+  ],
+  blockCorrupt: [
+    [],
+    ["staircase", "meltDrip"],
+  ],
+  halftoneRegions: [
+    ["pixelate"],
+    ["pixelate"],
+  ],
+};
+
 /** Past the last band there is no next level to grow towards, so each value
  *  climbs in even steps to the intense end of its Extreme range, arriving
  *  this many transfers into Extreme (transfer 101 with bands [4, 20, 50]),
